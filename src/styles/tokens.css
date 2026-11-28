@@ -1,0 +1,72 @@
+/* Design tokens. Names and values come from the design handoff
+   (design/handoff/project/portsleuth.css), converted from hex to OKLCH with no visual change;
+   the original hex is in each comment. Dark is the default; light is defined for C8.3 and
+   applies with data-theme="light" on <html> or on any subtree (the token preview shows both).
+   Components never read these directly: the Tailwind theme in index.css maps them to
+   utilities (and to shadcn's variable names). */
+
+:root {
+  color-scheme: dark;
+
+  /* Neutrals: cool grey, hue about 256, chroma under 0.02. */
+  --bg: oklch(0.1768 0.007 258.4); /* #0F1114 window, table ground */
+  --surface: oklch(0.2076 0.0092 255.6); /* #15181C bars, details panel */
+  --raised: oklch(0.2373 0.0113 254.1); /* #1B1F24 buttons, dialog, toast */
+  --inset: oklch(0.1577 0.0054 248.2); /* #0B0D0F inputs, chips, path box */
+  --hover: oklch(0.2298 0.0107 260.7); /* #1A1D22 row and control hover */
+  --selected: oklch(0.2656 0.0429 255.9); /* #17263A selected row */
+  --border: oklch(0.2871 0.0147 256.8); /* #262B32 dividers */
+  --border-strong: oklch(0.3728 0.0196 257.3); /* #3A414B overlays, kbd, badge */
+  --border-control: oklch(0.5555 0.0216 255.6); /* #6B7480 inputs, buttons (3:1) */
+  --text: oklch(0.9333 0.0046 258.3); /* #E7E9EC primary text */
+  --text-2: oklch(0.7484 0.0164 257.2); /* #A7AEB8 secondary text */
+  --text-3: oklch(0.657 0.0188 256.3); /* #8A929D labels, hints (4.5:1) */
+
+  /* The one accent: focus, selection, primary action. */
+  --accent: oklch(0.7282 0.1419 257.7); /* #6CA8FF */
+  --accent-fg: oklch(0.1896 0.0323 256.9); /* #0A1422 text on accent */
+  --accent-soft: oklch(0.7282 0.1419 257.7 / 0.14); /* active filter, focus halo */
+
+  /* Status only: listening, partial, denied, error, danger. */
+  --ok: oklch(0.7391 0.1335 159.9); /* #4FC48D listening */
+  --warn: oklch(0.792 0.1267 82.6); /* #E3B352 partial metadata */
+  --denied: oklch(0.7495 0.1312 49); /* #F0935F permission denied */
+  --error: oklch(0.7181 0.1537 20.7); /* #F5787A scan error */
+  --danger: oklch(0.7181 0.1537 20.7); /* #F5787A terminate */
+
+  /* Elevation: only the toast and the dialog cast shadows. */
+  --scrim: oklch(0.1199 0.0077 243.1 / 0.6); /* rgba(4,6,8,.6) behind dialog */
+  --shadow-1: 0 4px 12px oklch(0 0 0 / 0.4); /* toast */
+  --shadow-2: 0 16px 40px oklch(0 0 0 / 0.55); /* dialog */
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: oklch(0.9729 0.0029 264.5); /* #F5F6F8 */
+  --surface: oklch(1 0 0); /* #FFFFFF */
+  --raised: oklch(1 0 0); /* #FFFFFF */
+  --inset: oklch(0.9515 0.0046 258.3); /* #EDEFF2 */
+  --hover: oklch(0.9487 0.0058 264.5); /* #ECEEF2 */
+  --selected: oklch(0.9399 0.0259 259); /* #E1ECFD */
+  --border: oklch(0.9084 0.0092 258.3); /* #DDE1E7 */
+  --border-strong: oklch(0.8054 0.0161 257.2); /* #B9C0CA */
+  --border-control: oklch(0.6204 0.0191 256.3); /* #7F8792 */
+  --text: oklch(0.2032 0.0093 255.6); /* #14171B */
+  --text-2: oklch(0.4275 0.0216 253.5); /* #47505B */
+  --text-3: oklch(0.5029 0.0208 253.5); /* #5C6570 */
+
+  --accent: oklch(0.5143 0.1869 260.7); /* #1D5FD0 */
+  --accent-fg: oklch(1 0 0); /* #FFFFFF */
+  --accent-soft: oklch(0.5143 0.1869 260.7 / 0.1);
+
+  --ok: oklch(0.5018 0.1101 157.4); /* #17764A */
+  --warn: oklch(0.4999 0.1063 73.3); /* #875800 */
+  --denied: oklch(0.5113 0.1422 43.5); /* #A6440F */
+  --error: oklch(0.5215 0.1886 24.6); /* #BE242C */
+  --danger: oklch(0.5215 0.1886 24.6); /* #BE242C */
+
+  --scrim: oklch(0.2032 0.0093 255.6 / 0.35); /* rgba(20,23,27,.35) */
+  --shadow-1: 0 4px 12px oklch(0.2032 0.0093 255.6 / 0.12);
+  --shadow-2: 0 16px 40px oklch(0.2032 0.0093 255.6 / 0.2);
+}

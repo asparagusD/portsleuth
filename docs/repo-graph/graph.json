@@ -127,6 +127,36 @@
       "purpose": "PortSleuth build specification: MVP scope, data model, safety rules for termination, UI states and testing plan"
     },
     {
+      "path": "docs/design/BRIEF.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Design brief (verbatim from the user) plus a pointer to the design handoff, which takes precedence"
+    },
+    {
+      "path": "docs/design/CRITIQUE-1.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Design critique round 1 (C3.4): heuristic scores, specificity verdict, every finding with its fix commit or deferral reason, personas, open questions"
+    },
+    {
+      "path": "docs/design/DESIGN.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Visual system rules: order of authority, Operate mode, taste-skill dials (density 8, motion 2, variance 2), applied/ignored/overridden skill rules"
+    },
+    {
+      "path": "docs/design/PRODUCT.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Impeccable product context: users, purpose, positioning, operating context, constraints, principles, WCAG 2.2 AA target"
+    },
+    {
+      "path": "docs/design/SHAPE.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Approved Impeccable shape plan for the main window: layout, focal point, keyboard model, all nine UI states, sizes and open gaps"
+    },
+    {
       "path": "docs/repo-graph/REPO_MAP.md",
       "kind": "file",
       "layer": "docs",
@@ -323,7 +353,7 @@
       "path": "src/App.test.tsx",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "App tests with a mocked api: heading renders, ping reply and backend error are shown",
+      "purpose": "App shell tests with a mocked api: loading dashes, summary and status from the default fixture, failed scan, no details panel",
       "externals": [
         "@testing-library/react",
         "vitest"
@@ -333,8 +363,177 @@
       "path": "src/App.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Root component: PortSleuth heading plus a temporary backend ping line (ok, platform, version or error) until the C3 shell",
+      "purpose": "Root component: one ping and one scan at launch through api.ts, fed into the static window shell (C3.3; real scan state in C4.1)",
       "externals": [
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/AppMark.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Custom PortSleuth brand mark SVG from the handoff: magnifier with two accent dots"
+    },
+    {
+      "path": "src/components/AppShell.test.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "AppShell test: the details panel renders only when given content",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/components/AppShell.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Window layout: top bar, main column with an optional details panel slot (312/360 px), status bar",
+      "externals": [
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/StatusBar.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Status bar: scan status with status dot, partial-metadata warning count, platform label",
+      "externals": [
+        "lucide-react"
+      ]
+    },
+    {
+      "path": "src/components/SummaryStrip.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Summary strip: listening sockets, unique ports, processes and last-refreshed clock from the scan, dashes until one succeeds"
+    },
+    {
+      "path": "src/components/TablePlaceholder.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Temporary table stand-in until C4.2: real column head plus the number of binding-group rows the scan produced"
+    },
+    {
+      "path": "src/components/TopBar.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Top bar: mark, PortSleuth name, platform badge, visual-only Auto-refresh switch and Refresh button with F5 keycap",
+      "externals": [
+        "lucide-react"
+      ]
+    },
+    {
+      "path": "src/components/ui/badge.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "shadcn badge restyled: outline platform badge plus ok/warn/denied/error status tags with optional dot",
+      "externals": [
+        "class-variance-authority",
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ui/button.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "shadcn button restyled to the handoff: 28 px, default/primary/ghost/danger variants, icon size, isDefault accent ring",
+      "externals": [
+        "@radix-ui/react-slot",
+        "class-variance-authority",
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ui/dialog.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Native <dialog> modal (CSP-safe instead of Radix Dialog): showModal, Esc to onClose, data-autofocus focus, handoff styling",
+      "externals": [
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ui/icon.ts",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Shared Lucide icon props: 14 px, absolute 1.5 px stroke, aria-hidden"
+    },
+    {
+      "path": "src/components/ui/input.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "shadcn input restyled to the handoff search field: 30 px, inset ground, accent border and halo on focus",
+      "externals": [
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ui/kbd.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Keycap from the handoff (F5, Ctrl F, Esc): mono 11 px on the inset ground",
+      "externals": [
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ui/switch.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "shadcn switch (Radix) restyled to the handoff: 28 x 16 track, 12 px knob, accent when on",
+      "externals": [
+        "@radix-ui/react-switch",
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ui/table.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "shadcn table restyled to the handoff: 30 px head, 36 px truncating cells, hover and selected rows, inset row focus",
+      "externals": [
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ui/toast.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Presentational toast (CSP-safe instead of sonner): tone dot, title, body, dismiss button; queue arrives in C6",
+      "externals": [
+        "lucide-react",
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ui/tooltip.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "shadcn tooltip (Radix) restyled: raised ground, 11 px text, fade, 500 ms provider delay, no arrow",
+      "externals": [
+        "@radix-ui/react-tooltip",
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ui/ui.test.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Tests for the primitives: button type and focus classes, switch role, status-only badge colours, dialog focus and Esc, toast dismiss",
+      "externals": [
+        "@testing-library/react",
+        "react",
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/dev/TokenPreview.tsx",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Dev-only token preview: every colour, type role, spacing, radius, elevation and primitive in dark and light side by side",
+      "externals": [
+        "lucide-react",
         "react"
       ]
     },
@@ -373,7 +572,7 @@
       "path": "src/lib/grouping.ts",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "Pure scan shaping: groupBindings (one group per pid and port with every address, PID-less rows never merged, exact duplicates collapsed, sorted) and summarize (raw sockets, unique ports, distinct PIDs)"
+      "purpose": "Pure helpers: group sockets into (port, PID) binding groups and summarize counts, including processes with partial metadata"
     },
     {
       "path": "src/lib/mock/backend.ts",
@@ -403,14 +602,42 @@
       "purpose": "IPC contract types mirroring models.rs and errors.rs: PingResponse, ListeningSocket, ScanResult, ProcessDetails, OperationResult, MetadataStatus, ProcessIdentity, AppErrorKind (incl. timeout, scan_busy) and AppError"
     },
     {
+      "path": "src/lib/utils.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "cn() class-name helper (clsx + tailwind-merge) used by the UI primitives",
+      "externals": [
+        "clsx",
+        "tailwind-merge"
+      ]
+    },
+    {
       "path": "src/main.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "React entry: mounts App into #root inside StrictMode",
+      "purpose": "React entry: imports the entry stylesheet and mounts App into #root in StrictMode, or the dev-only token preview for ?preview=token-preview",
       "externals": [
         "react",
         "react-dom/client"
       ]
+    },
+    {
+      "path": "src/styles/fonts.css",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Latin-only @font-face rules for the bundled Inter and JetBrains Mono variable fonts (OFL 1.1), emitted as files for font-src 'self'"
+    },
+    {
+      "path": "src/styles/index.css",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Entry stylesheet: Tailwind v4, fonts, tokens, theme mapping tokens to utilities and shadcn names, num utility, focus ring, reduced motion"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Handoff design tokens as CSS variables in OKLCH: neutrals, one accent, status colours, scrim and shadows; dark default plus light"
     },
     {
       "path": "src/test/setup.ts",
@@ -432,7 +659,7 @@
       "path": "tools/check_no_mock.mjs",
       "kind": "file",
       "layer": "tooling",
-      "purpose": "Standard check: builds the frontend to a temp folder and fails if any browser-mock marker is in the output",
+      "purpose": "Standard check: builds the frontend to a temp folder and fails if any browser-mock or token-preview marker is in the output",
       "externals": [
         "node:child_process",
         "node:fs",
@@ -488,6 +715,7 @@
       "layer": "config",
       "purpose": "Vite config: React plugin, strict port 1420 for devUrl, no inlined assets, dev server sends devCsp from tauri.conf.json with no-store, src-tauri unwatched",
       "externals": [
+        "@tailwindcss/vite",
         "@vitejs/plugin-react",
         "vite"
       ]
@@ -625,13 +853,238 @@
       "kind": "import"
     },
     {
+      "from": "src/App.test.tsx",
+      "to": "src/lib/mock/fixtures.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
+      "to": "src/components/AppShell.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
+      "to": "src/components/StatusBar.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
+      "to": "src/components/SummaryStrip.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
+      "to": "src/components/TablePlaceholder.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
+      "to": "src/components/TopBar.tsx",
+      "kind": "import"
+    },
+    {
       "from": "src/App.tsx",
       "to": "src/lib/api.ts",
       "kind": "import"
     },
     {
       "from": "src/App.tsx",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
       "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/AppShell.test.tsx",
+      "to": "src/components/AppShell.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/StatusBar.tsx",
+      "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/StatusBar.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/SummaryStrip.tsx",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TopBar.tsx",
+      "to": "src/components/AppMark.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TopBar.tsx",
+      "to": "src/components/ui/badge.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TopBar.tsx",
+      "to": "src/components/ui/button.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TopBar.tsx",
+      "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TopBar.tsx",
+      "to": "src/components/ui/kbd.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TopBar.tsx",
+      "to": "src/components/ui/switch.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/badge.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/button.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/dialog.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/input.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/kbd.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/switch.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/table.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/toast.tsx",
+      "to": "src/components/ui/button.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/toast.tsx",
+      "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/toast.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/tooltip.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/ui.test.tsx",
+      "to": "src/components/ui/badge.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/ui.test.tsx",
+      "to": "src/components/ui/button.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/ui.test.tsx",
+      "to": "src/components/ui/dialog.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/ui.test.tsx",
+      "to": "src/components/ui/switch.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/ui.test.tsx",
+      "to": "src/components/ui/toast.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/badge.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/button.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/dialog.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/input.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/kbd.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/switch.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/table.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/toast.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/tooltip.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/lib/mock/fixtures.ts",
       "kind": "import"
     },
     {
@@ -702,6 +1155,16 @@
     {
       "from": "src/main.tsx",
       "to": "src/App.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/main.tsx",
+      "to": "src/dev/TokenPreview.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/main.tsx",
+      "to": "src/styles/index.css",
       "kind": "import"
     },
     {

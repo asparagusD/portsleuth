@@ -153,11 +153,16 @@ timed-out worker that is still running, and moves `durationMs` to C4, where the 
 ## C3 design
 
 Time: planned 2 h / actual —
+Plan approved 2026-11-29: C3.1, C3.2a/b, C3.3a, C3.3b (optional), C3.4; honest estimate about
+3 h (50% over the planned 2 h, at the stop rule; about 2.6 h without C3.3b). Approved with a
+dev-only style nonce in `devCsp` (C3.2a), because Vite injects dev CSS as `<style>` tags that
+`style-src 'self'` blocks. Flagged for C6: Radix Dialog pulls in `react-remove-scroll`, which
+injects `<style>` tags the production CSP blocks.
 
-- [ ] C3.1 brief+shape
-- [ ] C3.2 tokens
-- [ ] C3.3 shell
-- [ ] C3.4 critique 1
+- [x] C3.1 brief+shape
+- [x] C3.2 tokens
+- [x] C3.3 shell
+- [x] C3.4 critique 1
 
 ## C4 table
 
@@ -273,6 +278,15 @@ Made at the start of C2 (approved 2026-11-28):
 | `permission_denied` | Set only when a `PROCESS_QUERY_LIMITED_INFORMATION` probe returns ERROR_ACCESS_DENIED; sysinfo gives no reason for a missing field | C2.3 |
 | SPEC §7 additions | `ScanResult.durationMs`; `scan_busy` error kind | C2.1, C2.5 |
 | SPEC §8 layout | Cross-platform `scan.rs` core and a `platform/windows/` folder instead of one `windows.rs` | C2.2 |
+
+Made during C3 (confirmed by the user 2026-11-29):
+
+| Decision | Value | Where |
+|---|---|---|
+| Fonts | Inter + JetBrains Mono kept from the handoff over the taste skill's Inter ban | C3.2 |
+| Colour format | Handoff hex converted to OKLCH, values unchanged | C3.2a |
+| Dev CSS under CSP | Fixed `style-src` nonce in `devCsp` only, set by `vite serve` | C3.2a |
+| Dialog and toasts | Native `<dialog>` and an in-house toast instead of Radix Dialog and sonner, which inject `<style>` tags the production CSP blocks | C3.2b |
 
 Open (decide when the chunk starts):
 

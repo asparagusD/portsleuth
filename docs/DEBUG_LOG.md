@@ -15,6 +15,12 @@ newest first. The fix commit hash goes in the entry once it exists.
 
 ## Entries
 
+## 2026-11-29 · C3.3 · `npm run tauri dev` failed: port 1420 already in use
+- Reproduce: the user's `npm run tauri dev` printed "Error: Port 1420 is already in use", then "The beforeDevCommand terminated with a non-zero status code".
+- Root cause: the browser-mock server Claude Code started for screenshots (`npm run dev` through the in-app browser) was still listening on [::1]:1420 (netstat: PID 23472). `vite.config.ts` uses `strictPort`, so the second Vite exits instead of moving to another port, which is intended.
+- Fix: stopped the mock server; netstat showed 1420 free. No code change. Claude Code stops its mock server before handing over a `tauri dev` check.
+- Recognize it next time: "Port 1420 is already in use" at `tauri dev` start; check `netstat -ano | findstr :1420` for a leftover `npm run dev`.
+
 ## 2026-11-28 · C2.3 · No owner for service processes without admin rights (WTS fallback dropped)
 - Reproduce: Task Manager showed NETWORK SERVICE for svchost PID 1772; PortSleuth showed no user. A `WTSEnumerateProcessesExW` fallback was tried; its test failed: owner of PID 4 not found.
 - Root cause: unelevated, `WTSEnumerateProcessesExW(WTS_ANY_SESSION)` lists session-0 processes with no owner SID (117 of 283 entries had none; System, svchost and lsass among them), and their tokens cannot be opened either. Task Manager reads them because it runs elevated (its own path is unreadable from an unelevated shell).
