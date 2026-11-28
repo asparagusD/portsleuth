@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PortSleuth components and states</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./portsleuth.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ps ps-sheet" data-theme="dark" style="width: 1600px; height: 1480px; padding: 24px">
+
+<div>
+<h1 class="ps-sheet__title">Components and states</h1>
+<p class="ps-sheet__lede">Each component in dark and light. Hover and focus are pinned here with the .is-hover and .is-focus helper classes; in the app they come from the real pseudo-classes. The details panel and Terminate dialog are shown in the screens below.</p>
+</div>
+
+<div class="ps-sheet__cols" style="gap: 16px">
+<sc-for list="{{ themes }}" as="t" hint-placeholder-count="2">
+<div class="ps ps-pane" data-theme="{{ t.id }}">
+
+<div>
+<h2 class="ps-sheet__h">{{ t.label }} · Buttons</h2>
+<div class="ps-demo-row" style="min-height: 24px">
+<span></span>
+<span class="ps-demo-label">Default</span>
+<span class="ps-demo-label">Hover</span>
+<span class="ps-demo-label">Keyboard focus</span>
+<span class="ps-demo-label">Disabled</span>
+</div>
+<sc-for list="{{ btnRows }}" as="b" hint-placeholder-count="4">
+<div class="ps-demo-row">
+<span class="ps-demo-label">{{ b.label }}</span>
+<sc-for list="{{ b.states }}" as="s" hint-placeholder-count="4">
+<div><button class="{{ s.cls }}" type="button" disabled="{{ s.dis }}">{{ s.t }}</button></div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+
+<div>
+<h2 class="ps-sheet__h">Switch, badge, keys, address chips, status tags</h2>
+<div class="ps-demo-line">
+<button class="ps-switch" type="button" role="switch" aria-checked="true"><span class="ps-switch__track"><span class="ps-switch__knob"></span></span><span>Auto-refresh</span><span class="ps-switch__meta">5 s</span></button>
+<button class="ps-switch" type="button" role="switch" aria-checked="false"><span class="ps-switch__track"><span class="ps-switch__knob"></span></span><span>Auto-refresh</span></button>
+<button class="ps-switch is-focus" type="button" role="switch" aria-checked="true"><span class="ps-switch__track"><span class="ps-switch__knob"></span></span><span>Focus</span></button>
+<span class="ps-badge">Windows</span>
+<span class="ps-kbd">F5</span>
+<span class="ps-kbd">Ctrl F</span>
+<span class="ps-kbd">Esc</span>
+</div>
+<div class="ps-demo-line" style="margin-top: 12px">
+<span class="ps-chip">127.0.0.1</span>
+<span class="ps-chip">[::1]</span>
+<span class="ps-chip">0.0.0.0</span>
+<span class="ps-chip">[::]</span>
+<span class="ps-tag ps-tag--ok"><span class="ps-dot"></span>Listening</span>
+<span class="ps-tag ps-tag--warn">Partial</span>
+<span class="ps-tag ps-tag--denied">Denied</span>
+<span class="ps-tag ps-tag--error">Error</span>
+<span class="ps-tag ps-tag--ok">Complete</span>
+</div>
+</div>
+
+<div>
+<h2 class="ps-sheet__h">Search and quick filters</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div class="ps-search" style="min-width: 0">
+<svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg>
+<input class="ps-input" type="text" aria-label="Search, empty" placeholder="Search port, process…">
+<span class="ps-kbd">Ctrl F</span>
+</div>
+<div class="ps-search" style="min-width: 0">
+<svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg>
+<input class="ps-input is-focus" type="text" aria-label="Search, focused" placeholder="Search port, process…">
+<span class="ps-kbd">Ctrl F</span>
+</div>
+<div class="ps-search" style="min-width: 0">
+<svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg>
+<input class="ps-input" type="text" aria-label="Search, filled" value="node" onChange="{{ noop }}">
+<span class="ps-kbd">Esc</span>
+</div>
+</div>
+<div class="ps-demo-line" style="margin-top: 12px; gap: 4px">
+<button class="ps-filter" type="button" aria-pressed="true"><span>All</span><span class="ps-filter__n">15</span></button>
+<button class="ps-filter" type="button" aria-pressed="false"><span>Common dev ports</span><span class="ps-filter__n">10</span></button>
+<button class="ps-filter is-hover" type="button" aria-pressed="false"><span>Hover</span><span class="ps-filter__n">10</span></button>
+<button class="ps-filter is-focus" type="button" aria-pressed="false"><span>Unknown process</span><span class="ps-filter__n">2</span></button>
+</div>
+</div>
+
+<div>
+<h2 class="ps-sheet__h">Table rows</h2>
+<div class="ps-demo-table ps-cq">
+<div class="ps-thead" style="border-top: 0">
+<span>Port</span>
+<span>Address</span>
+<span>Process</span>
+<span class="ps-num">PID</span>
+<span class="ps-col-user">User</span>
+<span></span>
+</div>
+<sc-for list="{{ rows }}" as="row" hint-placeholder-count="5">
+<button class="{{ row.cls }}" type="button">
+<span class="ps-port">{{ row.port }}</span>
+<span class="ps-addrs"><sc-for list="{{ row.addrs }}" as="a" hint-placeholder-count="1"><span class="ps-chip">{{ a.t }}</span></sc-for></span>
+<span class="ps-proc"><span class="{{ row.nameCls }}">{{ row.name }}</span><sc-if value="{{ row.partial }}" hint-placeholder-val="{{ false }}"><span class="ps-tag ps-tag--warn">Partial</span></sc-if></span>
+<span class="ps-pid">{{ row.pid }}</span>
+<span class="ps-user ps-col-user">{{ row.user }}</span>
+<span class="ps-go"><svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"></path></svg></span>
+</button>
+</sc-for>
+<div class="ps-row ps-row--skel" style="border-bottom: 0">
+<span><span class="ps-skel ps-skel--s"></span></span>
+<span><span class="ps-skel ps-skel--w"></span></span>
+<span><span class="ps-skel ps-skel--w"></span></span>
+<span><span class="ps-skel ps-skel--s"></span></span>
+<span class="ps-col-user"><span class="ps-skel ps-skel--w"></span></span>
+<span></span>
+</div>
+</div>
+<p style="margin: 8px 0 0; font-size: 12px; line-height: 18px; color: var(--text-3)">Top to bottom: default, hover, selected, keyboard focus, partial metadata, loading skeleton.</p>
+</div>
+
+<div>
+<h2 class="ps-sheet__h">Banner and toasts</h2>
+<div class="ps-banner" style="margin: 0 0 12px">
+<svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5 14.5 13.5h-13Z"></path><path d="M8 6.5v3.5"></path><path d="M8 12v.01"></path></svg>
+<div class="ps-banner__text"><strong>Scan failed.</strong> Showing results from 14:32:07. They may be out of date.</div>
+<button class="ps-btn" type="button">Retry</button>
+</div>
+<div class="ps-demo-grid2">
+<sc-for list="{{ toasts }}" as="x" hint-placeholder-count="4">
+<div class="{{ x.cls }}">
+<span class="ps-dot"></span>
+<div class="ps-toast__text">
+<p class="ps-toast__title">{{ x.title }}</p>
+<p class="ps-toast__body">{{ x.body }}</p>
+</div>
+<button class="ps-iconbtn" type="button" aria-label="Dismiss"><svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8"></path><path d="m12 4-8 8"></path></svg></button>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div>
+<h2 class="ps-sheet__h">Status bar segments</h2>
+<div class="ps-demo-line" style="gap: 20px; font-size: 11.5px; color: var(--text-2)">
+<span class="ps-status ps-status--ok"><span class="ps-dot"></span>Scan complete · 22 sockets · 41 ms</span>
+<span class="ps-status ps-status--busy"><span class="ps-dot"></span>Scanning listening sockets…</span>
+<span class="ps-status ps-status--warn"><svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5 14.5 13.5h-13Z"></path><path d="M8 6.5v3.5"></path><path d="M8 12v.01"></path></svg>Not elevated · 2 processes have partial metadata</span>
+<span class="ps-status ps-status--error"><span class="ps-dot"></span>Scan failed</span>
+</div>
+</div>
+
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1480}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const states = (base, t) => [
+      { cls: base, t, dis: false },
+      { cls: base + ' is-hover', t, dis: false },
+      { cls: base + ' is-focus', t, dis: false },
+      { cls: base, t, dis: true }
+    ];
+    const row = (cls, port, addrs, name, pid, user, partial) => ({
+      cls, port, pid, user, partial: !!partial,
+      name: partial ? 'Unknown process' : name,
+      nameCls: 'ps-proc__name' + (partial ? ' ps-proc__name--unknown' : ''),
+      addrs: addrs.map((a) => ({ t: a }))
+    });
+    const toast = (kind, title, body) => ({ cls: 'ps-toast ps-toast--static ps-toast--' + kind, title, body });
+    return {
+      noop: () => {},
+      themes: [{ id: 'dark', label: 'Dark' }, { id: 'light', label: 'Light' }],
+      btnRows: [
+        { label: 'Neutral', states: states('ps-btn', 'Refresh') },
+        { label: 'Primary', states: states('ps-btn ps-btn--primary', 'Retry') },
+        { label: 'Ghost', states: states('ps-btn ps-btn--ghost', 'Copy') },
+        { label: 'Danger', states: states('ps-btn ps-btn--danger', 'Terminate…') }
+      ],
+      rows: [
+        row('ps-row', 3000, ['127.0.0.1'], 'node.exe', 18244, 'dev'),
+        row('ps-row is-hover', 5173, ['127.0.0.1', '[::1]'], 'node.exe', 21980, 'dev'),
+        row('ps-row is-selected', 5432, ['127.0.0.1', '[::1]'], 'postgres.exe', 4876, 'NETWORK SERVICE'),
+        row('ps-row is-focus', 8080, ['0.0.0.0', '[::]'], 'java.exe', 13572, 'dev'),
+        row('ps-row', 49664, ['0.0.0.0'], '', 812, '—', true)
+      ],
+      toasts: [
+        toast('ok', 'node.exe terminated', 'PID 18244 has ended. Ports 3000 and 9229 are free.'),
+        toast('denied', 'Permission denied', 'Windows would not let PortSleuth end postgres.exe (PID 4876). Run PortSleuth as administrator and try again.'),
+        toast('info', 'Process already exited', 'node.exe (PID 18244) was gone before it could be terminated. The list has been refreshed.'),
+        toast('warn', 'Terminate cancelled', 'PID 18244 now belongs to a different process than the one you confirmed. Nothing was ended.')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -72,6 +72,19 @@
       "purpose": "Project instructions for Claude Code: hard safety constraints, working method, checks, commit format, git workflow and skill rules"
     },
     {
+      "path": "design/HANDOFF_SUMMARY.md",
+      "kind": "file",
+      "layer": "config",
+      "purpose": "Summary of the Claude Design handoff: tokens, fonts, components, screens, chunk mapping, gaps and spec conflicts"
+    },
+    {
+      "path": "design/handoff/**",
+      "kind": "group",
+      "layer": "config",
+      "purpose": "Claude Design handoff bundle (CD1.2), unchanged: canvas index, 24 .dc.html artboards and portsleuth.css tokens and component styles",
+      "fileCount": 26
+    },
+    {
       "path": "docs/BENCHMARKS.md",
       "kind": "file",
       "layer": "docs",

@@ -19,7 +19,7 @@ Time: planned 1 h / actual 0.6 h (36 min wall clock, 17:44–18:20 on 2026-11-28
 Time: planned 0.5 h / actual —
 
 - [ ] CD1.1 brief
-- [ ] CD1.2 receive handoff
+- [x] CD1.2 receive handoff
 
 ## C1 scaffold
 
