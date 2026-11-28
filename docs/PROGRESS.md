@@ -174,7 +174,7 @@ Time: planned 3 h / actual —
 - [x] C4.1 scan state
 - [x] C4.2 table
 - [x] C4.3 search
-- [ ] C4.4 refresh
+- [x] C4.4 refresh
 - [ ] C4.5 states
 - [ ] C4.6 test pass
 
@@ -337,6 +337,8 @@ Made at the start of C4 (approved 2026-11-29):
 | Sorting | Sortable headers with `aria-sort` (C4.2 brief, replacing SHAPE.md's "none in the MVP"); default port then PID, missing values last, ties keep port then PID | C4.2 |
 | Missing user or PID in a row | "Unavailable" in tertiary text with the reason in a title (DESIGN.md rule 7, replacing the handoff's "—") | C4.2 |
 | PID / User gap (critique #7) | 24 px gap before the User column instead of the handoff's 16 px, approved by the user 2026-11-29 | C4.3 |
+| Last refreshed | Live relative age as the value ("2 min ago"), exact date and time in a tooltip, warn after 5 min, by the C4.4 brief; replaces Resolution 1's clock with the age under it and answers critique question 2 | C4.4 |
+| Refresh progress | Button stays focusable but inert (`aria-disabled`, `aria-busy`) with an accent, pulsing icon; the table stays visible | C4.4 |
 
 Open (decide when the chunk starts):
 

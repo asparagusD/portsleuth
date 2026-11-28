@@ -353,7 +353,7 @@
       "path": "src/App.test.tsx",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "App tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel, local search and filters without rescans, Ctrl+F and Esc, no-match note",
+      "purpose": "App tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel, local search and filters without rescans, Ctrl+F and Esc, no-match note; Last refreshed age, tooltip and stale colour; Refresh progress with rows kept; F5 without reload; auto-refresh switch and paused note",
       "externals": [
         "@testing-library/react",
         "vitest"
@@ -363,7 +363,7 @@
       "path": "src/App.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Root component: platform ping, scan state from useScan, search and quick filter state with Ctrl+F, filtered rows and the selection passed to the toolbar and ports table (interim body text until C4.5)",
+      "purpose": "Root component: platform ping, scan state from useScan, Refresh and F5, auto-refresh paused while hidden or a dialog is open, search and quick filters with Ctrl+F, rows and selection passed to the toolbar and ports table (interim body text until C4.5)",
       "externals": [
         "react"
       ]
@@ -417,7 +417,7 @@
       "path": "src/components/StatusBar.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Status bar: scan status with status dot, partial-metadata warning count, platform label",
+      "purpose": "Status bar: scan status with status dot and scan duration, partial-metadata warning count, 'Auto-refresh paused' note, platform label",
       "externals": [
         "lucide-react"
       ]
@@ -426,7 +426,10 @@
       "path": "src/components/SummaryStrip.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Summary strip: listening sockets, unique ports, processes and last-refreshed clock from the scan, dashes until one succeeds"
+      "purpose": "Summary strip: listening sockets, unique ports, processes, and Last refreshed as a live relative age with the exact time in a tooltip (warn after 5 min); dashes until a scan succeeds",
+      "externals": [
+        "react"
+      ]
     },
     {
       "path": "src/components/Toolbar.test.tsx",
@@ -452,7 +455,7 @@
       "path": "src/components/TopBar.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Top bar: mark, PortSleuth name, platform badge, visual-only Auto-refresh switch and Refresh button with F5 keycap",
+      "purpose": "Top bar: mark, PortSleuth name, platform badge, Auto-refresh switch with '5 s' while on, and Refresh with F5 keycap that shows in-place progress while a scan runs",
       "externals": [
         "lucide-react"
       ]
@@ -572,6 +575,21 @@
       ]
     },
     {
+      "path": "src/lib/age.test.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Tests formatAge at each unit boundary and clock skew, and the 5-minute stale threshold",
+      "externals": [
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/lib/age.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Pure age helpers for Last refreshed: 'just now', seconds, minutes, hours and days ago, and the 5-minute stale threshold"
+    },
+    {
       "path": "src/lib/api.test.ts",
       "kind": "file",
       "layer": "frontend",
@@ -627,7 +645,7 @@
       "path": "src/lib/mock/backend.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping and scan with a 300 ms delay; ?fixture= picks the scan scenario"
+      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping and scan with a 300 ms delay, stamped with the current time; ?fixture= picks the scenario, flaky fails every scan after the first"
     },
     {
       "path": "src/lib/mock/fixtures.test.ts",
@@ -683,6 +701,25 @@
       "externals": [
         "react",
         "react-dom/client"
+      ]
+    },
+    {
+      "path": "src/state/useAutoRefresh.test.ts",
+      "kind": "file",
+      "layer": "state",
+      "purpose": "Fake-timer tests: fires 5 s after on and after each scan ends, never while off, no overlap with a long scan, pauses and restarts, stops on unmount, pauses while the document is hidden",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/state/useAutoRefresh.ts",
+      "kind": "file",
+      "layer": "state",
+      "purpose": "Auto-refresh hook: one 5 s timer started only while enabled, not paused and not scanning, so scans never overlap; plus useDocumentVisible for document.visibilityState",
+      "externals": [
+        "react"
       ]
     },
     {
@@ -982,6 +1019,11 @@
     },
     {
       "from": "src/App.tsx",
+      "to": "src/state/useAutoRefresh.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
       "to": "src/state/useScan.ts",
       "kind": "import"
     },
@@ -1042,7 +1084,17 @@
     },
     {
       "from": "src/components/SummaryStrip.tsx",
+      "to": "src/lib/age.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/SummaryStrip.tsx",
       "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/SummaryStrip.tsx",
+      "to": "src/lib/utils.ts",
       "kind": "import"
     },
     {
@@ -1103,6 +1155,11 @@
     {
       "from": "src/components/TopBar.tsx",
       "to": "src/components/ui/switch.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TopBar.tsx",
+      "to": "src/lib/utils.ts",
       "kind": "import"
     },
     {
@@ -1246,6 +1303,11 @@
       "kind": "import"
     },
     {
+      "from": "src/lib/age.test.ts",
+      "to": "src/lib/age.ts",
+      "kind": "import"
+    },
+    {
       "from": "src/lib/api.test.ts",
       "to": "src/lib/api.ts",
       "kind": "import"
@@ -1368,6 +1430,11 @@
     {
       "from": "src/main.tsx",
       "to": "src/styles/index.css",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useAutoRefresh.test.ts",
+      "to": "src/state/useAutoRefresh.ts",
       "kind": "import"
     },
     {

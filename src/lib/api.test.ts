@@ -22,7 +22,13 @@ describe('inside Tauri', () => {
   });
 
   it('scanListeningPorts calls the scan command', async () => {
-    const result = { sockets: [], scannedAt: 'now', platform: 'windows', warnings: [] };
+    const result = {
+      sockets: [],
+      scannedAt: 'now',
+      platform: 'windows',
+      warnings: [],
+      durationMs: 3,
+    };
     tauri.invoke.mockResolvedValue(result);
     await expect(scanListeningPorts()).resolves.toEqual(result);
     expect(tauri.invoke).toHaveBeenCalledWith('scan_listening_ports');

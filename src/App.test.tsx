@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { scanFixture } from './lib/mock/fixtures';
 
@@ -28,7 +28,9 @@ describe('App shell', () => {
     api.ping.mockResolvedValue(PING);
     api.scanListeningPorts.mockResolvedValue(scanFixture('default'));
     render(<App />);
-    expect((await screen.findByRole('status')).textContent).toBe('Scan complete · 7 sockets');
+    expect((await screen.findByRole('status')).textContent).toBe(
+      'Scan complete · 7 sockets · 12 ms',
+    );
     expect(summaryValue('Listening sockets')).toBe('7');
     expect(summaryValue('Unique ports')).toBe('6');
     expect(summaryValue('Processes')).toBe('5');
@@ -85,7 +87,7 @@ describe('App shell', () => {
 
     async function ready() {
       render(<App />);
-      await screen.findByText('Scan complete · 7 sockets');
+      await screen.findByText('Scan complete · 7 sockets · 12 ms');
       return screen.getByRole('searchbox', { name: 'Search ports' });
     }
     const rowLabels = () =>
@@ -136,6 +138,82 @@ describe('App shell', () => {
       expect((search as HTMLInputElement).value).toBe('');
       expect(screen.getByRole('button', { name: /All/ }).getAttribute('aria-pressed')).toBe('true');
       expect(rowLabels()).toHaveLength(6);
+    });
+  });
+
+  describe('refresh and auto-refresh', () => {
+    const SCANNED = Date.parse(scanFixture('default').scannedAt);
+
+    beforeEach(() => {
+      api.ping.mockResolvedValue(PING);
+      api.scanListeningPorts.mockReset().mockResolvedValue(scanFixture('default'));
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(SCANNED + 90_000);
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    });
+
+    async function ready() {
+      render(<App />);
+      await screen.findByText('Scan complete · 7 sockets · 12 ms');
+    }
+    const refresh = () => screen.getByRole('button', { name: 'Refresh' });
+
+    it('shows Last refreshed as a relative time with the exact time in a tooltip', async () => {
+      await ready();
+      const value = within(screen.getByRole('region', { name: 'Scan summary' })).getByText(
+        '1 min ago',
+      );
+      expect(value.getAttribute('title')).toMatch(/^Last refreshed .*\d{2}:\d{2}:\d{2}/);
+      expect(value.className).not.toContain('text-warn');
+    });
+
+    it('marks Last refreshed in the warn colour after 5 minutes', async () => {
+      vi.setSystemTime(SCANNED + 6 * 60_000);
+      await ready();
+      expect(screen.getByText('6 min ago').className).toContain('text-warn');
+    });
+
+    it('Refresh rescans, shows progress in the button and keeps the table visible', async () => {
+      await ready();
+      let finish!: (v: unknown) => void;
+      api.scanListeningPorts.mockReturnValueOnce(new Promise((r) => (finish = r)));
+      fireEvent.click(refresh());
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(2);
+      expect(refresh().getAttribute('aria-busy')).toBe('true');
+      expect(refresh().getAttribute('aria-disabled')).toBe('true');
+      expect(screen.getAllByRole('row')).toHaveLength(7); // header + 6 rows still shown
+      fireEvent.click(refresh()); // ignored while scanning
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(2);
+      await act(async () => finish(scanFixture('default')));
+      expect(refresh().getAttribute('aria-busy')).toBe('false');
+    });
+
+    it('F5 refreshes, blocks the webview reload, and is ignored during a scan', async () => {
+      await ready();
+      api.scanListeningPorts.mockReturnValueOnce(new Promise(() => {}));
+      expect(fireEvent.keyDown(window, { key: 'F5' })).toBe(false); // default prevented
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(2);
+      expect(fireEvent.keyDown(window, { key: 'F5' })).toBe(false);
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(2);
+    });
+
+    it('auto-refresh is off at launch; on shows "5 s"; hidden says paused', async () => {
+      await ready();
+      const toggle = screen.getByRole('switch', { name: 'Auto-refresh' });
+      expect(toggle.getAttribute('aria-checked')).toBe('false');
+      expect(screen.queryByText('5 s')).toBeNull();
+      fireEvent.click(toggle);
+      expect(toggle.getAttribute('aria-checked')).toBe('true');
+      expect(screen.getByText('5 s')).toBeTruthy();
+      expect(screen.queryByText('Auto-refresh paused')).toBeNull();
+      act(() => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      expect(screen.getByText('Auto-refresh paused')).toBeTruthy();
     });
   });
 });

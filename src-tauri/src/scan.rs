@@ -100,6 +100,7 @@ where
 /// One scan stamped with `now`. Every listener becomes a socket; a socket is never dropped
 /// because its process could not be read.
 pub fn scan_at(adapter: &impl PlatformAdapter, now: SystemTime) -> Result<ScanResult, AppError> {
+    let started = Instant::now();
     let listeners = adapter.list_listeners()?;
     let pids: Vec<u32> = listeners
         .iter()
@@ -137,6 +138,7 @@ pub fn scan_at(adapter: &impl PlatformAdapter, now: SystemTime) -> Result<ScanRe
         scanned_at: rfc3339_utc(now),
         platform: adapter.platform(),
         warnings,
+        duration_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
     })
 }
 
@@ -356,6 +358,12 @@ mod tests {
         let result = scan_at(&fake, at(1_795_867_200)).unwrap();
         assert_eq!(result.platform, Platform::Windows);
         assert_eq!(result.scanned_at, "2026-11-28T12:00:00Z");
+        // Measured by scan_at itself; a fake adapter answers well inside a second.
+        assert!(
+            result.duration_ms < 1_000,
+            "duration_ms = {}",
+            result.duration_ms
+        );
         assert_eq!(result.sockets.len(), 2);
         for s in &result.sockets {
             assert_eq!(s.pid, Some(18452));

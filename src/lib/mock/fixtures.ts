@@ -2,7 +2,7 @@
 // MOCKHOST user and the -mock version make mock data easy to spot and to grep for in builds.
 import type { ListeningSocket, ProcessIdentity, ScanResult } from '../types';
 
-export type FixtureName = 'default' | 'empty' | 'error' | 'large';
+export type FixtureName = 'default' | 'empty' | 'error' | 'large' | 'flaky';
 
 export const MOCK_USER = 'MOCKHOST\\dev';
 const SCANNED_AT = '2026-11-28T12:00:00Z';
@@ -108,7 +108,7 @@ function largeSockets(): ListeningSocket[] {
 }
 
 /** The scan result for a fixture; `error` has no result (the mock rejects instead). */
-export function scanFixture(name: Exclude<FixtureName, 'error'>): ScanResult {
+export function scanFixture(name: Exclude<FixtureName, 'error' | 'flaky'>): ScanResult {
   const sockets = name === 'empty' ? [] : name === 'large' ? largeSockets() : DEFAULT_SOCKETS;
-  return { sockets, scannedAt: SCANNED_AT, platform: 'windows', warnings: [] };
+  return { sockets, scannedAt: SCANNED_AT, platform: 'windows', warnings: [], durationMs: 12 };
 }

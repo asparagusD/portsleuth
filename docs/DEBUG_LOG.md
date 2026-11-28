@@ -15,6 +15,12 @@ newest first. The fix commit hash goes in the entry once it exists.
 
 ## Entries
 
+## 2026-11-29 · C4.4 · Rows stayed after stopping the test servers and pressing F5
+- Reproduce: in the C4.4 manual check, Ctrl+C was pressed to stop `scripts/test-servers.mjs`, then F5 in PortSleuth; rows 3000, 5173 and 8080 stayed.
+- Root cause: not a code fault. The Ctrl+C reached the terminal running `npm run tauri dev` (PortSleuth exited with STATUS_CONTROL_C_EXIT and was restarted), not the one running the test servers. `netstat -ano` showed all three ports still LISTENING on the servers' PID 3588, so PortSleuth was right to keep them.
+- Fix: none needed. With Ctrl+C in the test-server terminal, F5 removed the rows, and auto-refresh brought them back within about 5 s after a restart.
+- Recognize it next time: rows that "should" be gone still show the same PID; check `netstat -ano | findstr LISTEN` for that PID before suspecting the refresh.
+
 ## 2026-11-29 · C4.2 · Vitest workers timed out before running any test
 - Reproduce: `npx vitest run src/lib/sortGroups` and the unchanged `src/lib/grouping` both failed with "[vitest-pool]: Failed to start forks worker … Timeout waiting for worker to respond" (also with `--pool=threads`). With `--environment node` the 11 grouping tests passed, but in 116 s (setup 85%); the same suite took about 2.5 s in C4.1.
 - Root cause: disk I/O on the G: HDD was saturated (disk time about 1,900%, queue 19) by a `cargo test` build orphaned from Claude Code's own second `npm run verify` in C4.1, whose output was piped through `head`. The shell returned, but cargo, rustc and link kept running and writing about 27 MB/s. Not a code fault.

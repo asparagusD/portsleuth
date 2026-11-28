@@ -7,6 +7,7 @@ import { Toolbar } from './components/Toolbar';
 import { TopBar } from './components/TopBar';
 import { ping } from './lib/api';
 import { countLabel, filterCounts, filterGroups, type QuickFilter } from './lib/filter';
+import { useAutoRefresh, useDocumentVisible } from './state/useAutoRefresh';
 import { useScan } from './state/useScan';
 
 // Interim body text until C4.5 designs the loading, empty and failure states.
@@ -34,17 +35,34 @@ const PLATFORM_LABEL = { windows: 'Windows', linux: 'Linux' } as const;
 // Window root: one ping at launch for the platform badge; scan state comes from useScan (C4.1),
 // which scans at launch and keeps the last results when a later scan fails.
 function App() {
-  const { state, groups, summary } = useScan();
+  const { state, isScanning, groups, summary, scan } = useScan();
   const [platform, setPlatform] = useState<string | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<QuickFilter>('all');
   const searchRef = useRef<HTMLInputElement>(null);
+  // Off at every launch, never persisted (Resolution 1).
+  const [autoRefresh, setAutoRefresh] = useState(false);
+  const visibleWindow = useDocumentVisible();
+  // The terminate dialog arrives in C6; it will set this while open.
+  const dialogOpen = false;
+  const autoRefreshPaused = autoRefresh && (!visibleWindow || dialogOpen);
+  useAutoRefresh({
+    enabled: autoRefresh,
+    paused: !visibleWindow || dialogOpen,
+    isScanning,
+    scan: () => void scan(),
+  });
 
-  // Ctrl+F focuses the search (and keeps WebView2's own find bar closed).
+  // Window shortcuts. Ctrl+F focuses the search (and keeps WebView2's find bar closed). F5
+  // refreshes; its default (reloading the webview) is always blocked, and a press during a
+  // scan is ignored by useScan.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'f') {
+      if (e.key === 'F5' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault();
+        void scan();
+      } else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'f') {
         e.preventDefault();
         searchRef.current?.focus();
         searchRef.current?.select();
@@ -52,7 +70,7 @@ function App() {
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [scan]);
 
   useEffect(() => {
     let active = true;
@@ -77,12 +95,20 @@ function App() {
     state.phase === 'error' && state.error
       ? { kind: 'failed', message: state.error.message }
       : state.phase === 'success' && result
-        ? { kind: 'done', sockets: result.sockets.length }
+        ? { kind: 'done', sockets: result.sockets.length, durationMs: result.durationMs }
         : { kind: 'scanning' };
 
   return (
     <AppShell
-      topBar={<TopBar platform={platform} />}
+      topBar={
+        <TopBar
+          platform={platform}
+          autoRefresh={autoRefresh}
+          onAutoRefreshChange={setAutoRefresh}
+          refreshing={isScanning}
+          onRefresh={() => void scan()}
+        />
+      }
       main={
         <>
           <SummaryStrip summary={summary} scannedAt={result?.scannedAt ?? null} />
@@ -121,6 +147,7 @@ function App() {
           status={status}
           limitedProcesses={summary?.limitedProcesses ?? 0}
           platform={platform}
+          autoRefreshPaused={autoRefreshPaused}
         />
       }
     />

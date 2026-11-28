@@ -1,13 +1,30 @@
 // Summary strip (SHAPE.md §3.2): four counts from the current scan, mono values divided by
 // 1 px lines, no cards. "—" until a scan has succeeded; never a guessed number. Marked up as a
-// description list so each value is announced with its label.
+// description list so each value is announced with its label. Last refreshed reads as a live
+// relative age ("2 min ago"), with the exact time in a tooltip; after 5 minutes it turns warn
+// to nudge a refresh (Resolution 1), never to start one.
+import { useEffect, useState } from 'react';
+import { formatAge, isStale } from '../lib/age';
 import type { ScanSummary } from '../lib/grouping';
+import { cn } from '../lib/utils';
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({
+  label,
+  value,
+  title,
+  className,
+}: {
+  label: string;
+  value: string;
+  title?: string;
+  className?: string;
+}) {
   return (
     <div className="flex flex-col gap-px border-r border-line pr-6 last:border-r-0 last:pr-0">
       <dt className="text-[11.5px] leading-4 font-medium text-fg-3">{label}</dt>
-      <dd className="num text-xl leading-[22px] font-medium">{value}</dd>
+      <dd className={cn('num text-xl leading-[22px] font-medium', className)} title={title}>
+        {value}
+      </dd>
     </div>
   );
 }
@@ -19,6 +36,30 @@ function clock(iso: string): string {
     second: '2-digit',
     hourCycle: 'h23',
   });
+}
+
+/** Re-renders this stat once a second; no rescans, nothing else re-renders. */
+function useNow(intervalMs: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), intervalMs);
+    return () => clearInterval(timer);
+  }, [intervalMs]);
+  return now;
+}
+
+function LastRefreshed({ scannedAt }: { scannedAt: string }) {
+  const now = useNow(1000);
+  const elapsed = now - Date.parse(scannedAt);
+  const date = new Date(scannedAt).toLocaleDateString([], { dateStyle: 'medium' });
+  return (
+    <Stat
+      label="Last refreshed"
+      value={formatAge(elapsed)}
+      title={`Last refreshed ${date} at ${clock(scannedAt)}`}
+      className={cn(isStale(elapsed) && 'text-warn')}
+    />
+  );
 }
 
 export function SummaryStrip({
@@ -35,7 +76,11 @@ export function SummaryStrip({
         <Stat label="Listening sockets" value={n(summary?.listeningSockets)} />
         <Stat label="Unique ports" value={n(summary?.uniquePorts)} />
         <Stat label="Processes" value={n(summary?.uniqueProcesses)} />
-        <Stat label="Last refreshed" value={scannedAt ? clock(scannedAt) : '—'} />
+        {scannedAt ? (
+          <LastRefreshed scannedAt={scannedAt} />
+        ) : (
+          <Stat label="Last refreshed" value="—" />
+        )}
       </dl>
     </section>
   );

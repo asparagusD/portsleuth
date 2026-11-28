@@ -6,7 +6,9 @@ import { cn } from '../lib/utils';
 import { iconProps } from './ui/icon';
 
 export type ScanStatus =
-  { kind: 'scanning' } | { kind: 'done'; sockets: number } | { kind: 'failed'; message: string };
+  | { kind: 'scanning' }
+  | { kind: 'done'; sockets: number; durationMs: number }
+  | { kind: 'failed'; message: string };
 
 // Plain-language reason for the partial-metadata note (PRODUCT.md: normal, not alarming).
 export const PARTIAL_HINT =
@@ -16,17 +18,20 @@ export const PARTIAL_HINT =
 function statusText(s: ScanStatus): string {
   if (s.kind === 'scanning') return 'Scanning…';
   if (s.kind === 'failed') return `Scan failed · ${s.message}`;
-  return `Scan complete · ${s.sockets} ${s.sockets === 1 ? 'socket' : 'sockets'}`;
+  return `Scan complete · ${s.sockets} ${s.sockets === 1 ? 'socket' : 'sockets'} · ${s.durationMs} ms`;
 }
 
 export function StatusBar({
   status,
   limitedProcesses,
   platform,
+  autoRefreshPaused = false,
 }: {
   status: ScanStatus;
   limitedProcesses: number;
   platform: string | null;
+  /** Auto-refresh is on but waiting: window hidden or dialog open. */
+  autoRefreshPaused?: boolean;
 }) {
   return (
     <footer className="flex h-7 shrink-0 items-center gap-4 border-t border-line bg-surface px-3 text-[11.5px] whitespace-nowrap text-fg-2">
@@ -60,6 +65,7 @@ export function StatusBar({
           metadata
         </span>
       )}
+      {autoRefreshPaused && <span>Auto-refresh paused</span>}
       <span className="flex-1" />
       {platform && <span>{platform}</span>}
     </footer>
