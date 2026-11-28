@@ -30,7 +30,7 @@ Order (approved 2026-11-28): C1.1 → C1.4 → C1.2 → C1.3 → C1.5 → C1.6, 
 the scaffold commits behind the full standard checks with its tests.
 
 - [x] C1.1 Tauri scaffold
-- [ ] C1.2 security baseline
+- [x] C1.2 security baseline
 - [ ] C1.3 backend layout+ping
 - [x] C1.4 standard checks
 - [ ] C1.5 browser mock

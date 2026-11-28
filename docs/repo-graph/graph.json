@@ -167,7 +167,7 @@
       "path": "package.json",
       "kind": "file",
       "layer": "config",
-      "purpose": "Root npm manifest: exact-pinned deps; dev, build and tauri scripts plus lint, typecheck, format, test, rust:* and graph checks chained by verify"
+      "purpose": "Root npm manifest: exact-pinned React, Tauri API/CLI and tooling deps; dev, build and tauri scripts plus lint, typecheck, format, test, rust:* and graph checks chained by verify"
     },
     {
       "path": "skills-lock.json",
@@ -191,7 +191,7 @@
       "path": "src-tauri/Cargo.toml",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Rust crate manifest: portsleuth bin plus portsleuth_lib, Tauri 2 and serde deps, size-optimised release profile"
+      "purpose": "Rust crate manifest: portsleuth bin plus portsleuth_lib, Tauri 2 (no plugins) and serde deps, size-optimised release profile"
     },
     {
       "path": "src-tauri/build.rs",
@@ -203,7 +203,7 @@
       "path": "src-tauri/capabilities/default.json",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Tauri capability for the main window (template default: core:default and opener:default, narrowed in C1.2)"
+      "purpose": "Only capability, for the main window: grants no core or plugin permissions"
     },
     {
       "path": "src-tauri/icons/**",
@@ -216,7 +216,7 @@
       "path": "src-tauri/src/lib.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri builder: registers the opener plugin (until C1.2) and runs the app; test asserts the PortSleuth window config"
+      "purpose": "Tauri builder: runs the app with the generated context (no plugins); test asserts the PortSleuth window config"
     },
     {
       "path": "src-tauri/src/main.rs",
@@ -228,7 +228,13 @@
       "path": "src-tauri/tauri.conf.json",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Tauri app config: PortSleuth product and window (1200x760, min 960x600), dev/build hooks, bundle icons"
+      "purpose": "Tauri app config: PortSleuth window (1200x760, min 960x600), strict prod CSP, dev CSP, frozen prototype, explicit capability list, dev/build hooks, icons"
+    },
+    {
+      "path": "src-tauri/tests/security_baseline.rs",
+      "kind": "file",
+      "layer": "backend",
+      "purpose": "Integration tests guarding the security baseline: no tauri-plugin crates, no core:default or plugin permissions, strict prod CSP, dev CSP only adding HMR needs, frozen prototype"
     },
     {
       "path": "src/App.test.tsx",
@@ -311,13 +317,13 @@
       "path": "tsconfig.node.json",
       "kind": "file",
       "layer": "config",
-      "purpose": "Composite TypeScript config covering vite.config.ts and vitest.config.ts"
+      "purpose": "Composite TypeScript config for vite.config.ts and vitest.config.ts, with JSON module imports"
     },
     {
       "path": "vite.config.ts",
       "kind": "file",
       "layer": "config",
-      "purpose": "Vite config: React plugin, fixed strict port 1420 that tauri.conf.json devUrl expects, src-tauri excluded from watch",
+      "purpose": "Vite config: React plugin, strict port 1420 for devUrl, no inlined assets, dev server sends devCsp from tauri.conf.json with no-store, src-tauri unwatched",
       "externals": [
         "@vitejs/plugin-react",
         "vite"
@@ -358,6 +364,11 @@
     {
       "from": "tools/repo_graph/query.mjs",
       "to": "tools/repo_graph/lib.mjs",
+      "kind": "import"
+    },
+    {
+      "from": "vite.config.ts",
+      "to": "src-tauri/tauri.conf.json",
       "kind": "import"
     }
   ],
