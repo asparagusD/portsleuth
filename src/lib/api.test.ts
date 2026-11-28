@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isMainWindowMinimized, ping, scanListeningPorts } from './api';
+import { getProcessDetails, isMainWindowMinimized, ping, scanListeningPorts } from './api';
 
 // Hoisted so the test never imports @tauri-apps/api/core (lint allows that only in api.ts).
 const tauri = vi.hoisted(() => ({ invoke: vi.fn(), isTauri: vi.fn() }));
@@ -38,6 +38,13 @@ describe('inside Tauri', () => {
     tauri.invoke.mockResolvedValue(true);
     await expect(isMainWindowMinimized()).resolves.toBe(true);
     expect(tauri.invoke).toHaveBeenCalledWith('is_main_window_minimized');
+  });
+
+  it('getProcessDetails sends the PID to its command', async () => {
+    const details = { pid: 18452, limitations: [] };
+    tauri.invoke.mockResolvedValue(details);
+    await expect(getProcessDetails(18452)).resolves.toEqual(details);
+    expect(tauri.invoke).toHaveBeenCalledWith('get_process_details', { pid: 18452 });
   });
 
   it('passes a backend AppError through unchanged', async () => {
@@ -110,5 +117,28 @@ describe('in a plain browser (mock backend)', () => {
     const scan = scanListeningPorts();
     await vi.advanceTimersByTimeAsync(300);
     expect((await scan).sockets).toHaveLength(250);
+  });
+
+  it('getProcessDetails explains missing fields and rejects PID 0 and unknown PIDs', async () => {
+    const pending = Promise.all([
+      getProcessDetails(4),
+      getProcessDetails(3120),
+      getProcessDetails(18452),
+    ]);
+    const unknown = expect(getProcessDetails(999)).rejects.toMatchObject({
+      kind: 'process_not_found',
+    });
+    const zero = expect(getProcessDetails(0)).rejects.toMatchObject({ kind: 'invalid_pid' });
+    await vi.advanceTimersByTimeAsync(300);
+    const [system, denied, node] = await pending;
+    expect(system.limitations).toEqual([
+      'Executable path unavailable: PID 4 is the Windows kernel, which has no executable file.',
+    ]);
+    expect(denied.limitations).toHaveLength(5);
+    expect(denied.limitations[1]).toMatch(/^Executable path unavailable: Windows denied access/);
+    expect(node.limitations).toEqual([]);
+    await unknown;
+    await zero;
+    expect(tauri.invoke).not.toHaveBeenCalled();
   });
 });

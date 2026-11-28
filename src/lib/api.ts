@@ -6,7 +6,7 @@
 // false in builds, so the mock branch and its dynamic import are dropped from every build
 // (tools/check_no_mock.mjs proves it), and inside Tauri isTauri() is always true.
 import { invoke, isTauri } from '@tauri-apps/api/core';
-import type { AppError, PingResponse, ScanResult } from './types';
+import type { AppError, PingResponse, ProcessDetails, ScanResult } from './types';
 
 function mockBackend() {
   return import('./mock/backend');
@@ -45,6 +45,16 @@ export function scanListeningPorts(): Promise<ScanResult> {
   if (import.meta.env.DEV && !isTauri())
     return guard(mockBackend().then((m) => m.scanListeningPorts()));
   return guard(invoke<ScanResult>('scan_listening_ports'));
+}
+
+/**
+ * Fresh details of one process for the details panel. Rejects with `invalid_pid` for PID 0
+ * and `process_not_found` when the process is gone.
+ */
+export function getProcessDetails(pid: number): Promise<ProcessDetails> {
+  if (import.meta.env.DEV && !isTauri())
+    return guard(mockBackend().then((m) => m.getProcessDetails(pid)));
+  return guard(invoke<ProcessDetails>('get_process_details', { pid }));
 }
 
 /**

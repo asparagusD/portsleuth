@@ -1,8 +1,9 @@
 //! Tauri commands: the whole IPC surface. Each one returns `Result<T, AppError>` and never
 //! panics, and each needs an `allow-<name>` permission (see build.rs and capabilities/).
 
+use crate::details;
 use crate::errors::AppError;
-use crate::models::{PingResponse, ScanResult};
+use crate::models::{PingResponse, ProcessDetails, ScanResult};
 use crate::platform;
 use crate::scan;
 
@@ -15,6 +16,20 @@ pub async fn scan_listening_ports() -> Result<ScanResult, AppError> {
         .map_err(|e| AppError::ScanFailed {
             reason: format!("the scan worker stopped unexpectedly: {e}"),
         })?
+}
+
+/// Reads one process for the details panel (SPEC §5.4): fields, metadata status, identity and
+/// a plain-language line per missing field. PID 0 is refused; a gone process is
+/// `ProcessNotFound`. Read-only, and off the main thread like the scan.
+#[tauri::command]
+pub async fn get_process_details(pid: u32) -> Result<ProcessDetails, AppError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        details::process_details(&platform::CurrentAdapter, pid)
+    })
+    .await
+    .map_err(|e| AppError::Internal {
+        reason: format!("the details worker stopped unexpectedly: {e}"),
+    })?
 }
 
 /// Checks the bridge end to end and reports which backend answered.
@@ -61,7 +76,7 @@ mod window_tests {
 
 #[cfg(all(test, windows))]
 mod tests {
-    use super::{ping, scan_listening_ports};
+    use super::{get_process_details, ping, scan_listening_ports};
     use crate::models::{MetadataStatus, Platform};
     use std::net::TcpListener;
 
@@ -95,6 +110,33 @@ mod tests {
         let identity = row.process_identity.as_ref().expect("identity");
         assert_eq!(identity.pid, me);
         assert_eq!(Some(&identity.start_time), row.start_time.as_ref());
+    }
+
+    #[test]
+    fn details_command_reads_our_own_process_fully() {
+        let me = std::process::id();
+        let d = tauri::async_runtime::block_on(get_process_details(me)).expect("details");
+        let exe = std::env::current_exe().unwrap();
+        assert_eq!(d.pid, me);
+        assert!(
+            d.executable_path
+                .as_deref()
+                .is_some_and(|p| p.eq_ignore_ascii_case(&exe.to_string_lossy()))
+        );
+        assert!(d.process_name.is_some() && d.user.is_some() && d.parent_pid.is_some());
+        assert_eq!(d.metadata_status, MetadataStatus::Available);
+        assert_eq!(d.limitations, Vec::<String>::new());
+        let identity = d.process_identity.expect("identity");
+        assert_eq!(Some(&identity.start_time), d.start_time.as_ref());
+    }
+
+    #[test]
+    fn details_command_refuses_pid_zero_and_reports_a_missing_pid() {
+        let zero = tauri::async_runtime::block_on(get_process_details(0)).unwrap_err();
+        assert_eq!(zero.kind(), "invalid_pid");
+        // PIDs are multiples of 4 on Windows, so an odd value never names a process.
+        let gone = tauri::async_runtime::block_on(get_process_details(4_294_967_293)).unwrap_err();
+        assert_eq!(gone.kind(), "process_not_found");
     }
 
     #[test]

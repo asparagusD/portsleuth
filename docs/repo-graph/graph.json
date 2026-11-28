@@ -254,13 +254,13 @@
       "path": "src-tauri/build.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Cargo build script: runs tauri-build with an app manifest listing commands (ping, scan_listening_ports, is_main_window_minimized) so each needs an allow-<command> permission"
+      "purpose": "Cargo build script: runs tauri-build with an app manifest listing commands (ping, scan_listening_ports, is_main_window_minimized, get_process_details) so each needs an allow-<command> permission"
     },
     {
       "path": "src-tauri/capabilities/default.json",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Only capability, for the main window: no core or plugin APIs, just allow-ping, allow-scan-listening-ports and allow-is-main-window-minimized, each with its reason"
+      "purpose": "Only capability, for the main window: no core or plugin APIs, just allow-ping, allow-scan-listening-ports, allow-is-main-window-minimized and allow-get-process-details, each with its reason"
     },
     {
       "path": "src-tauri/examples/scan_json.rs",
@@ -279,25 +279,33 @@
       "path": "src-tauri/src/commands/mod.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri commands, the whole IPC surface: ping, async scan_listening_ports on a blocking worker, and read-only is_main_window_minimized (query error counts as not minimised); errors are AppError",
+      "purpose": "Tauri commands, the whole IPC surface: ping, async scan_listening_ports and get_process_details on blocking workers, and read-only is_main_window_minimized (query error counts as not minimised); errors are AppError; Windows tests read our own process",
       "commandsDefined": [
+        "get_process_details",
         "is_main_window_minimized",
         "ping",
         "scan_listening_ports"
       ]
     },
     {
+      "path": "src-tauri/src/details.rs",
+      "kind": "file",
+      "layer": "backend",
+      "purpose": "Process details for one PID (SPEC §5.4): refuses PID 0, ProcessNotFound when gone, fills fields, status and identity, and builds one plain-language limitation line per missing field (denied handle, kernel PID 4, not reported); fake-adapter tests"
+    },
+    {
       "path": "src-tauri/src/errors.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "AppError (thiserror): NotImplemented, ScanFailed, Timeout and ScanBusy, serialized as { kind, message } with a stable snake_case kind"
+      "purpose": "AppError (thiserror): NotImplemented, ScanFailed, Timeout, ScanBusy, InvalidPid, ProcessNotFound and Internal, serialized as { kind, message } with a stable snake_case kind"
     },
     {
       "path": "src-tauri/src/lib.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri builder: debug-only env_logger, declares the backend modules (platform and scan public for examples), registers ping, scan_listening_ports and is_main_window_minimized, runs the app; test asserts the window config",
+      "purpose": "Tauri builder: debug-only env_logger, declares the backend modules (platform, scan and details public), registers ping, scan_listening_ports, is_main_window_minimized and get_process_details, runs the app; test asserts the window config",
       "commandsRegistered": [
+        "get_process_details",
         "is_main_window_minimized",
         "ping",
         "scan_listening_ports"
@@ -313,7 +321,7 @@
       "path": "src-tauri/src/models.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "IPC data types (camelCase on the wire): PingResponse, ListeningSocket, ScanResult, ProcessDetails, OperationResult, MetadataStatus and ProcessIdentity with from_parts; tests pin exact JSON keys and enum strings"
+      "purpose": "IPC data types (camelCase on the wire): PingResponse, ListeningSocket, ScanResult, ProcessDetails (with limitations), OperationResult, MetadataStatus and ProcessIdentity with from_parts; tests pin exact JSON keys and enum strings"
     },
     {
       "path": "src-tauri/src/platform/linux.rs",
@@ -608,7 +616,7 @@
       "path": "src/lib/api.test.ts",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "Tests api.ts: invoke inside Tauri (ping, scan, is_main_window_minimized, error pass-through, ipc wrapping); mock with 300 ms delay and fixtures outside it",
+      "purpose": "Tests api.ts: invoke inside Tauri (ping, scan, is_main_window_minimized, get_process_details with its PID, error pass-through, ipc wrapping); mock with 300 ms delay, fixtures and details errors outside it",
       "externals": [
         "vitest"
       ]
@@ -617,11 +625,12 @@
       "path": "src/lib/api.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "The only invoke caller: typed wrappers for ping, scan and is_main_window_minimized that use the mock in Vite dev outside Tauri and reject with an AppError",
+      "purpose": "The only invoke caller: typed wrappers for ping, scan, get_process_details and is_main_window_minimized that use the mock in Vite dev outside Tauri and reject with an AppError",
       "externals": [
         "@tauri-apps/api/core"
       ],
       "commandsInvoked": [
+        "get_process_details",
         "is_main_window_minimized",
         "ping",
         "scan_listening_ports"
@@ -661,7 +670,7 @@
       "path": "src/lib/mock/backend.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping and scan with a 300 ms delay, stamped with the current time; ?fixture= picks the scenario, flaky fails every scan after the first; minimised answered from page visibility"
+      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping, scan and process details with a 300 ms delay, scans stamped with the current time; ?fixture= picks the scenario, flaky fails every scan after the first; details reject PID 0 and unknown PIDs like Rust; minimised answered from page visibility"
     },
     {
       "path": "src/lib/mock/fixtures.test.ts",
@@ -676,7 +685,7 @@
       "path": "src/lib/mock/fixtures.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty and a 250-row large set; identity derived as in Rust; the default carries the backend's limited-process warning word for word"
+      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty and a 250-row large set; identity derived as in Rust; the default carries the backend's limited-process warning word for word; process details per PID with limitation lines worded as in details.rs"
     },
     {
       "path": "src/lib/sortGroups.test.ts",
@@ -697,7 +706,7 @@
       "path": "src/lib/types.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "IPC contract types mirroring models.rs and errors.rs: PingResponse, ListeningSocket, ScanResult, ProcessDetails, OperationResult, MetadataStatus, ProcessIdentity, AppErrorKind (incl. timeout, scan_busy) and AppError"
+      "purpose": "IPC contract types mirroring models.rs and errors.rs: PingResponse, ListeningSocket, ScanResult, ProcessDetails (with limitations), OperationResult, MetadataStatus, ProcessIdentity, AppErrorKind (incl. timeout, scan_busy, invalid_pid, process_not_found, internal) and AppError"
     },
     {
       "path": "src/lib/utils.ts",
@@ -870,6 +879,11 @@
   "edges": [
     {
       "from": "src-tauri/src/commands/mod.rs",
+      "to": "src-tauri/src/details.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/commands/mod.rs",
       "to": "src-tauri/src/errors.rs",
       "kind": "use"
     },
@@ -889,6 +903,26 @@
       "kind": "use"
     },
     {
+      "from": "src-tauri/src/details.rs",
+      "to": "src-tauri/src/errors.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/details.rs",
+      "to": "src-tauri/src/models.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/details.rs",
+      "to": "src-tauri/src/platform/mod.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/details.rs",
+      "to": "src-tauri/src/scan.rs",
+      "kind": "use"
+    },
+    {
       "from": "src-tauri/src/lib.rs",
       "to": "src-tauri/src/commands/mod.rs",
       "kind": "mod"
@@ -897,6 +931,11 @@
       "from": "src-tauri/src/lib.rs",
       "to": "src-tauri/src/commands/mod.rs",
       "kind": "registers"
+    },
+    {
+      "from": "src-tauri/src/lib.rs",
+      "to": "src-tauri/src/details.rs",
+      "kind": "mod"
     },
     {
       "from": "src-tauri/src/lib.rs",
@@ -1540,6 +1579,18 @@
     }
   ],
   "commands": [
+    {
+      "name": "get_process_details",
+      "definedIn": [
+        "src-tauri/src/commands/mod.rs"
+      ],
+      "registeredIn": [
+        "src-tauri/src/lib.rs"
+      ],
+      "invokedFrom": [
+        "src/lib/api.ts"
+      ]
+    },
     {
       "name": "is_main_window_minimized",
       "definedIn": [

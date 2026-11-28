@@ -1,4 +1,5 @@
 mod commands;
+pub mod details;
 pub mod errors;
 pub mod models;
 pub mod platform;
@@ -17,7 +18,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::ping,
             commands::scan_listening_ports,
-            commands::is_main_window_minimized
+            commands::is_main_window_minimized,
+            commands::get_process_details
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

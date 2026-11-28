@@ -58,6 +58,8 @@ export interface ProcessDetails {
   startTime: string | null;
   metadataStatus: MetadataStatus;
   processIdentity: ProcessIdentity | null;
+  /** One plain-language line per field that could not be read, in panel order. */
+  limitations: string[];
 }
 
 /** Outcome of an action such as terminating a process. */
@@ -67,12 +69,21 @@ export interface OperationResult {
 }
 
 /**
- * Error kinds. `not_implemented`, `scan_failed`, `timeout` (scan over its 5 s budget) and
- * `scan_busy` (a timed-out scan is still running) come from the Rust `AppError`; `ipc` is
- * frontend-only and covers bridge failures that never reached a command (unknown command,
- * denied permission).
+ * Error kinds. `not_implemented`, `scan_failed`, `timeout` (scan over its 5 s budget),
+ * `scan_busy` (a timed-out scan is still running), `invalid_pid` (details asked for PID 0),
+ * `process_not_found` (the process is gone) and `internal` come from the Rust `AppError`;
+ * `ipc` is frontend-only and covers bridge failures that never reached a command (unknown
+ * command, denied permission).
  */
-export type AppErrorKind = 'not_implemented' | 'scan_failed' | 'timeout' | 'scan_busy' | 'ipc';
+export type AppErrorKind =
+  | 'not_implemented'
+  | 'scan_failed'
+  | 'timeout'
+  | 'scan_busy'
+  | 'invalid_pid'
+  | 'process_not_found'
+  | 'internal'
+  | 'ipc';
 
 /** Every failed api.ts call rejects with this shape. */
 export interface AppError {

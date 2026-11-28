@@ -141,6 +141,8 @@ pub struct ProcessDetails {
     pub start_time: Option<String>,
     pub metadata_status: MetadataStatus,
     pub process_identity: Option<ProcessIdentity>,
+    /// One plain-language line per field that could not be read, in panel order.
+    pub limitations: Vec<String>,
 }
 
 /// Outcome of an action such as terminating a process.
@@ -267,13 +269,14 @@ mod tests {
             start_time: None,
             metadata_status: MetadataStatus::Partial,
             process_identity: None,
+            limitations: vec!["User unavailable: denied.".to_owned()],
         };
         assert_eq!(
             serde_json::to_string(&details).unwrap(),
             concat!(
                 r#"{"pid":4,"processName":"System","executablePath":null,"user":null,"#,
                 r#""parentPid":0,"startTime":null,"metadataStatus":"partial","#,
-                r#""processIdentity":null}"#
+                r#""processIdentity":null,"limitations":["User unavailable: denied."]}"#
             )
         );
         let op = OperationResult {
