@@ -53,9 +53,9 @@ Commands marked C1 do not exist until the scaffold chunk; do not claim to have r
 
 ## Standard checks
 
-`npm run lint`, `npm run typecheck`, `npm run test`, `npm run rust:fmt`, `npm run rust:lint`,
-`npm run rust:test`, `npm run graph:check`. All of them run through `npm run verify` (from C1).
-Until C1 only `graph:check` exists.
+`npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run test`, `npm run rust:fmt`,
+`npm run rust:lint`, `npm run rust:test`, `npm run graph:check`. All of them run, in that order and
+stopping at the first failure, through `npm run verify` (from C1.4). `npm run format` applies Prettier.
 
 ## Commit format
 

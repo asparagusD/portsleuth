@@ -66,6 +66,18 @@
       "purpose": "Keeps dependencies, build output (node_modules, target, dist), env files, OS/editor files and local Claude settings out of git"
     },
     {
+      "path": ".prettierignore",
+      "kind": "file",
+      "layer": "config",
+      "purpose": "Keeps vendored skills, the design handoff, Markdown, lockfiles and generated or build output out of Prettier"
+    },
+    {
+      "path": ".prettierrc.json",
+      "kind": "file",
+      "layer": "config",
+      "purpose": "Prettier options: single quotes and 100-column lines"
+    },
+    {
       "path": "CLAUDE.md",
       "kind": "file",
       "layer": "agent",
@@ -127,6 +139,19 @@
       "purpose": "Hand-written one-line purpose for every file (or vendored folder via /** keys); input to the repo graph tools"
     },
     {
+      "path": "eslint.config.js",
+      "kind": "file",
+      "layer": "config",
+      "purpose": "ESLint flat config: typescript-eslint and react-hooks for src; bans @tauri-apps/api/core outside src/lib/api.ts and the shell plugin",
+      "externals": [
+        "@eslint/js",
+        "eslint-plugin-react-hooks",
+        "eslint/config",
+        "globals",
+        "typescript-eslint"
+      ]
+    },
+    {
       "path": "index.html",
       "kind": "file",
       "layer": "config",
@@ -142,7 +167,7 @@
       "path": "package.json",
       "kind": "file",
       "layer": "config",
-      "purpose": "Root npm manifest: exact-pinned React, Tauri API/CLI and Vite deps; dev, dev:tauri, build, tauri and repo graph scripts"
+      "purpose": "Root npm manifest: exact-pinned deps; dev, build and tauri scripts plus lint, typecheck, format, test, rust:* and graph checks chained by verify"
     },
     {
       "path": "skills-lock.json",
@@ -191,7 +216,7 @@
       "path": "src-tauri/src/lib.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri builder: registers the opener plugin (until C1.2) and runs the app with the generated context"
+      "purpose": "Tauri builder: registers the opener plugin (until C1.2) and runs the app; test asserts the PortSleuth window config"
     },
     {
       "path": "src-tauri/src/main.rs",
@@ -204,6 +229,16 @@
       "kind": "file",
       "layer": "backend",
       "purpose": "Tauri app config: PortSleuth product and window (1200x760, min 960x600), dev/build hooks, bundle icons"
+    },
+    {
+      "path": "src/App.test.tsx",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Smoke test: App renders the PortSleuth heading",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
+      ]
     },
     {
       "path": "src/App.tsx",
@@ -219,6 +254,16 @@
       "externals": [
         "react",
         "react-dom/client"
+      ]
+    },
+    {
+      "path": "src/test/setup.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Vitest setup: unmounts Testing Library renders after each test",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
       ]
     },
     {
@@ -266,7 +311,7 @@
       "path": "tsconfig.node.json",
       "kind": "file",
       "layer": "config",
-      "purpose": "Composite TypeScript config covering vite.config.ts only"
+      "purpose": "Composite TypeScript config covering vite.config.ts and vitest.config.ts"
     },
     {
       "path": "vite.config.ts",
@@ -277,9 +322,24 @@
         "@vitejs/plugin-react",
         "vite"
       ]
+    },
+    {
+      "path": "vitest.config.ts",
+      "kind": "file",
+      "layer": "config",
+      "purpose": "Vitest config: jsdom environment, React plugin, src/**/*.test.* files, Testing Library cleanup setup",
+      "externals": [
+        "@vitejs/plugin-react",
+        "vitest/config"
+      ]
     }
   ],
   "edges": [
+    {
+      "from": "src/App.test.tsx",
+      "to": "src/App.tsx",
+      "kind": "import"
+    },
     {
       "from": "src/main.tsx",
       "to": "src/App.tsx",
