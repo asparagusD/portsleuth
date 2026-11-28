@@ -72,6 +72,24 @@
       "purpose": "Project instructions for Claude Code: hard safety constraints, working method, checks, commit format, git workflow and skill rules"
     },
     {
+      "path": "docs/BENCHMARKS.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Empty measurement tables: scan time, first data, filter latency, idle CPU, memory under auto-refresh, installer size"
+    },
+    {
+      "path": "docs/DEBUG_LOG.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Debug-protocol record: entry template plus one dated entry per investigated failure (cause, fix, tell-tale sign)"
+    },
+    {
+      "path": "docs/PROGRESS.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Chunk-by-chunk checklist (C0-C9, CD1) with planned/actual time, proposed gate criteria, and the decisions log"
+    },
+    {
       "path": "docs/SPEC.md",
       "kind": "file",
       "layer": "docs",

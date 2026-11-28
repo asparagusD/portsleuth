@@ -1,0 +1,156 @@
+# PortSleuth progress
+
+Tick an item in the same commit that completes it (`atomic-commit` skill). Planned times are
+estimates made at C0. Fill in the actual time when a chunk closes.
+Gate criteria marked *(proposed)* are confirmed when the chunk starts.
+
+## C0 foundation
+
+Time: planned 1 h / actual 0.6 h
+
+- [x] C0.1 environment+repo
+- [x] C0.2 design skills
+- [x] C0.3 repo graph
+- [x] C0.4 CLAUDE.md+skills
+- [x] C0.5 progress docs
+
+## CD1 design handoff (optional)
+
+Time: planned 0.5 h / actual —
+
+- [ ] CD1.1 brief
+- [ ] CD1.2 receive handoff
+
+## C1 scaffold
+
+Time: planned 2 h / actual —
+
+- [ ] C1.1 Tauri scaffold
+- [ ] C1.2 security baseline
+- [ ] C1.3 backend layout+ping
+- [ ] C1.4 standard checks
+- [ ] C1.5 browser mock
+- [ ] C1.6 Windows CI
+
+## C2 discovery
+
+Time: planned 3 h / actual —
+Gate: G1 *(proposed)*: every listener from `Get-NetTCPConnection -State Listen` appears
+with the same port, address and PID (IPv4 and IPv6). Inaccessible metadata shows as partial,
+never omitted. Discovery runs without admin rights.
+
+- [ ] C2.1 data model
+- [ ] C2.2 listeners
+- [ ] C2.3 metadata
+- [ ] C2.4 grouping
+- [ ] C2.5 robustness
+- [ ] C2.G gate G1
+
+## C3 design
+
+Time: planned 2 h / actual —
+
+- [ ] C3.1 brief+shape
+- [ ] C3.2 tokens
+- [ ] C3.3 shell
+- [ ] C3.4 critique 1
+
+## C4 table
+
+Time: planned 3 h / actual —
+
+- [ ] C4.1 scan state
+- [ ] C4.2 table
+- [ ] C4.3 search
+- [ ] C4.4 refresh
+- [ ] C4.5 states
+- [ ] C4.6 test pass
+
+## C5 details
+
+Time: planned 1.5 h / actual —
+
+- [ ] C5.1 command
+- [ ] C5.2 panel
+- [ ] C5.3 edge cases
+
+## C6 terminate
+
+Time: planned 3 h / actual —
+Gate: G2 *(proposed)*: only a disposable test process can be terminated, and only after
+confirmation. Protected, exited, identity-changed and denied cases each refuse with the right
+message. PortSleuth cannot terminate itself. The manual pass is done by the user.
+
+- [ ] C6.1 guard
+- [ ] C6.2 command
+- [ ] C6.3 dialog
+- [ ] C6.4 wiring
+- [ ] C6.5 manual pass
+- [ ] C6.G gate G2
+
+## C7 hardening
+
+Time: planned 2 h / actual —
+
+- [ ] C7.1 errors
+- [ ] C7.2 accessibility
+- [ ] C7.3 performance
+- [ ] C7.4 graph audit
+
+## C8 polish
+
+Time: planned 2 h / actual —
+
+- [ ] C8.1 critique 2
+- [ ] C8.2 type+layout
+- [ ] C8.3 theme (optional)
+- [ ] C8.4 final polish+screenshots
+
+## C9 release
+
+Time: planned 2 h / actual —
+Gate: G3 *(proposed)*: every item in the definition of done (`docs/SPEC.md` §9) is met
+on Windows 10/11 x64. The installer installs, launches and uninstalls cleanly. The test report
+separates what was tested from what is unverified.
+
+- [ ] C9.1 installer
+- [ ] C9.2 README
+- [ ] C9.3 test report
+- [ ] C9.G gate G3
+- [ ] C9.4 release
+
+## Decisions
+
+Defaults from the C0 opener:
+
+| Decision | Value | Status |
+|---|---|---|
+| Target OS | Windows 10/11 x64 first; Linux later behind the platform adapter; no macOS | kept |
+| Socket discovery | Windows IP Helper API through a maintained crate; PowerShell only to cross-check during verification | kept |
+| Process metadata | `sysinfo` crate | kept |
+| Termination | `TerminateProcess`, no auto-escalation | kept |
+| Auto-refresh | Off by default; 5 s when on | kept |
+| Theme | Dark by default | kept |
+| Fonts | Bundled locally | kept |
+| Installer | Unsigned NSIS | kept |
+| GitHub repo | "portsleuth", private | **changed**: public (`asparagusD/portsleuth`), by user decision on 2026-11-28 |
+
+Made during C0:
+
+| Decision | Value | Where |
+|---|---|---|
+| Taste skill | v1 with numeric dials, pinned to `9da1763`, instead of tasteskill 2.5.1 (39 MB marketing-site kit, no dials) | C0.2 |
+| Browser screenshot skill | Anthropic `webapp-testing` installed (needs Python Playwright) | C0.2 |
+| Package manager | npm (pnpm is not installed) | C0.3 |
+| Protected processes | PortSleuth, PID 0/4, csrss/wininit/winlogon/services/lsass/smss in System32 | C0.4 (CLAUDE.md constraint 3) |
+| Process identity | pid + startTime + exePath, re-checked right before terminating | C0.4 |
+| Binding groups | Sockets sharing (port, PID) shown as one row; each socket listed in details | C0.4 |
+| Metadata status | `available` / `partial` / `permission_denied` / `unknown`, as defined in CLAUDE.md | C0.4 |
+| Impeccable limits | Reports off; no `hooks on`, `live` or doctor auto-fixes; ignore telemetry, RUM and CDN advice | C0.4 |
+
+Open (decide when the chunk starts):
+
+- C2.2: IP Helper access through Microsoft's `windows` crate (`GetExtendedTcpTable`, proposed)
+  or a wrapper crate.
+- C4.4: pause auto-refresh while the details panel or terminate dialog is open (proposed).
+- C6: on access denied, explanation only, with no "relaunch as admin" control (proposed).
