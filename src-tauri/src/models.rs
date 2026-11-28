@@ -125,6 +125,8 @@ pub struct ScanResult {
     pub scanned_at: String,
     pub platform: Platform,
     pub warnings: Vec<String>,
+    /// Wall-clock time of the whole scan (listeners plus metadata), in milliseconds.
+    pub duration_ms: u64,
 }
 
 /// Process fields for the details panel (SPEC §5.4), looked up by PID.
@@ -233,10 +235,11 @@ mod tests {
             scanned_at: "2026-11-28T12:00:00Z".to_owned(),
             platform: Platform::Windows,
             warnings: vec!["IPv6 table unavailable".to_owned()],
+            duration_ms: 41,
         };
         assert_eq!(
             serde_json::to_string(&result).unwrap(),
-            r#"{"sockets":[],"scannedAt":"2026-11-28T12:00:00Z","platform":"windows","warnings":["IPv6 table unavailable"]}"#
+            r#"{"sockets":[],"scannedAt":"2026-11-28T12:00:00Z","platform":"windows","warnings":["IPv6 table unavailable"],"durationMs":41}"#
         );
         let names: Vec<_> = [
             Platform::Windows,

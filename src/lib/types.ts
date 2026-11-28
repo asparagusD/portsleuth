@@ -44,6 +44,8 @@ export interface ScanResult {
   scannedAt: string;
   platform: 'windows' | 'linux' | 'macos' | 'unknown';
   warnings: string[];
+  /** Wall-clock time of the whole scan, in milliseconds (added in C4.4). */
+  durationMs: number;
 }
 
 /** Process fields for the details panel (SPEC §5.4), looked up by PID. */

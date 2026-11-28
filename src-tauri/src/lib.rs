@@ -16,7 +16,8 @@ pub fn run() {
         // permission in capabilities/default.json.
         .invoke_handler(tauri::generate_handler![
             commands::ping,
-            commands::scan_listening_ports
+            commands::scan_listening_ports,
+            commands::is_main_window_minimized
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

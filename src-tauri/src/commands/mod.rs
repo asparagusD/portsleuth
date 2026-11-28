@@ -28,6 +28,37 @@ pub fn ping() -> Result<PingResponse, AppError> {
     })
 }
 
+/// Whether the main window is minimised. Auto-refresh asks before each automatic scan and
+/// skips it while this is true: WebView2 does not set `document.visibilityState` to hidden on
+/// minimise (C4.6, DEBUG_LOG), so the page cannot tell by itself. Read-only; no core window
+/// permission is needed because the window is queried here, in Rust.
+#[tauri::command]
+pub fn is_main_window_minimized(window: tauri::WebviewWindow) -> bool {
+    minimized_answer(window.is_minimized())
+}
+
+/// An error from the window query counts as "not minimised", so auto-refresh never stops on a
+/// guess; the worst case is a scan that was not needed.
+fn minimized_answer(result: tauri::Result<bool>) -> bool {
+    result.unwrap_or_else(|err| {
+        log::debug!("is_minimized failed: {err}");
+        false
+    })
+}
+
+#[cfg(test)]
+mod window_tests {
+    use super::minimized_answer;
+
+    #[test]
+    fn a_window_query_error_counts_as_not_minimized() {
+        assert!(minimized_answer(Ok(true)));
+        assert!(!minimized_answer(Ok(false)));
+        // Fail open: auto-refresh keeps working rather than stopping on a guess.
+        assert!(!minimized_answer(Err(tauri::Error::WindowNotFound)));
+    }
+}
+
 #[cfg(all(test, windows))]
 mod tests {
     use super::{ping, scan_listening_ports};

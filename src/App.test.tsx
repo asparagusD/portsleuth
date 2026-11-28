@@ -1,9 +1,13 @@
-import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { scanFixture } from './lib/mock/fixtures';
 
-const api = vi.hoisted(() => ({ ping: vi.fn(), scanListeningPorts: vi.fn() }));
+const api = vi.hoisted(() => ({
+  ping: vi.fn(),
+  scanListeningPorts: vi.fn(),
+  isMainWindowMinimized: vi.fn().mockResolvedValue(false),
+}));
 vi.mock('./lib/api', () => api);
 
 const PING = { ok: true, platform: 'windows', version: '0.1.0' };
@@ -28,7 +32,9 @@ describe('App shell', () => {
     api.ping.mockResolvedValue(PING);
     api.scanListeningPorts.mockResolvedValue(scanFixture('default'));
     render(<App />);
-    expect((await screen.findByRole('status')).textContent).toBe('Scan complete · 7 sockets');
+    expect((await screen.findByRole('status')).textContent).toBe(
+      'Scan complete · 7 sockets · 12 ms',
+    );
     expect(summaryValue('Listening sockets')).toBe('7');
     expect(summaryValue('Unique ports')).toBe('6');
     expect(summaryValue('Processes')).toBe('5');
@@ -40,13 +46,14 @@ describe('App shell', () => {
       'Last refreshed',
     ]);
     expect(screen.getAllByRole('definition')).toHaveLength(4);
-    expect(screen.getByText(/2 processes have partial metadata/).getAttribute('title')).toMatch(
-      /did not let PortSleuth read some details/,
-    );
+    // State 5: the backend's own warning, quiet, with the full text on hover.
+    const note = screen.getByText(/^Some process details were unavailable for 2 processes/);
+    expect(note.getAttribute('title')).toMatch(/does not ask for them\.$/);
+    expect(note.className).not.toContain('text-warn');
     expect(screen.getAllByText('Windows')).toHaveLength(2); // badge and status bar
-    expect(screen.getByText(/rows ready from this scan/).textContent).toBe(
-      '6 rows ready from this scan',
-    );
+    // Scan on launch fills the table: one row per binding group.
+    const grid = screen.getByRole('grid', { name: 'Listening ports' });
+    expect(within(grid).getAllByRole('row')).toHaveLength(7); // header + 6 groups
   });
 
   it('reports a failed scan in the status bar and keeps the summary blank', async () => {
@@ -75,5 +82,241 @@ describe('App shell', () => {
     api.scanListeningPorts.mockReturnValue(new Promise(() => {}));
     render(<App />);
     expect(screen.queryByRole('complementary', { name: 'Port details' })).toBeNull();
+  });
+
+  describe('search and quick filters', () => {
+    beforeEach(() => {
+      api.ping.mockResolvedValue(PING);
+      api.scanListeningPorts.mockReset().mockResolvedValue(scanFixture('default'));
+    });
+
+    async function ready() {
+      render(<App />);
+      await screen.findByText('Scan complete · 7 sockets · 12 ms');
+      return screen.getByRole('searchbox', { name: 'Search ports' });
+    }
+    const rowLabels = () =>
+      within(screen.getByRole('grid', { name: 'Listening ports' }))
+        .getAllByRole('row')
+        .slice(1)
+        .map((r) => r.getAttribute('aria-label'));
+
+    it('filters rows locally as you type and never rescans', async () => {
+      const search = await ready();
+      expect(screen.getByText('6 ports')).toBeTruthy();
+      fireEvent.change(search, { target: { value: 'node' } });
+      expect(rowLabels()).toEqual([
+        'Port 3000, node.exe, PID 18452',
+        'Port 5173, node.exe, PID 21036',
+      ]);
+      expect(screen.getByText('2 of 6 ports')).toBeTruthy();
+      fireEvent.change(search, { target: { value: ':8080' } });
+      fireEvent.click(screen.getByRole('button', { name: /Unknown process/ }));
+      fireEvent.click(screen.getByRole('button', { name: /All/ }));
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(1);
+    });
+
+    it('combines the search with a quick filter', async () => {
+      const search = await ready();
+      fireEvent.click(screen.getByRole('button', { name: /Unknown process/ }));
+      expect(rowLabels()).toHaveLength(2);
+      fireEvent.change(search, { target: { value: '0.0.0.0' } });
+      expect(rowLabels()).toEqual(['Port 5432, Unknown process, PID 3120']);
+    });
+
+    it('shows a no-match note instead of rows', async () => {
+      const search = await ready();
+      fireEvent.change(search, { target: { value: 'nginx' } });
+      expect(rowLabels()).toEqual([]);
+      expect(screen.getByRole('heading', { name: 'No ports match “nginx”' })).toBeTruthy();
+      expect(screen.getByText('0 of 6 ports')).toBeTruthy();
+    });
+
+    it('Ctrl+F focuses the search; Esc there clears search and filter', async () => {
+      const search = await ready();
+      fireEvent.click(screen.getByRole('button', { name: /Common dev ports/ }));
+      fireEvent.keyDown(window, { key: 'f', ctrlKey: true });
+      expect(document.activeElement).toBe(search);
+      fireEvent.change(search, { target: { value: 'java' } });
+      expect(rowLabels()).toHaveLength(1);
+      fireEvent.keyDown(search, { key: 'Escape' });
+      expect((search as HTMLInputElement).value).toBe('');
+      expect(screen.getByRole('button', { name: /All/ }).getAttribute('aria-pressed')).toBe('true');
+      expect(rowLabels()).toHaveLength(6);
+    });
+  });
+
+  describe('refresh and auto-refresh', () => {
+    const SCANNED = Date.parse(scanFixture('default').scannedAt);
+
+    beforeEach(() => {
+      api.ping.mockResolvedValue(PING);
+      api.scanListeningPorts.mockReset().mockResolvedValue(scanFixture('default'));
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(SCANNED + 90_000);
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    });
+
+    async function ready() {
+      render(<App />);
+      await screen.findByText('Scan complete · 7 sockets · 12 ms');
+    }
+    const refresh = () => screen.getByRole('button', { name: 'Refresh' });
+
+    it('shows Last refreshed as a relative time with the exact time in a tooltip', async () => {
+      await ready();
+      const value = within(screen.getByRole('region', { name: 'Scan summary' })).getByText(
+        '1 min ago',
+      );
+      expect(value.getAttribute('title')).toMatch(/^Last refreshed .*\d{2}:\d{2}:\d{2}/);
+      expect(value.className).not.toContain('text-warn');
+    });
+
+    it('marks Last refreshed in the warn colour after 5 minutes', async () => {
+      vi.setSystemTime(SCANNED + 6 * 60_000);
+      await ready();
+      expect(screen.getByText('6 min ago').className).toContain('text-warn');
+    });
+
+    it('Refresh rescans, shows progress in the button and keeps the table visible', async () => {
+      await ready();
+      let finish!: (v: unknown) => void;
+      api.scanListeningPorts.mockReturnValueOnce(new Promise((r) => (finish = r)));
+      fireEvent.click(refresh());
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(2);
+      expect(refresh().getAttribute('aria-busy')).toBe('true');
+      expect(refresh().getAttribute('aria-disabled')).toBe('true');
+      expect(screen.getAllByRole('row')).toHaveLength(7); // header + 6 rows still shown
+      fireEvent.click(refresh()); // ignored while scanning
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(2);
+      await act(async () => finish(scanFixture('default')));
+      expect(refresh().getAttribute('aria-busy')).toBe('false');
+    });
+
+    it('F5 refreshes, blocks the webview reload, and is ignored during a scan', async () => {
+      await ready();
+      api.scanListeningPorts.mockReturnValueOnce(new Promise(() => {}));
+      expect(fireEvent.keyDown(window, { key: 'F5' })).toBe(false); // default prevented
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(2);
+      expect(fireEvent.keyDown(window, { key: 'F5' })).toBe(false);
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(2);
+    });
+
+    it('auto-refresh is off at launch; on shows "5 s"; hidden says paused', async () => {
+      await ready();
+      const toggle = screen.getByRole('switch', { name: 'Auto-refresh' });
+      expect(toggle.getAttribute('aria-checked')).toBe('false');
+      expect(screen.queryByText('5 s')).toBeNull();
+      fireEvent.click(toggle);
+      expect(toggle.getAttribute('aria-checked')).toBe('true');
+      expect(screen.getByText('5 s')).toBeTruthy();
+      expect(screen.queryByText('Auto-refresh paused')).toBeNull();
+      act(() => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      expect(screen.getByText('Auto-refresh paused')).toBeTruthy();
+    });
+  });
+
+  describe('SPEC §6 states', () => {
+    beforeEach(() => {
+      api.ping.mockResolvedValue(PING);
+      api.scanListeningPorts.mockReset();
+    });
+    const grid = () => screen.getByRole('grid', { name: 'Listening ports' });
+    const bodyRows = () => within(grid()).getAllByRole('row').slice(1);
+
+    it('1 · loading: skeleton rows in the table layout, grid marked busy', () => {
+      api.scanListeningPorts.mockReturnValue(new Promise(() => {}));
+      render(<App />);
+      expect(grid().getAttribute('aria-busy')).toBe('true');
+      const skeleton = screen.getByTestId('skeleton-rows');
+      expect(skeleton.getAttribute('aria-hidden')).toBe('true');
+      expect(skeleton.children).toHaveLength(10);
+      expect(bodyRows()).toHaveLength(0);
+    });
+
+    it('3 · no listening ports: says what PortSleuth shows and offers Refresh', async () => {
+      api.scanListeningPorts.mockResolvedValue(scanFixture('empty'));
+      render(<App />);
+      expect(await screen.findByRole('heading', { name: 'No listening ports' })).toBeTruthy();
+      expect(screen.getByText(/Nothing on this computer is listening on a TCP port/)).toBeTruthy();
+      expect(summaryValue('Listening sockets')).toBe('0');
+      expect(grid().getAttribute('aria-busy')).toBe('false');
+      const [, emptyRefresh] = screen.getAllByRole('button', { name: 'Refresh' });
+      fireEvent.click(emptyRefresh!);
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(2);
+    });
+
+    it('4 · no matches: names the search, explains the scope, and clears it', async () => {
+      api.scanListeningPorts.mockResolvedValue(scanFixture('default'));
+      render(<App />);
+      await screen.findByText('6 ports');
+      const search = screen.getByRole('searchbox', { name: 'Search ports' });
+      fireEvent.change(search, { target: { value: 'nginx' } });
+      expect(screen.getByRole('heading', { name: 'No ports match “nginx”' })).toBeTruthy();
+      expect(screen.getByText(/Search covers port, address, process name and PID/)).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }));
+      expect((search as HTMLInputElement).value).toBe('');
+      expect(bodyRows()).toHaveLength(6);
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(1);
+    });
+
+    it('4 · no matches from a quick filter alone says which filter', async () => {
+      const allNamed = {
+        ...scanFixture('default'),
+        sockets: scanFixture('default').sockets.filter((s) => s.processName !== null),
+      };
+      api.scanListeningPorts.mockResolvedValue(allNamed);
+      render(<App />);
+      await screen.findByText('4 ports');
+      fireEvent.click(screen.getByRole('button', { name: /Unknown process/ }));
+      expect(screen.getByRole('heading', { name: 'No ports match this filter' })).toBeTruthy();
+      expect(screen.getByText(/Every listening port in this scan has a process name/)).toBeTruthy();
+    });
+
+    it('6 · scan failure with no results: error state with the reason and Retry', async () => {
+      api.scanListeningPorts
+        .mockRejectedValueOnce({ kind: 'timeout', message: 'The scan took longer than 5 s.' })
+        .mockResolvedValueOnce(scanFixture('default'));
+      render(<App />);
+      expect(
+        await screen.findByRole('heading', { name: 'Couldn’t scan listening ports' }),
+      ).toBeTruthy();
+      expect(screen.getByText('The scan took longer than 5 s.')).toBeTruthy();
+      expect(screen.getByText(/Nothing on this computer was changed/)).toBeTruthy();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      });
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(2);
+      expect(bodyRows()).toHaveLength(6);
+      expect(screen.queryByRole('heading', { name: 'Couldn’t scan listening ports' })).toBeNull();
+    });
+
+    it('6 · scan failure with earlier results: banner with Retry, results kept', async () => {
+      api.scanListeningPorts
+        .mockResolvedValueOnce(scanFixture('default'))
+        .mockRejectedValueOnce({ kind: 'scan_failed', message: 'Could not list listening ports.' })
+        .mockResolvedValueOnce(scanFixture('default'));
+      render(<App />);
+      await screen.findByText('6 ports');
+      await act(async () => {
+        fireEvent.keyDown(window, { key: 'F5' });
+      });
+      const banner = screen.getByRole('region', { name: 'Scan failed' });
+      expect(banner.textContent).toMatch(/Could not list listening ports\./);
+      expect(banner.textContent).toMatch(/Showing results from \d{2}:\d{2}:\d{2}/);
+      expect(bodyRows()).toHaveLength(6);
+      expect(summaryValue('Listening sockets')).toBe('7');
+      await act(async () => {
+        fireEvent.click(within(banner).getByRole('button', { name: 'Retry' }));
+      });
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(3);
+      expect(screen.queryByRole('region', { name: 'Scan failed' })).toBeNull();
+    });
   });
 });

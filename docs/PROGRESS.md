@@ -171,12 +171,46 @@ injects `<style>` tags the production CSP blocks.
 
 Time: planned 3 h / actual —
 
-- [ ] C4.1 scan state
-- [ ] C4.2 table
-- [ ] C4.3 search
-- [ ] C4.4 refresh
-- [ ] C4.5 states
-- [ ] C4.6 test pass
+- [x] C4.1 scan state
+- [x] C4.2 table
+- [x] C4.3 search
+- [x] C4.4 refresh
+- [x] C4.5 states
+- [x] C4.6 test pass
+
+Plan approved 2026-11-29: about 1,250 lines in about 10 commits, honest estimate 3.5 h (17% over
+the planned 3 h, under the 50% stop rule). Constraints: a reducer, no state library; filtering
+never rescans; a failed scan keeps the last results; no overlapping scans; auto-refresh off at
+launch, 5 s, paused while hidden or a dialog is open; no row is ever labelled a "dev server".
+
+- **C4.1** (~190): `src/state/useScan.ts`, pure reducer (idle → loading → success | error,
+  refreshing with the previous results visible, `lastSuccessfulScanAt`, `lastAttemptAt`) and
+  hook (launch scan, a ref blocks overlap, `isScanning`, derived groups and counts); failures,
+  `scan_busy` and `timeout` included, keep the results; `App.tsx` switches to the hook. One
+  commit per the subchunk brief, so `durationMs` moved to C4.4.
+- **C4.2a** (~200): `PortTable.tsx` and `PortRow.tsx` replace `TablePlaceholder.tsx`: handoff
+  grid, address chips with "+N" after 4, "Unknown process" plus Partial tag, rows as buttons,
+  User column hidden at ≤ 700 px main width (container query).
+- **C4.2b** (~150): selection with roving focus, ↑ / ↓, Enter stores the open row (panel is
+  C5), selection kept across refreshes. Needs you: rows match `netstat -ano` with
+  `scripts/test-servers.mjs`; decide critique #7 (PID / User head spacing).
+- **C4.3** (~220, a/b if larger): pure `src/lib/filter.ts` (port, address, name, PID; `:port`
+  exact; `user:` and `path:`; quick filters All, Common dev ports with the SPEC §5.3 list,
+  Unknown process = no process name), `Toolbar.tsx` (search, filters with counts, count
+  label), Ctrl+F and Esc. Test: filtering never calls `scanListeningPorts`.
+- **C4.4** (~200): Refresh busy and disabled while scanning, F5; auto-refresh schedules the
+  next scan 5 s after the last one finishes and pauses on `document.hidden` or `dialogOpen`
+  (false until C6) with "Auto-refresh paused"; age under Last refreshed (minute clock, warn
+  after 5 min); `durationMs` added to `ScanResult` (deferred from C2.5; `models.rs`, `scan.rs`,
+  `types.ts`, mock fixtures) and shown in the status bar; mock `?fixture=flaky`. Needs you: F5 does not
+  reload the WebView, minimising pauses, the switch works.
+- **C4.5** (~200): `TableStates.tsx` (10 skeleton rows, empty / no-match / failed-with-no-results
+  empty states) and `ErrorBanner.tsx` (failure with results kept, Retry); calm partial note.
+- **C4.6** (~120): `docs/TEST_REPORT.md` for SPEC §9 cases 1–6, 9 and 10 (needs you in
+  `npm run tauri dev`); 7, 8, 11 and 12 marked "not yet testable (C5/C6)".
+
+Screenshots: Python Playwright is not installed, so `webapp-testing` is replaced by the
+built-in browser on `npm run dev`, plus "needs you" checklists for the real window.
 
 ## C5 details
 
@@ -290,6 +324,23 @@ Made during C3 (confirmed by the user 2026-11-29):
 | Colour format | Handoff hex converted to OKLCH, values unchanged | C3.2a |
 | Dev CSS under CSP | Fixed `style-src` nonce in `devCsp` only, set by `vite serve` | C3.2a |
 | Dialog and toasts | Native `<dialog>` and an in-house toast instead of Radix Dialog and sonner, which inject `<style>` tags the production CSP blocks | C3.2b |
+
+Made at the start of C4 (approved 2026-11-29):
+
+| Decision | Value | Where |
+|---|---|---|
+| Count label | Counts rows (binding groups); says "ports" only when rows equal unique ports, otherwise "rows" | C4.3 |
+| Partial-metadata note | Quiet tertiary note without the amber triangle ("calm by default"; critique #9) | C4.5 |
+| Status bar platform | "Windows" until the backend reports the build; no invented "Windows 11 · x64" | C4.4 |
+| Search placeholder | "Search port, process, PID or address" (Resolution 7 over the screen notes) | C4.3 |
+| Refresh age position | Under Last refreshed (Resolution 1 over the handoff CSS) | C4.4 |
+| Sorting | Sortable headers with `aria-sort` (C4.2 brief, replacing SHAPE.md's "none in the MVP"); default port then PID, missing values last, ties keep port then PID | C4.2 |
+| Missing user or PID in a row | "Unavailable" in tertiary text with the reason in a title (DESIGN.md rule 7, replacing the handoff's "—") | C4.2 |
+| PID / User gap (critique #7) | 24 px gap before the User column instead of the handoff's 16 px, approved by the user 2026-11-29 | C4.3 |
+| Last refreshed | Live relative age as the value ("2 min ago"), exact date and time in a tooltip, warn after 5 min, by the C4.4 brief; replaces Resolution 1's clock with the age under it and answers critique question 2 | C4.4 |
+| Refresh progress | Button stays focusable but inert (`aria-disabled`, `aria-busy`) with an accent, pulsing icon; the table stays visible | C4.4 |
+| State copy | Handoff copy kept where factual; the scan-failed text shows the backend's own message instead of the handoff's guessed cause ("Windows didn't return the TCP listener table"); no-match names the active search or filter | C4.5 |
+| Status-bar warnings | `ScanResult.warnings` word for word, quiet tertiary text without the triangle (D2), cut to one line with the full text on hover; it gives way before the scan status | C4.5 |
 
 Open (decide when the chunk starts):
 

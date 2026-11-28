@@ -127,6 +127,12 @@
       "purpose": "PortSleuth build specification: MVP scope, data model, safety rules for termination, UI states and testing plan"
     },
     {
+      "path": "docs/TEST_REPORT.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Test report: per test the steps, expected and observed results, pass/fail/not tested, who tested and where (dev build, backend, browser mock, automated); C4.6 covers SPEC section 9 tests 1-6 and 10"
+    },
+    {
       "path": "docs/design/BRIEF.md",
       "kind": "file",
       "layer": "docs",
@@ -248,13 +254,13 @@
       "path": "src-tauri/build.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Cargo build script: runs tauri-build with an app manifest listing commands (ping, scan_listening_ports) so each needs an allow-<command> permission"
+      "purpose": "Cargo build script: runs tauri-build with an app manifest listing commands (ping, scan_listening_ports, is_main_window_minimized) so each needs an allow-<command> permission"
     },
     {
       "path": "src-tauri/capabilities/default.json",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Only capability, for the main window: no core or plugin APIs, just allow-ping and allow-scan-listening-ports, each with its reason"
+      "purpose": "Only capability, for the main window: no core or plugin APIs, just allow-ping, allow-scan-listening-ports and allow-is-main-window-minimized, each with its reason"
     },
     {
       "path": "src-tauri/examples/scan_json.rs",
@@ -273,8 +279,9 @@
       "path": "src-tauri/src/commands/mod.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri commands, the whole IPC surface: ping, and async scan_listening_ports running the scan on a blocking worker; both return an AppError on failure",
+      "purpose": "Tauri commands, the whole IPC surface: ping, async scan_listening_ports on a blocking worker, and read-only is_main_window_minimized (query error counts as not minimised); errors are AppError",
       "commandsDefined": [
+        "is_main_window_minimized",
         "ping",
         "scan_listening_ports"
       ]
@@ -289,8 +296,9 @@
       "path": "src-tauri/src/lib.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri builder: debug-only env_logger, declares the backend modules (platform and scan public for examples), registers ping and scan_listening_ports, runs the app; test asserts the window config",
+      "purpose": "Tauri builder: debug-only env_logger, declares the backend modules (platform and scan public for examples), registers ping, scan_listening_ports and is_main_window_minimized, runs the app; test asserts the window config",
       "commandsRegistered": [
+        "is_main_window_minimized",
         "ping",
         "scan_listening_ports"
       ]
@@ -353,7 +361,7 @@
       "path": "src/App.test.tsx",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "App shell tests with a mocked api: loading dashes, summary and status from the default fixture, failed scan, no details panel",
+      "purpose": "App tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel, local search and filters without rescans, Ctrl+F and Esc, no-match note; Last refreshed age, tooltip and stale colour; Refresh progress with rows kept; F5 without reload; auto-refresh switch and paused note; SPEC section 6 states: skeleton while loading, no ports, no matches by search and by filter, failure with and without earlier results",
       "externals": [
         "@testing-library/react",
         "vitest"
@@ -363,7 +371,7 @@
       "path": "src/App.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Root component: one ping and one scan at launch through api.ts, fed into the static window shell (C3.3; real scan state in C4.1)",
+      "purpose": "Root component: platform ping, scan state from useScan, Refresh and F5, auto-refresh paused while hidden or a dialog is open, search and quick filters with Ctrl+F, and the table, failure banner and empty, no-match, loading or failure state it shows",
       "externals": [
         "react"
       ]
@@ -394,31 +402,75 @@
       ]
     },
     {
+      "path": "src/components/PortTable.test.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Tests the ports table on the default fixture: row order and mono data, unknown labels with reasons and no blank cells, no 'dev server' text, header sorting and aria-sort, keyboard selection and open, click, +N address chips",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/components/PortTable.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Ports table: ARIA grid of binding groups (port, address chips, process with Unknown/Partial labels and reasons, PID, user, chevron), sortable headers with aria-sort, roving focus with arrows, Home, End and Enter, User column 8 px further from PID and hidden at 700 px container width; reserved scrollbar gutter keeps head and rows aligned; empty slot rendered outside the grid",
+      "externals": [
+        "lucide-react",
+        "react"
+      ]
+    },
+    {
       "path": "src/components/StatusBar.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Status bar: scan status with status dot, partial-metadata warning count, platform label",
-      "externals": [
-        "lucide-react"
-      ]
+      "purpose": "Status bar: scan status with status dot and duration, the scan's own warnings as a quiet one-line note (full text on hover), 'Auto-refresh paused' note, platform label"
     },
     {
       "path": "src/components/SummaryStrip.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Summary strip: listening sockets, unique ports, processes and last-refreshed clock from the scan, dashes until one succeeds"
+      "purpose": "Summary strip: listening sockets, unique ports, processes, and Last refreshed as a live relative age with the exact time in a tooltip (warn after 5 min); dashes until a scan succeeds",
+      "externals": [
+        "react"
+      ]
     },
     {
-      "path": "src/components/TablePlaceholder.tsx",
+      "path": "src/components/TableStates.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Temporary table stand-in until C4.2: real column head plus the number of binding-group rows the scan produced"
+      "purpose": "Table-area states: 10 skeleton rows in the table columns, no listening ports, no matches (names the search or filter, clears both), scan failed with no results (backend reason, Retry), and the failure banner that keeps earlier results",
+      "externals": [
+        "lucide-react",
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/Toolbar.test.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Tests the toolbar: placeholder and shortcut, typing, pressed filters with counts, Esc clearing only when something is set, count label, no 'dev server' text",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/components/Toolbar.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Toolbar: search field (Ctrl F / Esc keycap, Esc clears search and filter), quick filter buttons with aria-pressed and counts (none before a scan succeeds), row count label hidden at 700 px container width",
+      "externals": [
+        "lucide-react",
+        "react"
+      ]
     },
     {
       "path": "src/components/TopBar.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Top bar: mark, PortSleuth name, platform badge, visual-only Auto-refresh switch and Refresh button with F5 keycap",
+      "purpose": "Top bar: mark, PortSleuth name, platform badge, Auto-refresh switch with '5 s' while on, and Refresh with F5 keycap that shows in-place progress while a scan runs",
       "externals": [
         "lucide-react"
       ]
@@ -538,10 +590,25 @@
       ]
     },
     {
+      "path": "src/lib/age.test.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Tests formatAge at each unit boundary and clock skew, and the 5-minute stale threshold",
+      "externals": [
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/lib/age.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Pure age helpers for Last refreshed: 'just now', seconds, minutes, hours and days ago, and the 5-minute stale threshold; local 24 h clock format"
+    },
+    {
       "path": "src/lib/api.test.ts",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "Tests api.ts: invoke inside Tauri (ping, scan, error pass-through, ipc wrapping); mock with 300 ms delay and fixtures outside it",
+      "purpose": "Tests api.ts: invoke inside Tauri (ping, scan, is_main_window_minimized, error pass-through, ipc wrapping); mock with 300 ms delay and fixtures outside it",
       "externals": [
         "vitest"
       ]
@@ -550,14 +617,30 @@
       "path": "src/lib/api.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "The only invoke caller: typed wrappers for ping and scan that use the mock in Vite dev outside Tauri and reject with an AppError",
+      "purpose": "The only invoke caller: typed wrappers for ping, scan and is_main_window_minimized that use the mock in Vite dev outside Tauri and reject with an AppError",
       "externals": [
         "@tauri-apps/api/core"
       ],
       "commandsInvoked": [
+        "is_main_window_minimized",
         "ping",
         "scan_listening_ports"
       ]
+    },
+    {
+      "path": "src/lib/filter.test.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Tests filtering: each field, numbers against port or PID only, ':port', prefixes, quick filters alone and with search, no match, filter counts, and the ports/rows count label",
+      "externals": [
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/lib/filter.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Pure local filtering: search by port, PID, process name and address (':port' exact, 'user:' and 'path:' prefixes), the Common dev ports and Unknown process quick filters, per-filter counts and the toolbar count label"
     },
     {
       "path": "src/lib/grouping.test.ts",
@@ -578,7 +661,7 @@
       "path": "src/lib/mock/backend.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping and scan with a 300 ms delay; ?fixture= picks the scan scenario"
+      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping and scan with a 300 ms delay, stamped with the current time; ?fixture= picks the scenario, flaky fails every scan after the first; minimised answered from page visibility"
     },
     {
       "path": "src/lib/mock/fixtures.test.ts",
@@ -593,7 +676,22 @@
       "path": "src/lib/mock/fixtures.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty and a 250-row large set; identity derived as in Rust"
+      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty and a 250-row large set; identity derived as in Rust; the default carries the backend's limited-process warning word for word"
+    },
+    {
+      "path": "src/lib/sortGroups.test.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Tests sortGroups and nextSort: default order, descending with stable ties, process and PID with missing last, address and user, no mutation",
+      "externals": [
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/lib/sortGroups.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Pure sorting of binding groups by port, address, process, PID or user; missing values last; ties keep port then PID; header toggle helper"
     },
     {
       "path": "src/lib/types.ts",
@@ -619,6 +717,44 @@
       "externals": [
         "react",
         "react-dom/client"
+      ]
+    },
+    {
+      "path": "src/state/useAutoRefresh.test.ts",
+      "kind": "file",
+      "layer": "state",
+      "purpose": "Fake-timer tests: fires 5 s after on and after each scan ends, never while off, no overlap with a long scan, pauses and restarts, stops on unmount, pauses while the document is hidden; skips while minimised and re-asks every 5 s, scans if the check fails, no scan if switched off mid-check",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/state/useAutoRefresh.ts",
+      "kind": "file",
+      "layer": "state",
+      "purpose": "Auto-refresh hook: one 5 s timer started only while enabled, not paused and not scanning, so scans never overlap; an optional skip check (window minimised) runs before each automatic scan; plus useDocumentVisible",
+      "externals": [
+        "react"
+      ]
+    },
+    {
+      "path": "src/state/useScan.test.ts",
+      "kind": "file",
+      "layer": "state",
+      "purpose": "Tests the scan reducer (every transition, error after success keeps data, starts ignored while in flight) and the useScan hook (launch scan, derived groups and counts, no overlapping scans, no update after unmount)",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/state/useScan.ts",
+      "kind": "file",
+      "layer": "state",
+      "purpose": "Scan state: pure reducer (idle, loading, refreshing, success, error; last good result kept on failure; attempt and success times) and the useScan hook that scans at launch, blocks overlapping scans and derives binding groups and summary counts",
+      "externals": [
+        "react"
       ]
     },
     {
@@ -864,6 +1000,11 @@
     },
     {
       "from": "src/App.tsx",
+      "to": "src/components/PortTable.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
       "to": "src/components/StatusBar.tsx",
       "kind": "import"
     },
@@ -874,7 +1015,12 @@
     },
     {
       "from": "src/App.tsx",
-      "to": "src/components/TablePlaceholder.tsx",
+      "to": "src/components/TableStates.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
+      "to": "src/components/Toolbar.tsx",
       "kind": "import"
     },
     {
@@ -884,17 +1030,27 @@
     },
     {
       "from": "src/App.tsx",
+      "to": "src/lib/age.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
       "to": "src/lib/api.ts",
       "kind": "import"
     },
     {
       "from": "src/App.tsx",
-      "to": "src/lib/grouping.ts",
+      "to": "src/lib/filter.ts",
       "kind": "import"
     },
     {
       "from": "src/App.tsx",
-      "to": "src/lib/types.ts",
+      "to": "src/state/useAutoRefresh.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
+      "to": "src/state/useScan.ts",
       "kind": "import"
     },
     {
@@ -903,8 +1059,43 @@
       "kind": "import"
     },
     {
-      "from": "src/components/StatusBar.tsx",
+      "from": "src/components/PortTable.test.tsx",
+      "to": "src/components/PortTable.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/PortTable.test.tsx",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/PortTable.test.tsx",
+      "to": "src/lib/mock/fixtures.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/PortTable.tsx",
+      "to": "src/components/ui/badge.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/PortTable.tsx",
       "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/PortTable.tsx",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/PortTable.tsx",
+      "to": "src/lib/sortGroups.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/PortTable.tsx",
+      "to": "src/lib/utils.ts",
       "kind": "import"
     },
     {
@@ -914,7 +1105,77 @@
     },
     {
       "from": "src/components/SummaryStrip.tsx",
+      "to": "src/lib/age.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/SummaryStrip.tsx",
       "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/SummaryStrip.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TableStates.tsx",
+      "to": "src/components/PortTable.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TableStates.tsx",
+      "to": "src/components/ui/button.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TableStates.tsx",
+      "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TableStates.tsx",
+      "to": "src/components/ui/kbd.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TableStates.tsx",
+      "to": "src/lib/filter.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TableStates.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/Toolbar.test.tsx",
+      "to": "src/components/Toolbar.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/Toolbar.tsx",
+      "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/Toolbar.tsx",
+      "to": "src/components/ui/input.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/Toolbar.tsx",
+      "to": "src/components/ui/kbd.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/Toolbar.tsx",
+      "to": "src/lib/filter.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/Toolbar.tsx",
+      "to": "src/lib/utils.ts",
       "kind": "import"
     },
     {
@@ -945,6 +1206,11 @@
     {
       "from": "src/components/TopBar.tsx",
       "to": "src/components/ui/switch.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TopBar.tsx",
+      "to": "src/lib/utils.ts",
       "kind": "import"
     },
     {
@@ -1088,6 +1354,11 @@
       "kind": "import"
     },
     {
+      "from": "src/lib/age.test.ts",
+      "to": "src/lib/age.ts",
+      "kind": "import"
+    },
+    {
       "from": "src/lib/api.test.ts",
       "to": "src/lib/api.ts",
       "kind": "import"
@@ -1110,6 +1381,26 @@
     {
       "from": "src/lib/api.ts",
       "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/filter.test.ts",
+      "to": "src/lib/filter.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/filter.test.ts",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/filter.test.ts",
+      "to": "src/lib/mock/fixtures.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/filter.ts",
+      "to": "src/lib/grouping.ts",
       "kind": "import"
     },
     {
@@ -1153,6 +1444,31 @@
       "kind": "import"
     },
     {
+      "from": "src/lib/sortGroups.test.ts",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/sortGroups.test.ts",
+      "to": "src/lib/mock/fixtures.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/sortGroups.test.ts",
+      "to": "src/lib/sortGroups.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/sortGroups.test.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/sortGroups.ts",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
       "from": "src/main.tsx",
       "to": "src/App.tsx",
       "kind": "import"
@@ -1165,6 +1481,41 @@
     {
       "from": "src/main.tsx",
       "to": "src/styles/index.css",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useAutoRefresh.test.ts",
+      "to": "src/state/useAutoRefresh.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useScan.test.ts",
+      "to": "src/lib/mock/fixtures.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useScan.test.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useScan.test.ts",
+      "to": "src/state/useScan.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useScan.ts",
+      "to": "src/lib/api.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useScan.ts",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useScan.ts",
+      "to": "src/lib/types.ts",
       "kind": "import"
     },
     {
@@ -1189,6 +1540,18 @@
     }
   ],
   "commands": [
+    {
+      "name": "is_main_window_minimized",
+      "definedIn": [
+        "src-tauri/src/commands/mod.rs"
+      ],
+      "registeredIn": [
+        "src-tauri/src/lib.rs"
+      ],
+      "invokedFrom": [
+        "src/lib/api.ts"
+      ]
+    },
     {
       "name": "ping",
       "definedIn": [
