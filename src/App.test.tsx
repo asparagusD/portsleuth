@@ -54,6 +54,14 @@ describe('App shell', () => {
     expect(screen.queryByText(/partial metadata/)).toBeNull();
   });
 
+  it('names the Refresh button "Refresh" and exposes F5 as its shortcut', () => {
+    api.ping.mockReturnValue(new Promise(() => {}));
+    api.scanListeningPorts.mockReturnValue(new Promise(() => {}));
+    render(<App />);
+    const refresh = screen.getByRole('button', { name: 'Refresh' });
+    expect(refresh.getAttribute('aria-keyshortcuts')).toBe('F5');
+  });
+
   it('has no details panel while nothing is selected', () => {
     api.ping.mockReturnValue(new Promise(() => {}));
     api.scanListeningPorts.mockReturnValue(new Promise(() => {}));

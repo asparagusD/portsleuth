@@ -19,10 +19,12 @@ export function TopBar({ platform }: { platform: string | null }) {
         <Switch checked={false} />
         Auto-refresh
       </label>
-      <Button>
+      {/* The keycap is visual; assistive tech gets the shortcut from aria-keyshortcuts, so the
+          button's name stays "Refresh". */}
+      <Button aria-keyshortcuts="F5">
         <RotateCw {...iconProps} />
         Refresh
-        <Kbd>F5</Kbd>
+        <Kbd aria-hidden="true">F5</Kbd>
       </Button>
     </header>
   );
