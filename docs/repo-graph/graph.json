@@ -3,6 +3,24 @@
   "generatedBy": "tools/repo_graph/build.mjs",
   "nodes": [
     {
+      "path": ".claude/skills/atomic-commit/SKILL.md",
+      "kind": "file",
+      "layer": "agent",
+      "purpose": "Project skill: pre-commit steps (checks, graph, progress tick, explicit staging, diff review, size split, commit format, push)"
+    },
+    {
+      "path": ".claude/skills/debug-protocol/SKILL.md",
+      "kind": "file",
+      "layer": "agent",
+      "purpose": "Project skill: 7-step failure workflow (reproduce to record) with a 3-hypothesis stop rule and no test-hiding"
+    },
+    {
+      "path": ".claude/skills/design-review/SKILL.md",
+      "kind": "file",
+      "layer": "agent",
+      "purpose": "Project skill: UI subchunk review checklist (density, mono data, status colour, focus, keyboard, motion, window sizes)"
+    },
+    {
       "path": ".claude/skills/design-taste-frontend/**",
       "kind": "group",
       "layer": "agent",
@@ -15,6 +33,18 @@
       "layer": "agent",
       "purpose": "Vendored Impeccable 4.11.1 design skill: /impeccable command playbooks plus launchers for its separately downloaded engine and live-browser overlay",
       "fileCount": 70
+    },
+    {
+      "path": ".claude/skills/repo-graph/SKILL.md",
+      "kind": "file",
+      "layer": "agent",
+      "purpose": "Project skill: keep purposes.json and the generated repo graph current; query dependents before risky edits"
+    },
+    {
+      "path": ".claude/skills/termination-safety/SKILL.md",
+      "kind": "file",
+      "layer": "agent",
+      "purpose": "Project skill: termination rules (protected processes, identity re-check, confirmation dialog, result messages, safe testing)"
     },
     {
       "path": ".claude/skills/webapp-testing/**",
@@ -34,6 +64,12 @@
       "kind": "file",
       "layer": "config",
       "purpose": "Keeps dependencies, build output (node_modules, target, dist), env files, OS/editor files and local Claude settings out of git"
+    },
+    {
+      "path": "CLAUDE.md",
+      "kind": "file",
+      "layer": "agent",
+      "purpose": "Project instructions for Claude Code: hard safety constraints, working method, checks, commit format, git workflow and skill rules"
     },
     {
       "path": "docs/SPEC.md",
