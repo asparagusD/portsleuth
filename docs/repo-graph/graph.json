@@ -63,7 +63,7 @@
       "path": ".github/workflows/ci.yml",
       "kind": "file",
       "layer": "config",
-      "purpose": "GitHub Actions CI: on pushes to main and chunk/** and on pull requests, runs npm ci and npm run verify on windows-latest with Node 22 and stable Rust"
+      "purpose": "GitHub Actions CI: on pushes to main and chunk/** and on pull requests, runs npm ci and npm run verify on windows-latest with Node 22 and the pinned Rust toolchain"
     },
     {
       "path": ".gitignore",
@@ -174,6 +174,12 @@
       "kind": "file",
       "layer": "config",
       "purpose": "Root npm manifest: exact-pinned deps; dev, build and tauri scripts plus lint, typecheck, format, test, check:no-mock, rust:* and graph checks chained by verify"
+    },
+    {
+      "path": "rust-toolchain.toml",
+      "kind": "file",
+      "layer": "config",
+      "purpose": "Pins Rust 1.99.1 with clippy and rustfmt for local builds and CI"
     },
     {
       "path": "skills-lock.json",

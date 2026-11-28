@@ -1,0 +1,6 @@
+# One Rust version for local builds and CI (.github/workflows/ci.yml installs what this pins).
+# Bump deliberately, to a release at least two weeks old (CLAUDE.md constraint 7).
+[toolchain]
+channel = "1.99.1"
+components = ["clippy", "rustfmt"]
+profile = "minimal"
