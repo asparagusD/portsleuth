@@ -152,7 +152,10 @@ timed-out worker that is still running, and moves `durationMs` to C4, where the 
 
 ## C3 design
 
-Time: planned 2 h / actual —
+Time: planned 2 h / actual 0.9 h (55 min wall clock, 01:55–02:50 on 2026-11-29, branch created to
+PR #6 merged, including waits for user decisions and checks and about 6 min of CI). Under the
+planned 2 h, the approved plan's 3 h and the close-out brief's 1.25 h (27% under). C3.3b
+(optional table preview) was not built; C3.2 became three commits and C3.4 six.
 Plan approved 2026-11-29: C3.1, C3.2a/b, C3.3a, C3.3b (optional), C3.4; honest estimate about
 3 h (50% over the planned 2 h, at the stop rule; about 2.6 h without C3.3b). Approved with a
 dev-only style nonce in `devCsp` (C3.2a), because Vite injects dev CSS as `<style>` tags that
