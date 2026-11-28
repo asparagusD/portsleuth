@@ -133,6 +133,12 @@
       "purpose": "Design brief (verbatim from the user) plus a pointer to the design handoff, which takes precedence"
     },
     {
+      "path": "docs/design/CRITIQUE-1.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Design critique round 1 (C3.4): heuristic scores, specificity verdict, every finding with its fix commit or deferral reason, personas, open questions"
+    },
+    {
       "path": "docs/design/DESIGN.md",
       "kind": "file",
       "layer": "docs",

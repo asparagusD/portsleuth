@@ -20,6 +20,7 @@
   "docs/PROGRESS.md": "Chunk-by-chunk checklist (C0-C9, CD1) with planned/actual time, proposed gate criteria, and the decisions log",
   "docs/SPEC.md": "PortSleuth build specification: MVP scope, data model, safety rules for termination, UI states and testing plan",
   "docs/design/BRIEF.md": "Design brief (verbatim from the user) plus a pointer to the design handoff, which takes precedence",
+  "docs/design/CRITIQUE-1.md": "Design critique round 1 (C3.4): heuristic scores, specificity verdict, every finding with its fix commit or deferral reason, personas, open questions",
   "docs/design/DESIGN.md": "Visual system rules: order of authority, Operate mode, taste-skill dials (density 8, motion 2, variance 2), applied/ignored/overridden skill rules",
   "docs/design/PRODUCT.md": "Impeccable product context: users, purpose, positioning, operating context, constraints, principles, WCAG 2.2 AA target",
   "docs/design/SHAPE.md": "Approved Impeccable shape plan for the main window: layout, focal point, keyboard model, all nine UI states, sizes and open gaps",
