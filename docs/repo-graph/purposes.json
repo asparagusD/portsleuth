@@ -1,0 +1,15 @@
+{
+  ".claude/skills/design-taste-frontend/**": "Pinned taste skill v1: dial-driven (variance, motion, density) React + Tailwind design rules, with MIT licence and provenance note",
+  ".claude/skills/impeccable/**": "Vendored Impeccable 4.11.1 design skill: /impeccable command playbooks plus launchers for its separately downloaded engine and live-browser overlay",
+  ".claude/skills/webapp-testing/**": "Vendored Anthropic webapp-testing skill: Python Playwright helpers for driving and screenshotting a local web UI",
+  ".gitattributes": "Forces LF line endings for all text (CRLF only for .bat/.cmd) and marks images, fonts and executables as binary",
+  ".gitignore": "Keeps dependencies, build output (node_modules, target, dist), env files, OS/editor files and local Claude settings out of git",
+  "docs/SPEC.md": "PortSleuth build specification: MVP scope, data model, safety rules for termination, UI states and testing plan",
+  "docs/repo-graph/REPO_MAP.md": "Generated repo map: directory tree, layer flowchart, Tauri command table and file inventory with purposes and edges",
+  "docs/repo-graph/graph.json": "Generated machine-readable repo graph: nodes with layer and purpose, typed edges, and Tauri command table",
+  "docs/repo-graph/purposes.json": "Hand-written one-line purpose for every file (or vendored folder via /** keys); input to the repo graph tools",
+  "package.json": "Root npm manifest; holds the repo graph scripts (graph, graph:query, graph:check) until the app scaffold lands",
+  "skills-lock.json": "skills CLI lockfile pinning the Impeccable and webapp-testing skill sources by commit and hash",
+  "tools/repo_graph/build.mjs": "CLI that rebuilds graph.json and REPO_MAP.md from the working tree and prints a summary",
+  "tools/repo_graph/lib.mjs": "Shared repo graph core: git file listing, purpose lookup, import/mod/use/Tauri edge extraction, deterministic rendering"
+}

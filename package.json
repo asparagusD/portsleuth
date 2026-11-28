@@ -1,0 +1,9 @@
+{
+  "name": "portsleuth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "graph": "node tools/repo_graph/build.mjs"
+  }
+}

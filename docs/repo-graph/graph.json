@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "generatedBy": "tools/repo_graph/build.mjs",
+  "nodes": [
+    {
+      "path": ".claude/skills/design-taste-frontend/**",
+      "kind": "group",
+      "layer": "agent",
+      "purpose": "Pinned taste skill v1: dial-driven (variance, motion, density) React + Tailwind design rules, with MIT licence and provenance note",
+      "fileCount": 3
+    },
+    {
+      "path": ".claude/skills/impeccable/**",
+      "kind": "group",
+      "layer": "agent",
+      "purpose": "Vendored Impeccable 4.11.1 design skill: /impeccable command playbooks plus launchers for its separately downloaded engine and live-browser overlay",
+      "fileCount": 70
+    },
+    {
+      "path": ".claude/skills/webapp-testing/**",
+      "kind": "group",
+      "layer": "agent",
+      "purpose": "Vendored Anthropic webapp-testing skill: Python Playwright helpers for driving and screenshotting a local web UI",
+      "fileCount": 6
+    },
+    {
+      "path": ".gitattributes",
+      "kind": "file",
+      "layer": "config",
+      "purpose": "Forces LF line endings for all text (CRLF only for .bat/.cmd) and marks images, fonts and executables as binary"
+    },
+    {
+      "path": ".gitignore",
+      "kind": "file",
+      "layer": "config",
+      "purpose": "Keeps dependencies, build output (node_modules, target, dist), env files, OS/editor files and local Claude settings out of git"
+    },
+    {
+      "path": "docs/SPEC.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "PortSleuth build specification: MVP scope, data model, safety rules for termination, UI states and testing plan"
+    },
+    {
+      "path": "docs/repo-graph/REPO_MAP.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Generated repo map: directory tree, layer flowchart, Tauri command table and file inventory with purposes and edges"
+    },
+    {
+      "path": "docs/repo-graph/graph.json",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Generated machine-readable repo graph: nodes with layer and purpose, typed edges, and Tauri command table"
+    },
+    {
+      "path": "docs/repo-graph/purposes.json",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Hand-written one-line purpose for every file (or vendored folder via /** keys); input to the repo graph tools"
+    },
+    {
+      "path": "package.json",
+      "kind": "file",
+      "layer": "config",
+      "purpose": "Root npm manifest; holds the repo graph scripts (graph, graph:query, graph:check) until the app scaffold lands"
+    },
+    {
+      "path": "skills-lock.json",
+      "kind": "file",
+      "layer": "agent",
+      "purpose": "skills CLI lockfile pinning the Impeccable and webapp-testing skill sources by commit and hash"
+    },
+    {
+      "path": "tools/repo_graph/build.mjs",
+      "kind": "file",
+      "layer": "tooling",
+      "purpose": "CLI that rebuilds graph.json and REPO_MAP.md from the working tree and prints a summary"
+    },
+    {
+      "path": "tools/repo_graph/lib.mjs",
+      "kind": "file",
+      "layer": "tooling",
+      "purpose": "Shared repo graph core: git file listing, purpose lookup, import/mod/use/Tauri edge extraction, deterministic rendering",
+      "externals": [
+        "node:child_process",
+        "node:fs",
+        "node:path"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "tools/repo_graph/build.mjs",
+      "to": "tools/repo_graph/lib.mjs",
+      "kind": "import"
+    }
+  ],
+  "commands": []
+}
