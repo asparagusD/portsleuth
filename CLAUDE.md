@@ -16,7 +16,7 @@ The GitHub repo is **public**: never commit secrets, personal paths or machine d
 |---|---|---|
 | `npm run verify` | All standard checks (below), in order | C1 |
 | `npm run tauri dev` | Run the desktop app with the real Rust backend | C1 |
-| `npm run dev` | Vite dev server in a browser with a mock backend (no Tauri); `?fixture=empty\|error\|large` | C1 |
+| `npm run dev` | Vite dev server in a browser with a mock backend (no Tauri); `?fixture=empty\|error\|large`; `?preview=token-preview` shows every token and primitive | C1 |
 | `npm run graph` | Rebuild `docs/repo-graph/graph.json` and `REPO_MAP.md` | now |
 | `npm run graph:query -- <file>` | Purpose, imports, dependents, Tauri commands of one file | now |
 | `npm run graph:check` | Fail if the graph is stale or a file lacks a purpose | now |

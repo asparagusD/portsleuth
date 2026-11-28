@@ -1,4 +1,5 @@
-// Fails if the browser mock (src/lib/mock) ends up in a production build. Builds the frontend
+// Fails if the browser mock (src/lib/mock) or the dev token preview (src/dev) ends up in a
+// production build. Builds the frontend
 // into a temporary folder and searches every emitted file for strings that only the mock has.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -7,9 +8,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// Each marker appears only in src/lib/mock: the mock ping version, the fixture user, the
-// fixture switch and the module names.
-const MARKERS = ['0.1.0-mock', 'MOCKHOST', '?fixture=', 'mock/backend', 'mock/fixtures'];
+// Each marker appears only in dev-only code: the mock ping version, the fixture user, the
+// fixture switch and the module names in src/lib/mock, and the token preview's switch value
+// and module name in src/dev.
+const MARKERS = [
+  '0.1.0-mock',
+  'MOCKHOST',
+  '?fixture=',
+  'mock/backend',
+  'mock/fixtures',
+  'token-preview',
+  'TokenPreview',
+];
 
 const outDir = mkdtempSync(path.join(tmpdir(), 'portsleuth-nomock-'));
 try {

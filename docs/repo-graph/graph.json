@@ -467,6 +467,16 @@
       ]
     },
     {
+      "path": "src/dev/TokenPreview.tsx",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Dev-only token preview: every colour, type role, spacing, radius, elevation and primitive in dark and light side by side",
+      "externals": [
+        "lucide-react",
+        "react"
+      ]
+    },
+    {
       "path": "src/lib/api.test.ts",
       "kind": "file",
       "layer": "frontend",
@@ -544,7 +554,7 @@
       "path": "src/main.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "React entry: mounts App into #root inside StrictMode",
+      "purpose": "React entry: imports the entry stylesheet and mounts App into #root in StrictMode, or the dev-only token preview for ?preview=token-preview",
       "externals": [
         "react",
         "react-dom/client"
@@ -588,7 +598,7 @@
       "path": "tools/check_no_mock.mjs",
       "kind": "file",
       "layer": "tooling",
-      "purpose": "Standard check: builds the frontend to a temp folder and fails if any browser-mock marker is in the output",
+      "purpose": "Standard check: builds the frontend to a temp folder and fails if any browser-mock or token-preview marker is in the output",
       "externals": [
         "node:child_process",
         "node:fs",
@@ -872,6 +882,66 @@
       "kind": "import"
     },
     {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/badge.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/button.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/dialog.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/input.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/kbd.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/switch.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/table.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/toast.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/components/ui/tooltip.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/dev/TokenPreview.tsx",
+      "to": "src/lib/mock/fixtures.ts",
+      "kind": "import"
+    },
+    {
       "from": "src/lib/api.test.ts",
       "to": "src/lib/api.ts",
       "kind": "import"
@@ -939,6 +1009,11 @@
     {
       "from": "src/main.tsx",
       "to": "src/App.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/main.tsx",
+      "to": "src/dev/TokenPreview.tsx",
       "kind": "import"
     },
     {

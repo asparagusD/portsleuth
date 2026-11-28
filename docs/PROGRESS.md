@@ -160,7 +160,7 @@ dev-only style nonce in `devCsp` (C3.2a), because Vite injects dev CSS as `<styl
 injects `<style>` tags the production CSP blocks.
 
 - [x] C3.1 brief+shape
-- [ ] C3.2 tokens
+- [x] C3.2 tokens
 - [ ] C3.3 shell
 - [ ] C3.4 critique 1
 
