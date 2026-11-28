@@ -353,7 +353,7 @@
       "path": "src/App.test.tsx",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "App shell tests with a mocked api: loading dashes, summary and status from the default fixture, failed scan, no details panel",
+      "purpose": "App shell tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel",
       "externals": [
         "@testing-library/react",
         "vitest"
@@ -363,7 +363,7 @@
       "path": "src/App.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Root component: one ping at launch for the platform badge, scan state from useScan, fed into the window shell",
+      "purpose": "Root component: one ping at launch for the platform badge, scan state from useScan, the selected row, and the ports table in the window shell (interim body text until C4.5)",
       "externals": [
         "react"
       ]
@@ -394,6 +394,26 @@
       ]
     },
     {
+      "path": "src/components/PortTable.test.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Tests the ports table on the default fixture: row order and mono data, unknown labels with reasons and no blank cells, no 'dev server' text, header sorting and aria-sort, keyboard selection and open, click, +N address chips",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/components/PortTable.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Ports table: ARIA grid of binding groups (port, address chips, process with Unknown/Partial labels and reasons, PID, user, chevron), sortable headers with aria-sort, roving focus with arrows, Home, End and Enter, User column hidden at 700 px container width",
+      "externals": [
+        "lucide-react",
+        "react"
+      ]
+    },
+    {
       "path": "src/components/StatusBar.tsx",
       "kind": "file",
       "layer": "ui",
@@ -407,12 +427,6 @@
       "kind": "file",
       "layer": "ui",
       "purpose": "Summary strip: listening sockets, unique ports, processes and last-refreshed clock from the scan, dashes until one succeeds"
-    },
-    {
-      "path": "src/components/TablePlaceholder.tsx",
-      "kind": "file",
-      "layer": "ui",
-      "purpose": "Temporary table stand-in until C4.2: real column head plus the number of binding-group rows the scan produced"
     },
     {
       "path": "src/components/TopBar.tsx",
@@ -898,17 +912,17 @@
     },
     {
       "from": "src/App.tsx",
+      "to": "src/components/PortTable.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
       "to": "src/components/StatusBar.tsx",
       "kind": "import"
     },
     {
       "from": "src/App.tsx",
       "to": "src/components/SummaryStrip.tsx",
-      "kind": "import"
-    },
-    {
-      "from": "src/App.tsx",
-      "to": "src/components/TablePlaceholder.tsx",
       "kind": "import"
     },
     {
@@ -929,6 +943,46 @@
     {
       "from": "src/components/AppShell.test.tsx",
       "to": "src/components/AppShell.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/PortTable.test.tsx",
+      "to": "src/components/PortTable.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/PortTable.test.tsx",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/PortTable.test.tsx",
+      "to": "src/lib/mock/fixtures.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/PortTable.tsx",
+      "to": "src/components/ui/badge.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/PortTable.tsx",
+      "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/PortTable.tsx",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/PortTable.tsx",
+      "to": "src/lib/sortGroups.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/PortTable.tsx",
+      "to": "src/lib/utils.ts",
       "kind": "import"
     },
     {

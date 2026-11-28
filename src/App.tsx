@@ -1,11 +1,21 @@
 import { useEffect, useState } from 'react';
 import { AppShell } from './components/AppShell';
+import { PortTable } from './components/PortTable';
 import { StatusBar, type ScanStatus } from './components/StatusBar';
 import { SummaryStrip } from './components/SummaryStrip';
-import { TablePlaceholder } from './components/TablePlaceholder';
 import { TopBar } from './components/TopBar';
 import { ping } from './lib/api';
 import { useScan } from './state/useScan';
+
+// Interim body text until C4.5 designs the loading, empty and failure states.
+function TableNote({ phase, hasResult }: { phase: string; hasResult: boolean }) {
+  const text = hasResult
+    ? 'No listening TCP ports'
+    : phase === 'error'
+      ? 'The scan failed. See the status bar.'
+      : 'Scanning…';
+  return <p className="px-4 py-6 text-center text-fg-3">{text}</p>;
+}
 
 const PLATFORM_LABEL = { windows: 'Windows', linux: 'Linux' } as const;
 
@@ -14,6 +24,7 @@ const PLATFORM_LABEL = { windows: 'Windows', linux: 'Linux' } as const;
 function App() {
   const { state, groups, summary } = useScan();
   const [platform, setPlatform] = useState<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -42,7 +53,14 @@ function App() {
       main={
         <>
           <SummaryStrip summary={summary} scannedAt={result?.scannedAt ?? null} />
-          <TablePlaceholder rows={result ? groups.length : null} />
+          <PortTable
+            groups={groups}
+            selectedKey={selectedKey}
+            onSelect={setSelectedKey}
+            // C5 opens the details panel here; until then opening only selects.
+            onOpen={setSelectedKey}
+            empty={<TableNote phase={state.phase} hasResult={result !== null} />}
+          />
         </>
       }
       details={null}

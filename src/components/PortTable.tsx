@@ -1,0 +1,264 @@
+// Port table (SHAPE.md §3.4, handoff .ps-thead / .ps-row): one row per binding group. An ARIA
+// grid with one tab stop: arrows, Home and End move the selection, Enter or a click opens the
+// row. Headers sort; ties keep port, then PID, so rows do not jump between refreshes.
+import { ArrowDown, ArrowUp, ChevronRight } from 'lucide-react';
+import { type KeyboardEvent, type ReactNode, useMemo, useRef, useState } from 'react';
+import type { BindingGroup } from '../lib/grouping';
+import { DEFAULT_SORT, nextSort, type SortColumn, sortGroups } from '../lib/sortGroups';
+import { cn } from '../lib/utils';
+import { Badge } from './ui/badge';
+import { iconProps } from './ui/icon';
+
+// Handoff grid; at ≤ 700 px of main width (the 960 window with the panel open) the User column
+// hides and the columns tighten. Tailwind's @max-[N] means width < N, hence 701.
+const COLUMNS =
+  'grid grid-cols-[76px_minmax(170px,1.2fr)_minmax(180px,1.4fr)_72px_minmax(140px,1fr)_28px] items-center gap-x-4 px-4 @max-[701px]:grid-cols-[64px_minmax(140px,1fr)_minmax(150px,1.2fr)_60px_20px] @max-[701px]:gap-x-3.5';
+const HIDE_NARROW = '@max-[701px]:hidden';
+const MAX_CHIPS = 4;
+
+/** Why a process name could not be shown (PRODUCT.md: say why, never guess). */
+export function unknownReason(g: BindingGroup): string {
+  if (g.pid === null)
+    return 'Windows did not report which process owns this socket. The port is still listed.';
+  if (g.process.metadataStatus === 'permission_denied')
+    return 'Windows did not let PortSleuth read this process without administrator rights. The port is still listed.';
+  if (g.process.metadataStatus === 'unknown')
+    return 'PortSleuth could not read this process. It may have exited after the scan.';
+  return 'Windows did not report a name for this process.';
+}
+
+const PARTIAL_TITLE =
+  'Some details of this process could not be read, so some fields read "Unavailable".';
+
+function rowLabel(g: BindingGroup): string {
+  const name = g.process.processName ?? 'Unknown process';
+  const pid = g.pid === null ? 'PID unavailable' : `PID ${g.pid}`;
+  return `Port ${g.port}, ${name}, ${pid}`;
+}
+
+function Unavailable({ title }: { title: string }) {
+  return (
+    <span className="text-[11.5px] text-fg-3" title={title}>
+      Unavailable
+    </span>
+  );
+}
+
+function Addresses({ addresses }: { addresses: string[] }) {
+  const shown = addresses.slice(0, MAX_CHIPS);
+  const rest = addresses.slice(MAX_CHIPS);
+  return (
+    <span className="flex gap-1 overflow-hidden">
+      {shown.map((a) => (
+        <span
+          key={a}
+          className="num inline-flex h-5 shrink-0 items-center rounded-sm border border-line bg-inset px-1.5 text-[11.5px] text-fg-2"
+        >
+          {a}
+        </span>
+      ))}
+      {rest.length > 0 && (
+        <span
+          title={rest.join(', ')}
+          className="num inline-flex h-5 shrink-0 items-center px-1 text-[11.5px] text-fg-3"
+        >
+          +{rest.length}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function ProcessCell({ g }: { g: BindingGroup }) {
+  const name = g.process.processName;
+  const partial = g.pid !== null && g.process.metadataStatus !== 'available';
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      {name === null ? (
+        <span className="truncate text-fg-2" title={unknownReason(g)}>
+          Unknown process
+        </span>
+      ) : (
+        <span className="truncate font-medium" title={name}>
+          {name}
+        </span>
+      )}
+      {partial && (
+        <Badge variant="warn" title={PARTIAL_TITLE}>
+          Partial
+        </Badge>
+      )}
+    </span>
+  );
+}
+
+const HEADERS: { column: SortColumn | null; label: string; className?: string }[] = [
+  { column: 'port', label: 'Port' },
+  { column: 'address', label: 'Address' },
+  { column: 'process', label: 'Process' },
+  { column: 'pid', label: 'PID', className: 'justify-end' },
+  { column: 'user', label: 'User', className: HIDE_NARROW },
+  { column: null, label: 'Details' },
+];
+
+export function PortTable({
+  groups,
+  selectedKey,
+  onSelect,
+  onOpen,
+  empty = null,
+}: {
+  /** Binding groups in groupBindings order. */
+  groups: BindingGroup[];
+  selectedKey: string | null;
+  onSelect: (key: string) => void;
+  /** Enter or click; the details panel arrives in C5. */
+  onOpen: (key: string) => void;
+  /** Shown in the body when there are no rows (states are designed in C4.5). */
+  empty?: ReactNode;
+}) {
+  const [sort, setSort] = useState(DEFAULT_SORT);
+  const rows = useMemo(() => sortGroups(groups, sort), [groups, sort]);
+  const body = useRef<HTMLDivElement>(null);
+
+  const selectedIndex = rows.findIndex((g) => g.key === selectedKey);
+  // Roving tab stop: the selected row, or the first row when nothing visible is selected.
+  const tabStop = selectedIndex === -1 ? 0 : selectedIndex;
+
+  function moveTo(index: number) {
+    const g = rows[index];
+    if (!g) return;
+    onSelect(g.key);
+    body.current?.querySelector<HTMLElement>(`[data-row="${index}"]`)?.focus();
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLDivElement>, index: number, key: string) {
+    const last = rows.length - 1;
+    const target = {
+      ArrowDown: Math.min(index + 1, last),
+      ArrowUp: Math.max(index - 1, 0),
+      Home: 0,
+      End: last,
+    }[e.key];
+    if (target !== undefined) {
+      e.preventDefault();
+      moveTo(target);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      onOpen(key);
+    }
+  }
+
+  return (
+    <section aria-label="Listening ports" className="@container flex min-h-0 flex-1 flex-col">
+      <div
+        role="grid"
+        aria-label="Listening ports"
+        aria-rowcount={rows.length + 1}
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        <div role="rowgroup" className="shrink-0">
+          <div
+            role="row"
+            aria-rowindex={1}
+            className={`${COLUMNS} h-[30px] border-b border-line text-[11.5px] font-medium text-fg-3`}
+          >
+            {HEADERS.map(({ column, label, className }) => {
+              if (column === null)
+                return (
+                  <span key={label} role="columnheader" className="sr-only">
+                    {label}
+                  </span>
+                );
+              const active = sort.column === column;
+              const Arrow = sort.direction === 'ascending' ? ArrowUp : ArrowDown;
+              return (
+                <span
+                  key={label}
+                  role="columnheader"
+                  aria-sort={active ? sort.direction : undefined}
+                  className={cn('flex min-w-0', className)}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSort(nextSort(sort, column))}
+                    className={cn(
+                      '-mx-1 flex h-6 items-center gap-1 rounded-sm px-1 transition-colors hover:text-fg',
+                      active && 'text-fg-2',
+                    )}
+                  >
+                    {label}
+                    {active && <Arrow {...iconProps} size={12} />}
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+        </div>
+        <div ref={body} role="rowgroup" className="min-h-0 flex-1 overflow-y-auto">
+          {rows.length === 0 && empty}
+          {rows.map((g, i) => {
+            const selected = g.key === selectedKey;
+            return (
+              <div
+                key={g.key}
+                role="row"
+                aria-rowindex={i + 2}
+                aria-selected={selected}
+                aria-label={rowLabel(g)}
+                data-row={i}
+                tabIndex={i === tabStop ? 0 : -1}
+                onClick={() => {
+                  onSelect(g.key);
+                  onOpen(g.key);
+                }}
+                onKeyDown={(e) => onKeyDown(e, i, g.key)}
+                className={cn(
+                  COLUMNS,
+                  'group h-9 cursor-default border-b border-line/60 transition-colors hover:bg-hover focus-visible:-outline-offset-2',
+                  selected && 'bg-selected hover:bg-selected',
+                )}
+              >
+                <span role="gridcell" className="num text-md font-medium">
+                  {g.port}
+                </span>
+                <span role="gridcell" className="min-w-0">
+                  <Addresses addresses={g.addresses} />
+                </span>
+                <span role="gridcell" className="min-w-0">
+                  <ProcessCell g={g} />
+                </span>
+                <span role="gridcell" className="text-right">
+                  {g.pid === null ? (
+                    <Unavailable title="Windows did not report an owning process ID." />
+                  ) : (
+                    <span className="num text-sm text-fg-2">{g.pid}</span>
+                  )}
+                </span>
+                <span role="gridcell" className={cn('min-w-0 truncate', HIDE_NARROW)}>
+                  {g.process.user === null ? (
+                    <Unavailable
+                      title={
+                        g.pid === null ? unknownReason(g) : 'The process owner could not be read.'
+                      }
+                    />
+                  ) : (
+                    <span className="text-[12.5px] text-fg-2" title={g.process.user}>
+                      {g.process.user}
+                    </span>
+                  )}
+                </span>
+                <span
+                  role="gridcell"
+                  className={cn('flex justify-end text-fg-3', selected && 'text-primary')}
+                >
+                  <ChevronRight {...iconProps} />
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}

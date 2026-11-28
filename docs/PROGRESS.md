@@ -172,7 +172,7 @@ injects `<style>` tags the production CSP blocks.
 Time: planned 3 h / actual —
 
 - [x] C4.1 scan state
-- [ ] C4.2 table
+- [x] C4.2 table
 - [ ] C4.3 search
 - [ ] C4.4 refresh
 - [ ] C4.5 states
@@ -334,6 +334,8 @@ Made at the start of C4 (approved 2026-11-29):
 | Status bar platform | "Windows" until the backend reports the build; no invented "Windows 11 · x64" | C4.4 |
 | Search placeholder | "Search port, process, PID or address" (Resolution 7 over the screen notes) | C4.3 |
 | Refresh age position | Under Last refreshed (Resolution 1 over the handoff CSS) | C4.4 |
+| Sorting | Sortable headers with `aria-sort` (C4.2 brief, replacing SHAPE.md's "none in the MVP"); default port then PID, missing values last, ties keep port then PID | C4.2 |
+| Missing user or PID in a row | "Unavailable" in tertiary text with the reason in a title (DESIGN.md rule 7, replacing the handoff's "—") | C4.2 |
 
 Open (decide when the chunk starts):
 

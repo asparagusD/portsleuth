@@ -109,7 +109,8 @@ tooltip. Up to about 4 addresses per row as chips; beyond that, "+N".
   - Toast timing and stacking: proposed success 5 s auto-dismiss, failures stay until
     dismissed, newest on top, at most 3 (C6.3).
   - Below 960 × 600: not reachable (window minimum).
-  - Sorting and column resizing: none in the MVP; rows ordered by port, then PID (C4.2).
+  - Sorting: sortable headers with `aria-sort` (C4.2 brief); default port, then PID. Column
+    resizing: none in the MVP.
   - One port held by several PIDs: one row per (port, PID), adjacent because of the sort
     order (C4.2).
   - Linux badge and status text: "Linux" plus distro if readable (Linux chunk).

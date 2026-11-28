@@ -15,6 +15,12 @@ newest first. The fix commit hash goes in the entry once it exists.
 
 ## Entries
 
+## 2026-11-29 · C4.2 · Vitest workers timed out before running any test
+- Reproduce: `npx vitest run src/lib/sortGroups` and the unchanged `src/lib/grouping` both failed with "[vitest-pool]: Failed to start forks worker … Timeout waiting for worker to respond" (also with `--pool=threads`). With `--environment node` the 11 grouping tests passed, but in 116 s (setup 85%); the same suite took about 2.5 s in C4.1.
+- Root cause: disk I/O on the G: HDD was saturated (disk time about 1,900%, queue 19) by a `cargo test` build orphaned from Claude Code's own second `npm run verify` in C4.1, whose output was piped through `head`. The shell returned, but cargo, rustc and link kept running and writing about 27 MB/s. Not a code fault.
+- Fix: no code change; the tests waited until the orphaned build finished. Claude Code no longer pipes `npm run verify` through `head` or similar; it saves the full output and reads that instead.
+- Recognize it next time: a Vitest worker start timeout on files that passed before, plus slow directory listings; check `Get-Counter '\PhysicalDisk(*)\% Disk Time'` and look for a leftover cargo started by bash.
+
 ## 2026-11-29 · C3.3 · `npm run tauri dev` failed: port 1420 already in use
 - Reproduce: the user's `npm run tauri dev` printed "Error: Port 1420 is already in use", then "The beforeDevCommand terminated with a non-zero status code".
 - Root cause: the browser-mock server Claude Code started for screenshots (`npm run dev` through the in-app browser) was still listening on [::1]:1420 (netstat: PID 23472). `vite.config.ts` uses `strictPort`, so the second Vite exits instead of moving to another port, which is intended.

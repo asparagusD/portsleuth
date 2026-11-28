@@ -44,9 +44,9 @@ describe('App shell', () => {
       /did not let PortSleuth read some details/,
     );
     expect(screen.getAllByText('Windows')).toHaveLength(2); // badge and status bar
-    expect(screen.getByText(/rows ready from this scan/).textContent).toBe(
-      '6 rows ready from this scan',
-    );
+    // Scan on launch fills the table: one row per binding group.
+    const grid = screen.getByRole('grid', { name: 'Listening ports' });
+    expect(within(grid).getAllByRole('row')).toHaveLength(7); // header + 6 groups
   });
 
   it('reports a failed scan in the status bar and keeps the summary blank', async () => {
