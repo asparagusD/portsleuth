@@ -1,15 +1,100 @@
 //! Turns what the platform adapter reports into the `ScanResult` sent to the frontend.
 
 use std::collections::{BTreeSet, HashMap};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::errors::AppError;
 use crate::models::{ListeningSocket, MetadataStatus, ProcessIdentity, ScanResult};
 use crate::platform::{PlatformAdapter, ProcessFacts, RawListener};
 
+/// The whole scan (socket tables and metadata) must finish within this.
+pub const SCAN_BUDGET: Duration = Duration::from_secs(5);
+
+/// Set while a scan worker runs, including one that already timed out.
+static SCAN_RUNNING: AtomicBool = AtomicBool::new(false);
+
 /// One scan now. Blocking: callers run it off the UI thread.
 pub fn scan(adapter: &impl PlatformAdapter) -> Result<ScanResult, AppError> {
-    scan_at(adapter, SystemTime::now())
+    let started = Instant::now();
+    let result = scan_at(adapter, SystemTime::now());
+    match &result {
+        Ok(r) => log::debug!(
+            "scan: {} sockets in {} ms",
+            r.sockets.len(),
+            started.elapsed().as_millis()
+        ),
+        Err(e) => log::debug!(
+            "scan failed after {} ms: {}",
+            started.elapsed().as_millis(),
+            e.kind()
+        ),
+    }
+    result
+}
+
+/// One scan on a worker thread, given at most `SCAN_BUDGET`. Never hangs the caller; never
+/// starts a second worker while an earlier one (even a timed-out one) is still running.
+pub fn scan_with_budget<A>(adapter: A) -> Result<ScanResult, AppError>
+where
+    A: PlatformAdapter + Send + 'static,
+{
+    run_with_budget(SCAN_BUDGET, &SCAN_RUNNING, move || scan(&adapter))
+}
+
+/// Clears the "running" flag when the worker ends, even if it panics.
+struct RunningGuard(&'static AtomicBool);
+
+impl Drop for RunningGuard {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
+/// Runs `work` on its own thread and waits at most `budget` for it. A worker that misses the
+/// budget keeps running in the background (Windows calls cannot be cancelled) and keeps
+/// `running` set until it ends, so callers get `ScanBusy` instead of a pile of stuck threads.
+fn run_with_budget<T, F>(
+    budget: Duration,
+    running: &'static AtomicBool,
+    work: F,
+) -> Result<T, AppError>
+where
+    T: Send + 'static,
+    F: FnOnce() -> Result<T, AppError> + Send + 'static,
+{
+    if running.swap(true, Ordering::SeqCst) {
+        return Err(AppError::ScanBusy);
+    }
+    let (tx, rx) = mpsc::channel();
+    let spawned = std::thread::Builder::new()
+        .name("portsleuth-scan".to_owned())
+        .spawn(move || {
+            let guard = RunningGuard(running);
+            let result = work();
+            // Free the slot before reporting, so an immediate next scan is not refused.
+            drop(guard);
+            tx.send(result).ok();
+        });
+    if let Err(err) = spawned {
+        running.store(false, Ordering::SeqCst);
+        return Err(AppError::ScanFailed {
+            reason: format!("could not start the scan worker: {err}"),
+        });
+    }
+    match rx.recv_timeout(budget) {
+        Ok(result) => result,
+        Err(RecvTimeoutError::Timeout) => {
+            log::debug!("scan exceeded its {} s budget", budget.as_secs());
+            Err(AppError::Timeout {
+                seconds: budget.as_secs(),
+            })
+        }
+        Err(RecvTimeoutError::Disconnected) => Err(AppError::ScanFailed {
+            reason: "the scan worker stopped unexpectedly".to_owned(),
+        }),
+    }
 }
 
 /// One scan stamped with `now`. Every listener becomes a socket; a socket is never dropped
@@ -359,6 +444,93 @@ mod tests {
         };
         let warnings = scan_at(&fake, at(0)).unwrap().warnings;
         assert!(warnings[0].starts_with("Some process details were unavailable for 1 process,"));
+    }
+
+    #[test]
+    fn a_process_that_exits_between_listing_and_lookup_keeps_its_row_as_unknown() {
+        // The socket table still lists PID 21036, but the metadata lookup no longer finds it.
+        let fake = Fake {
+            listeners: vec![raw("127.0.0.1", 5173, 21036)],
+            facts: HashMap::new(),
+            ..Fake::default()
+        };
+        let result = scan_at(&fake, at(0)).expect("no error for a vanished process");
+        assert_eq!(result.sockets.len(), 1);
+        let row = &result.sockets[0];
+        assert_eq!((row.port, row.pid), (5173, Some(21036)));
+        assert_eq!(row.metadata_status, MetadataStatus::Unknown);
+        assert_eq!(row.process_identity, None);
+        assert!(result.warnings.is_empty(), "{:?}", result.warnings);
+    }
+
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::mpsc;
+    use std::thread;
+    use std::time::Instant;
+
+    const LONG: Duration = Duration::from_secs(5);
+
+    /// A fresh "scan running" flag per test, so parallel tests do not share one.
+    fn flag() -> &'static AtomicBool {
+        Box::leak(Box::new(AtomicBool::new(false)))
+    }
+
+    #[test]
+    fn work_inside_the_budget_returns_its_result() {
+        assert_eq!(run_with_budget(LONG, flag(), || Ok(42)).unwrap(), 42);
+    }
+
+    #[test]
+    fn work_over_the_budget_times_out_without_waiting_for_it() {
+        let started = Instant::now();
+        let err = run_with_budget(Duration::from_millis(50), flag(), || {
+            thread::sleep(Duration::from_millis(600));
+            Ok(())
+        })
+        .unwrap_err();
+        assert_eq!(err.kind(), "timeout");
+        assert!(started.elapsed() < Duration::from_millis(450));
+    }
+
+    #[test]
+    fn a_new_scan_is_refused_while_a_timed_out_one_still_runs_then_allowed() {
+        let busy = flag();
+        let (release, wait) = mpsc::channel::<()>();
+        let err = run_with_budget(Duration::from_millis(20), busy, move || {
+            wait.recv().ok();
+            Ok(0)
+        })
+        .unwrap_err();
+        assert_eq!(err.kind(), "timeout");
+        assert_eq!(
+            run_with_budget(LONG, busy, || Ok(1)).unwrap_err().kind(),
+            "scan_busy"
+        );
+        release.send(()).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while busy.load(Ordering::SeqCst) && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(1));
+        }
+        assert_eq!(run_with_budget(LONG, busy, || Ok(2)).unwrap(), 2);
+    }
+
+    #[test]
+    fn back_to_back_scans_are_never_refused_as_busy() {
+        let busy = flag();
+        for i in 0..50 {
+            assert_eq!(run_with_budget(LONG, busy, move || Ok(i)).unwrap(), i);
+        }
+    }
+
+    #[test]
+    fn a_panicking_scan_reports_an_error_and_frees_the_slot() {
+        let busy = flag();
+        let err = run_with_budget(LONG, busy, || -> Result<(), AppError> {
+            panic!("simulated failure inside the scan")
+        })
+        .unwrap_err();
+        assert_eq!(err.kind(), "scan_failed");
+        assert!(!busy.load(Ordering::SeqCst));
     }
 
     #[test]

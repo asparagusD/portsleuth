@@ -6,6 +6,11 @@ pub mod scan;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Dev builds only: debug logs (scan timing) to stderr when RUST_LOG asks for them, e.g.
+    // RUST_LOG=portsleuth_lib=debug. Release builds install no logger, so nothing is logged.
+    #[cfg(debug_assertions)]
+    env_logger::init();
+
     tauri::Builder::default()
         // Every command listed here also needs its name in build.rs and an allow-<name>
         // permission in capabilities/default.json.

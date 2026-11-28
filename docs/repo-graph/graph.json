@@ -106,7 +106,7 @@
       "path": "docs/BENCHMARKS.md",
       "kind": "file",
       "layer": "docs",
-      "purpose": "Empty measurement tables: scan time, first data, filter latency, idle CPU, memory under auto-refresh, installer size"
+      "purpose": "Measurement tables (scan time, first data, filter latency, idle CPU, memory under auto-refresh, installer size); scan time filled from C2.5"
     },
     {
       "path": "docs/DEBUG_LOG.md",
@@ -212,7 +212,7 @@
       "path": "src-tauri/Cargo.toml",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Rust crate manifest: portsleuth bin plus portsleuth_lib, Tauri 2 (no plugins), serde, thiserror, windows 0.62.2 (IP Helper, OpenProcess) and sysinfo 0.40.3 (system, user) on Windows, size-optimised release profile"
+      "purpose": "Rust crate manifest: portsleuth bin plus portsleuth_lib, Tauri 2 (no plugins), serde, thiserror, log, env_logger (debug only), windows 0.62.2 and sysinfo 0.40.3 on Windows, size-optimised release profile"
     },
     {
       "path": "src-tauri/build.rs",
@@ -230,7 +230,7 @@
       "path": "src-tauri/examples/scan_json.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Example binary that prints one real scan as pretty JSON, for manual checks and the G1 cross-check"
+      "purpose": "Example binary: prints one real scan as JSON (manual checks, G1 cross-check) or, with --bench N, times N budgeted scans and prints min/median/max"
     },
     {
       "path": "src-tauri/icons/**",
@@ -253,13 +253,13 @@
       "path": "src-tauri/src/errors.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "AppError (thiserror): NotImplemented and ScanFailed, serialized as { kind, message } with a stable snake_case kind"
+      "purpose": "AppError (thiserror): NotImplemented, ScanFailed, Timeout and ScanBusy, serialized as { kind, message } with a stable snake_case kind"
     },
     {
       "path": "src-tauri/src/lib.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri builder: declares the backend modules (platform and scan public for examples), registers ping and scan_listening_ports, runs the app; test asserts the window config",
+      "purpose": "Tauri builder: debug-only env_logger, declares the backend modules (platform and scan public for examples), registers ping and scan_listening_ports, runs the app; test asserts the window config",
       "commandsRegistered": [
         "ping",
         "scan_listening_ports"
@@ -305,7 +305,7 @@
       "path": "src-tauri/src/scan.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Builds the ScanResult from a PlatformAdapter: one socket per listener, metadata looked up once per PID, classify() for the four statuses, identity, one plain-language warning for limited processes"
+      "purpose": "Builds the ScanResult from a PlatformAdapter (one socket per listener, metadata once per PID, classify(), identity, limited-process warning) and runs it on a worker with a 5 s budget, timeout and busy errors, debug timing log"
     },
     {
       "path": "src-tauri/tauri.conf.json",
@@ -400,7 +400,7 @@
       "path": "src/lib/types.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "IPC contract types mirroring models.rs and errors.rs: PingResponse, ListeningSocket, ScanResult, ProcessDetails, OperationResult, MetadataStatus, ProcessIdentity, AppErrorKind and AppError"
+      "purpose": "IPC contract types mirroring models.rs and errors.rs: PingResponse, ListeningSocket, ScanResult, ProcessDetails, OperationResult, MetadataStatus, ProcessIdentity, AppErrorKind (incl. timeout, scan_busy) and AppError"
     },
     {
       "path": "src/main.tsx",

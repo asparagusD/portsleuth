@@ -12,6 +12,12 @@ pub enum AppError {
     /// The OS could not list listening sockets; earlier results stay on screen (SPEC §5.2).
     #[error("Could not list listening ports: {reason}")]
     ScanFailed { reason: String },
+    /// The scan ran past its time budget; the UI keeps its last good list.
+    #[error("The scan did not finish within {seconds} seconds. The previous results are kept.")]
+    Timeout { seconds: u64 },
+    /// A scan that timed out is still running, so a new one is not started on top of it.
+    #[error("An earlier scan is still running. Try again in a moment.")]
+    ScanBusy,
 }
 
 impl AppError {
@@ -20,6 +26,8 @@ impl AppError {
         match self {
             Self::NotImplemented { .. } => "not_implemented",
             Self::ScanFailed { .. } => "scan_failed",
+            Self::Timeout { .. } => "timeout",
+            Self::ScanBusy => "scan_busy",
         }
     }
 }
@@ -45,6 +53,19 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&err).unwrap(),
             r#"{"kind":"not_implemented","message":"Linux support is not implemented yet"}"#
+        );
+    }
+
+    #[test]
+    fn timeout_and_scan_busy_serialize_to_exact_kind_and_message() {
+        let timeout = AppError::Timeout { seconds: 5 };
+        assert_eq!(
+            serde_json::to_string(&timeout).unwrap(),
+            r#"{"kind":"timeout","message":"The scan did not finish within 5 seconds. The previous results are kept."}"#
+        );
+        assert_eq!(
+            serde_json::to_string(&AppError::ScanBusy).unwrap(),
+            r#"{"kind":"scan_busy","message":"An earlier scan is still running. Try again in a moment."}"#
         );
     }
 

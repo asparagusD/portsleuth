@@ -96,7 +96,7 @@ Plan approved 2026-11-28: about 1,050 lines in 7 commits, honest estimate 3.5 h 
 - [x] C2.2 listeners
 - [x] C2.3 metadata
 - [x] C2.4 grouping
-- [ ] C2.5 robustness
+- [x] C2.5 robustness
 - [ ] C2.G gate G1
 
 Plan (estimates exclude lockfiles and generated graph files):
@@ -127,7 +127,13 @@ Plan (estimates exclude lockfiles and generated graph files):
   as partial, one user name spot-checked against Task Manager.
 
 Risk: sysinfo `Users` may not resolve SYSTEM, LOCAL SERVICE or NETWORK SERVICE; if G1 shows
-that, C2.3 adds a `LookupAccountSidW` fallback.
+that, C2.3 adds a `LookupAccountSidW` fallback. Outcome (C2.3): unelevated, those owners cannot
+be read at all (DEBUG_LOG), so no fallback; every readable owner SID resolved.
+
+As built, differing from the plan above (per the subchunk briefs): C2.4's file is
+`src/lib/grouping.ts` with no temporary App.tsx table; C2.5 uses one 5 s budget for the whole
+scan that fails with a `timeout` error (not a metadata-only budget), keeps `scan_busy` for a
+timed-out worker that is still running, and moves `durationMs` to C4, where the status bar uses it.
 
 ## C3 design
 

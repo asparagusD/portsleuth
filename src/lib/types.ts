@@ -65,11 +65,12 @@ export interface OperationResult {
 }
 
 /**
- * Error kinds. `not_implemented` and `scan_failed` come from the Rust `AppError`; `ipc` is
+ * Error kinds. `not_implemented`, `scan_failed`, `timeout` (scan over its 5 s budget) and
+ * `scan_busy` (a timed-out scan is still running) come from the Rust `AppError`; `ipc` is
  * frontend-only and covers bridge failures that never reached a command (unknown command,
  * denied permission).
  */
-export type AppErrorKind = 'not_implemented' | 'scan_failed' | 'ipc';
+export type AppErrorKind = 'not_implemented' | 'scan_failed' | 'timeout' | 'scan_busy' | 'ipc';
 
 /** Every failed api.ts call rejects with this shape. */
 export interface AppError {

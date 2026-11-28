@@ -6,11 +6,11 @@ use crate::models::{PingResponse, ScanResult};
 use crate::platform;
 use crate::scan;
 
-/// Lists every listening TCP socket with its owning PID. Async plus `spawn_blocking`, so
-/// the OS calls never run on the main (UI) thread.
+/// Lists every listening TCP socket with its owning process. Async plus `spawn_blocking`, so
+/// it never runs on the main (UI) thread; the scan itself has a 5 s budget.
 #[tauri::command]
 pub async fn scan_listening_ports() -> Result<ScanResult, AppError> {
-    tauri::async_runtime::spawn_blocking(|| scan::scan(&platform::CurrentAdapter))
+    tauri::async_runtime::spawn_blocking(|| scan::scan_with_budget(platform::CurrentAdapter))
         .await
         .map_err(|e| AppError::ScanFailed {
             reason: format!("the scan worker stopped unexpectedly: {e}"),
