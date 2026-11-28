@@ -69,8 +69,12 @@ fn capability_grants_no_plugin_or_default_sets() {
             let command = perm
                 .strip_prefix("allow-")
                 .unwrap_or_else(|| panic!("app permission {perm} must be allow-<command>"));
+            // Tauri names a command's permission with `_` turned into `-`
+            // (scan_listening_ports -> allow-scan-listening-ports).
             assert!(
-                manifest_commands().iter().any(|c| c == command),
+                manifest_commands()
+                    .iter()
+                    .any(|c| c.replace('_', "-") == command),
                 "{perm} has no matching command in build.rs"
             );
         }
