@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window. No core or plugin APIs. allow-ping: bridge health check shown on the main page.",
+  "description": "Main window. No core or plugin APIs. allow-ping: bridge health check shown on the main page. allow-scan-listening-ports: read-only list of listening TCP sockets and owning PIDs (the app's main data).",
   "windows": ["main"],
-  "permissions": ["allow-ping"]
+  "permissions": ["allow-ping", "allow-scan-listening-ports"]
 }

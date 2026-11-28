@@ -182,6 +182,15 @@
       "purpose": "Pins Rust 1.99.1 with clippy and rustfmt for local builds and CI"
     },
     {
+      "path": "scripts/test-servers.mjs",
+      "kind": "file",
+      "layer": "tooling",
+      "purpose": "Disposable Node TCP listeners on 127.0.0.1:3000, 0.0.0.0:8080 and [::1]:5173 that print port and PID and stay up until Ctrl+C",
+      "externals": [
+        "node:net"
+      ]
+    },
+    {
       "path": "skills-lock.json",
       "kind": "file",
       "layer": "agent",
@@ -209,13 +218,19 @@
       "path": "src-tauri/build.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Cargo build script: runs tauri-build with an app manifest listing commands so each needs an allow-<command> permission"
+      "purpose": "Cargo build script: runs tauri-build with an app manifest listing commands (ping, scan_listening_ports) so each needs an allow-<command> permission"
     },
     {
       "path": "src-tauri/capabilities/default.json",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Only capability, for the main window: no core or plugin APIs, just allow-ping"
+      "purpose": "Only capability, for the main window: no core or plugin APIs, just allow-ping and allow-scan-listening-ports, each with its reason"
+    },
+    {
+      "path": "src-tauri/examples/scan_json.rs",
+      "kind": "file",
+      "layer": "backend",
+      "purpose": "Example binary that prints one real scan as pretty JSON, for manual checks and the G1 cross-check"
     },
     {
       "path": "src-tauri/icons/**",
@@ -228,9 +243,10 @@
       "path": "src-tauri/src/commands/mod.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri commands, the whole IPC surface: ping returns { ok, platform, version } or an AppError",
+      "purpose": "Tauri commands, the whole IPC surface: ping, and async scan_listening_ports running the scan on a blocking worker; both return an AppError on failure",
       "commandsDefined": [
-        "ping"
+        "ping",
+        "scan_listening_ports"
       ]
     },
     {
@@ -243,9 +259,10 @@
       "path": "src-tauri/src/lib.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri builder: declares the backend modules, registers the ping command and runs the app; test asserts the window config",
+      "purpose": "Tauri builder: declares the backend modules (platform and scan public for examples), registers ping and scan_listening_ports, runs the app; test asserts the window config",
       "commandsRegistered": [
-        "ping"
+        "ping",
+        "scan_listening_ports"
       ]
     },
     {
@@ -277,6 +294,12 @@
       "kind": "file",
       "layer": "platform",
       "purpose": "Windows adapter: GetExtendedTcpTable listener tables (IPv4 and IPv6) read into a bounds-checked buffer, pure port/address normalization and LISTEN filtering; tests include finding its own loopback listeners"
+    },
+    {
+      "path": "src-tauri/src/scan.rs",
+      "kind": "file",
+      "layer": "backend",
+      "purpose": "Builds the ScanResult from a PlatformAdapter: one socket per listener with its PID and no invented metadata, RFC 3339 UTC scannedAt; tested with a fake adapter"
     },
     {
       "path": "src-tauri/tauri.conf.json",
@@ -476,6 +499,11 @@
       "kind": "use"
     },
     {
+      "from": "src-tauri/src/commands/mod.rs",
+      "to": "src-tauri/src/scan.rs",
+      "kind": "use"
+    },
+    {
       "from": "src-tauri/src/lib.rs",
       "to": "src-tauri/src/commands/mod.rs",
       "kind": "mod"
@@ -498,6 +526,11 @@
     {
       "from": "src-tauri/src/lib.rs",
       "to": "src-tauri/src/platform/mod.rs",
+      "kind": "mod"
+    },
+    {
+      "from": "src-tauri/src/lib.rs",
+      "to": "src-tauri/src/scan.rs",
       "kind": "mod"
     },
     {
@@ -538,6 +571,21 @@
     {
       "from": "src-tauri/src/platform/windows.rs",
       "to": "src-tauri/src/models.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/scan.rs",
+      "to": "src-tauri/src/errors.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/scan.rs",
+      "to": "src-tauri/src/models.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/scan.rs",
+      "to": "src-tauri/src/platform/mod.rs",
       "kind": "use"
     },
     {
@@ -641,8 +689,12 @@
     },
     {
       "name": "scan_listening_ports",
-      "definedIn": [],
-      "registeredIn": [],
+      "definedIn": [
+        "src-tauri/src/commands/mod.rs"
+      ],
+      "registeredIn": [
+        "src-tauri/src/lib.rs"
+      ],
       "invokedFrom": [
         "src/lib/api.ts"
       ]

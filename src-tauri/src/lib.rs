@@ -2,13 +2,17 @@ mod commands;
 pub mod errors;
 pub mod models;
 pub mod platform;
+pub mod scan;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         // Every command listed here also needs its name in build.rs and an allow-<name>
         // permission in capabilities/default.json.
-        .invoke_handler(tauri::generate_handler![commands::ping])
+        .invoke_handler(tauri::generate_handler![
+            commands::ping,
+            commands::scan_listening_ports
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

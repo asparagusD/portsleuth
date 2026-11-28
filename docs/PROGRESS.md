@@ -93,7 +93,7 @@ Plan approved 2026-11-28: about 1,050 lines in 7 commits, honest estimate 3.5 h 
 50% stop rule).
 
 - [x] C2.1 data model
-- [ ] C2.2 listeners
+- [x] C2.2 listeners
 - [ ] C2.3 metadata
 - [ ] C2.4 grouping
 - [ ] C2.5 robustness
