@@ -176,7 +176,7 @@ Time: planned 3 h / actual —
 - [x] C4.3 search
 - [x] C4.4 refresh
 - [x] C4.5 states
-- [ ] C4.6 test pass
+- [x] C4.6 test pass
 
 Plan approved 2026-11-29: about 1,250 lines in about 10 commits, honest estimate 3.5 h (17% over
 the planned 3 h, under the 50% stop rule). Constraints: a reducer, no state library; filtering

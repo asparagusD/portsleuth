@@ -111,5 +111,6 @@
   "src/lib/age.test.ts": "Tests formatAge at each unit boundary and clock skew, and the 5-minute stale threshold",
   "src/state/useAutoRefresh.ts": "Auto-refresh hook: one 5 s timer started only while enabled, not paused and not scanning, so scans never overlap; an optional skip check (window minimised) runs before each automatic scan; plus useDocumentVisible",
   "src/state/useAutoRefresh.test.ts": "Fake-timer tests: fires 5 s after on and after each scan ends, never while off, no overlap with a long scan, pauses and restarts, stops on unmount, pauses while the document is hidden; skips while minimised and re-asks every 5 s, scans if the check fails, no scan if switched off mid-check",
-  "src/components/TableStates.tsx": "Table-area states: 10 skeleton rows in the table columns, no listening ports, no matches (names the search or filter, clears both), scan failed with no results (backend reason, Retry), and the failure banner that keeps earlier results"
+  "src/components/TableStates.tsx": "Table-area states: 10 skeleton rows in the table columns, no listening ports, no matches (names the search or filter, clears both), scan failed with no results (backend reason, Retry), and the failure banner that keeps earlier results",
+  "docs/TEST_REPORT.md": "Test report: per test the steps, expected and observed results, pass/fail/not tested, who tested and where (dev build, backend, browser mock, automated); C4.6 covers SPEC section 9 tests 1-6 and 10"
 }

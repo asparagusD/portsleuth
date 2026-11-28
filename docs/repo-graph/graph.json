@@ -127,6 +127,12 @@
       "purpose": "PortSleuth build specification: MVP scope, data model, safety rules for termination, UI states and testing plan"
     },
     {
+      "path": "docs/TEST_REPORT.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Test report: per test the steps, expected and observed results, pass/fail/not tested, who tested and where (dev build, backend, browser mock, automated); C4.6 covers SPEC section 9 tests 1-6 and 10"
+    },
+    {
       "path": "docs/design/BRIEF.md",
       "kind": "file",
       "layer": "docs",
