@@ -8,6 +8,11 @@ import { iconProps } from './ui/icon';
 export type ScanStatus =
   { kind: 'scanning' } | { kind: 'done'; sockets: number } | { kind: 'failed'; message: string };
 
+// Plain-language reason for the partial-metadata note (PRODUCT.md: normal, not alarming).
+export const PARTIAL_HINT =
+  'Windows did not let PortSleuth read some details of these processes, such as the user or ' +
+  'the executable path. Their ports are still listed, and missing fields read "Unavailable".';
+
 function statusText(s: ScanStatus): string {
   if (s.kind === 'scanning') return 'Scanning…';
   if (s.kind === 'failed') return `Scan failed · ${s.message}`;
@@ -49,7 +54,7 @@ export function StatusBar({
         <span className="truncate">{statusText(status)}</span>
       </span>
       {limitedProcesses > 0 && (
-        <span className="flex items-center gap-1.5">
+        <span className="flex items-center gap-1.5" title={PARTIAL_HINT}>
           <TriangleAlert {...iconProps} size={12} className="text-warn" />
           {limitedProcesses} {limitedProcesses === 1 ? 'process has' : 'processes have'} partial
           metadata

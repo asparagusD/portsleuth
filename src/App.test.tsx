@@ -32,7 +32,9 @@ describe('App shell', () => {
     expect(summaryValue('Listening sockets')).toBe('7');
     expect(summaryValue('Unique ports')).toBe('6');
     expect(summaryValue('Processes')).toBe('5');
-    expect(screen.getByText(/2 processes have partial metadata/)).toBeTruthy();
+    expect(screen.getByText(/2 processes have partial metadata/).getAttribute('title')).toMatch(
+      /did not let PortSleuth read some details/,
+    );
     expect(screen.getAllByText('Windows')).toHaveLength(2); // badge and status bar
     expect(screen.getByText(/rows ready from this scan/).textContent).toBe(
       '6 rows ready from this scan',
