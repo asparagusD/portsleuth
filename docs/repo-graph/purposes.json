@@ -11,5 +11,7 @@
   "package.json": "Root npm manifest; holds the repo graph scripts (graph, graph:query, graph:check) until the app scaffold lands",
   "skills-lock.json": "skills CLI lockfile pinning the Impeccable and webapp-testing skill sources by commit and hash",
   "tools/repo_graph/build.mjs": "CLI that rebuilds graph.json and REPO_MAP.md from the working tree and prints a summary",
-  "tools/repo_graph/lib.mjs": "Shared repo graph core: git file listing, purpose lookup, import/mod/use/Tauri edge extraction, deterministic rendering"
+  "tools/repo_graph/check.mjs": "CLI drift check: regenerates the graph in memory and exits 1 on stale outputs or missing, orphaned or multi-line purposes",
+  "tools/repo_graph/lib.mjs": "Shared repo graph core: git file listing, purpose lookup, import/mod/use/Tauri edge extraction, deterministic rendering",
+  "tools/repo_graph/query.mjs": "CLI that prints one file's purpose, imports, direct and transitive dependents, and Tauri commands it defines or calls"
 }

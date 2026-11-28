@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "graph": "node tools/repo_graph/build.mjs"
+    "graph": "node tools/repo_graph/build.mjs",
+    "graph:query": "node tools/repo_graph/query.mjs",
+    "graph:check": "node tools/repo_graph/check.mjs"
   }
 }

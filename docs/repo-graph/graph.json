@@ -78,6 +78,12 @@
       "purpose": "CLI that rebuilds graph.json and REPO_MAP.md from the working tree and prints a summary"
     },
     {
+      "path": "tools/repo_graph/check.mjs",
+      "kind": "file",
+      "layer": "tooling",
+      "purpose": "CLI drift check: regenerates the graph in memory and exits 1 on stale outputs or missing, orphaned or multi-line purposes"
+    },
+    {
       "path": "tools/repo_graph/lib.mjs",
       "kind": "file",
       "layer": "tooling",
@@ -87,11 +93,27 @@
         "node:fs",
         "node:path"
       ]
+    },
+    {
+      "path": "tools/repo_graph/query.mjs",
+      "kind": "file",
+      "layer": "tooling",
+      "purpose": "CLI that prints one file's purpose, imports, direct and transitive dependents, and Tauri commands it defines or calls"
     }
   ],
   "edges": [
     {
       "from": "tools/repo_graph/build.mjs",
+      "to": "tools/repo_graph/lib.mjs",
+      "kind": "import"
+    },
+    {
+      "from": "tools/repo_graph/check.mjs",
+      "to": "tools/repo_graph/lib.mjs",
+      "kind": "import"
+    },
+    {
+      "from": "tools/repo_graph/query.mjs",
       "to": "tools/repo_graph/lib.mjs",
       "kind": "import"
     }
