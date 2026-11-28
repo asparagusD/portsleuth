@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PortSleuth design tokens</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./portsleuth.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ps ps-sheet" data-theme="dark" style="width: 1600px; height: 1200px">
+
+<div>
+<h1 class="ps-sheet__title">PortSleuth design tokens</h1>
+<p class="ps-sheet__lede">Every value below is a CSS custom property in portsleuth.css. Colour tokens switch by theme; type, spacing, radius, elevation and motion are shared.</p>
+</div>
+
+<div class="ps-sheet__cols">
+<sc-for list="{{ themes }}" as="t" hint-placeholder-count="2">
+<div class="ps ps-pane" data-theme="{{ t.id }}">
+<h2 class="ps-pane__name">{{ t.label }}</h2>
+<div class="ps-swatches">
+<sc-for list="{{ t.colors }}" as="c" hint-placeholder-count="21">
+<div class="ps-swatch">
+<span class="ps-swatch__chip" style="background: {{ c.v }}"></span>
+<span style="min-width: 0; display: flex; flex-direction: column">
+<span class="ps-swatch__name">{{ c.name }}</span>
+<span class="ps-swatch__meta">{{ c.meta }}</span>
+</span>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+
+<div class="ps-sheet__cols3">
+
+<div class="ps-pane">
+<div>
+<h2 class="ps-sheet__h">Type · interface (Inter)</h2>
+<div class="ps-spec">
+<span class="ps-spec__k">16 / 24 · 600</span><span style="font-size: 16px; line-height: 24px; font-weight: 600">Terminate node.exe?</span>
+<span class="ps-spec__k">14 / 20 · 600</span><span style="font-size: 14px; line-height: 20px; font-weight: 600">Process name, empty-state title</span>
+<span class="ps-spec__k">13 / 20 · 400</span><span style="font-size: 13px; line-height: 20px">Body and table text</span>
+<span class="ps-spec__k">12 / 18 · 400</span><span style="font-size: 12px; line-height: 18px; color: var(--text-2)">Secondary text, buttons (500)</span>
+<span class="ps-spec__k">11.5 / 16 · 500</span><span style="font-size: 11.5px; line-height: 16px; font-weight: 500; color: var(--text-3)">Field labels, column heads, status bar</span>
+<span class="ps-spec__k">11 / 16 · 500</span><span style="font-size: 11px; line-height: 16px; font-weight: 500; color: var(--text-2)">Badges and status tags</span>
+</div>
+</div>
+<div>
+<h2 class="ps-sheet__h">Type · data (JetBrains Mono, tabular)</h2>
+<div class="ps-spec">
+<span class="ps-spec__k">20 / 28 · 500</span><span style="font-family: var(--font-mono); font-size: 20px; line-height: 28px; font-weight: 500">:3000</span>
+<span class="ps-spec__k">16 / 22 · 500</span><span style="font-family: var(--font-mono); font-size: 16px; line-height: 22px; font-weight: 500">22 · 14:32:07</span>
+<span class="ps-spec__k">13 / 20 · 500</span><span style="font-family: var(--font-mono); font-size: 13px; line-height: 20px; font-weight: 500">5432</span>
+<span class="ps-spec__k">12 / 18 · 400</span><span style="font-family: var(--font-mono); font-size: 12px; line-height: 18px; color: var(--text-2)">18244 · pwsh.exe</span>
+<span class="ps-spec__k">11.5 / 18 · 400</span><span style="font-family: var(--font-mono); font-size: 11.5px; line-height: 18px; color: var(--text-2)">127.0.0.1:3000 · C:\Program Files\nodejs\node.exe</span>
+</div>
+</div>
+<p style="margin: 0; font-size: 12px; line-height: 18px; color: var(--text-3)">Both families are SIL Open Font License 1.1 and can be bundled with the app for offline use. Fallbacks: Segoe UI, Cascadia Mono, Consolas.</p>
+</div>
+
+<div class="ps-pane">
+<div>
+<h2 class="ps-sheet__h">Spacing</h2>
+<div class="ps-spec">
+<span class="ps-spec__k">--space-1 · 4</span><span class="ps-bar" style="width: 4px"></span>
+<span class="ps-spec__k">--space-2 · 8</span><span class="ps-bar" style="width: 8px"></span>
+<span class="ps-spec__k">--space-3 · 12</span><span class="ps-bar" style="width: 12px"></span>
+<span class="ps-spec__k">--space-4 · 16</span><span class="ps-bar" style="width: 16px"></span>
+<span class="ps-spec__k">--space-5 · 20</span><span class="ps-bar" style="width: 20px"></span>
+<span class="ps-spec__k">--space-6 · 24</span><span class="ps-bar" style="width: 24px"></span>
+<span class="ps-spec__k">--space-8 · 32</span><span class="ps-bar" style="width: 32px"></span>
+</div>
+</div>
+<div>
+<h2 class="ps-sheet__h">Radius</h2>
+<div style="display: flex; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="ps-box" style="border-radius: 4px"></span><span class="ps-spec__k">sm · 4</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="ps-box" style="border-radius: 6px"></span><span class="ps-spec__k">md · 6</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="ps-box" style="border-radius: 8px"></span><span class="ps-spec__k">lg · 8</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="ps-box" style="border-radius: 12px"></span><span class="ps-spec__k">xl · 12</span></div>
+</div>
+<p style="margin: 10px 0 0; font-size: 12px; line-height: 18px; color: var(--text-3)">sm: chips, tags, kbd. md: buttons, inputs, banner. lg: toast. xl: dialog.</p>
+</div>
+<div>
+<h2 class="ps-sheet__h">Fixed sizes</h2>
+<div class="ps-spec">
+<span class="ps-spec__k">--row-h · 36</span><span style="font-size: 12px; color: var(--text-2)">Table row</span>
+<span class="ps-spec__k">--control-h · 28</span><span style="font-size: 12px; color: var(--text-2)">Buttons, filters, switch (search field 30)</span>
+<span class="ps-spec__k">44 / 28</span><span style="font-size: 12px; color: var(--text-2)">Top bar / status bar</span>
+<span class="ps-spec__k">360 / 312</span><span style="font-size: 12px; color: var(--text-2)">Details panel at 1200 / at 960</span>
+<span class="ps-spec__k">440 / 340</span><span style="font-size: 12px; color: var(--text-2)">Dialog / toast width</span>
+</div>
+</div>
+</div>
+
+<div class="ps-pane">
+<div>
+<h2 class="ps-sheet__h">Elevation</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div class="ps-elev" style="border-color: var(--border)">0 · Flat</div>
+<div class="ps-elev" style="box-shadow: var(--shadow-1)">1 · Toast</div>
+<div class="ps-elev" style="box-shadow: var(--shadow-2)">2 · Dialog</div>
+</div>
+<p style="margin: 12px 0 0; font-size: 12px; line-height: 18px; color: var(--text-3)">Bars, table and details panel are flat and separated by 1 px borders. Only the toast (--shadow-1) and the dialog (--shadow-2, over --scrim) cast a shadow.</p>
+</div>
+<div>
+<h2 class="ps-sheet__h">Motion</h2>
+<div class="ps-spec">
+<span class="ps-spec__k">--motion-fast · 150ms</span><span style="font-size: 12px; color: var(--text-2)">Hover, focus, switch, filter</span>
+<span class="ps-spec__k">--motion-base · 200ms</span><span style="font-size: 12px; color: var(--text-2)">Dialog and toast enter (fade, 6 px rise)</span>
+<span class="ps-spec__k">--ease</span><span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-2)">cubic-bezier(.2, 0, 0, 1)</span>
+<span class="ps-spec__k">skeleton</span><span style="font-size: 12px; color: var(--text-2)">1.2 s opacity pulse while scanning</span>
+<span class="ps-spec__k">reduced motion</span><span style="font-size: 12px; color: var(--text-2)">All transitions and animation off</span>
+</div>
+</div>
+<div>
+<h2 class="ps-sheet__h">Focus</h2>
+<div class="ps-demo-line">
+<button class="ps-btn is-focus" type="button">Refresh</button>
+<span style="font-size: 12px; color: var(--text-2)">2 px --accent outline, 2 px offset (inset on table rows)</span>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = [
+      ['bg', '#0F1114', '#F5F6F8', 'Window, table ground'],
+      ['surface', '#15181C', '#FFFFFF', 'Bars, details panel'],
+      ['raised', '#1B1F24', '#FFFFFF', 'Buttons, dialog, toast'],
+      ['inset', '#0B0D0F', '#EDEFF2', 'Inputs, chips, path'],
+      ['hover', '#1A1D22', '#ECEEF2', 'Row and control hover'],
+      ['selected', '#17263A', '#E1ECFD', 'Selected row'],
+      ['border', '#262B32', '#DDE1E7', 'Dividers'],
+      ['border-strong', '#3A414B', '#B9C0CA', 'Overlays, kbd, badge'],
+      ['border-control', '#6B7480', '#7F8792', 'Inputs, buttons (3:1)'],
+      ['text', '#E7E9EC', '#14171B', 'Primary text'],
+      ['text-2', '#A7AEB8', '#47505B', 'Secondary text'],
+      ['text-3', '#8A929D', '#5C6570', 'Labels, hints (4.5:1)'],
+      ['accent', '#6CA8FF', '#1D5FD0', 'Focus, selection, primary'],
+      ['accent-fg', '#0A1422', '#FFFFFF', 'Text on accent'],
+      ['accent-soft', 'accent 14%', 'accent 10%', 'Active filter, focus halo'],
+      ['ok', '#4FC48D', '#17764A', 'Listening'],
+      ['warn', '#E3B352', '#875800', 'Partial metadata'],
+      ['denied', '#F0935F', '#A6440F', 'Permission denied'],
+      ['error', '#F5787A', '#BE242C', 'Scan error'],
+      ['danger', '#F5787A', '#BE242C', 'Terminate'],
+      ['scrim', 'black 60%', 'ink 35%', 'Behind dialog']
+    ];
+    const colors = (i) => T.map((t) => ({ name: '--' + t[0], v: 'var(--' + t[0] + ')', meta: t[i] + ' · ' + t[3] }));
+    return {
+      themes: [
+        { id: 'dark', label: 'Colour · Dark (default)', colors: colors(1) },
+        { id: 'light', label: 'Colour · Light', colors: colors(2) }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

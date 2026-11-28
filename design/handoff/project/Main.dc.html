@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PortSleuth main window</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./portsleuth.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ps ps-app {{ sizeCls }}" data-theme="{{ theme }}" style="width: {{ w }}px; height: {{ h }}px" onKeyDown="{{ onKey }}">
+
+<header class="ps-topbar">
+<svg class="ps-mark" viewBox="0 0 18 18" fill="none" role="img" aria-label="PortSleuth">
+<circle cx="8" cy="8" r="5.75" stroke="currentColor" stroke-width="1.5"></circle>
+<path d="M12.3 12.3 16 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+<circle cx="8" cy="6.2" r="1.1" fill="var(--accent)"></circle>
+<circle cx="8" cy="9.8" r="1.1" fill="var(--accent)"></circle>
+</svg>
+<span class="ps-name">PortSleuth</span>
+<span class="ps-badge">Windows</span>
+<span class="ps-grow"></span>
+<button class="ps-switch" type="button" role="switch" aria-checked="{{ auto }}" onClick="{{ toggleAuto }}">
+<span class="ps-switch__track"><span class="ps-switch__knob"></span></span>
+<span>Auto-refresh</span>
+<span class="ps-switch__meta">5 s</span>
+</button>
+<button class="ps-btn" type="button" onClick="{{ refresh }}">
+<svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"></path><path d="M13.5 2.5v3h-3"></path></svg>
+<span>Refresh</span>
+<span class="ps-kbd">F5</span>
+</button>
+</header>
+
+<div class="ps-body">
+<main class="ps-main ps-cq">
+
+<div class="ps-summary">
+<div class="ps-stat"><span class="ps-stat__label">Listening sockets</span><span class="ps-stat__value">{{ nSockets }}</span></div>
+<div class="ps-stat"><span class="ps-stat__label">Unique ports</span><span class="ps-stat__value">{{ nPorts }}</span></div>
+<div class="ps-stat"><span class="ps-stat__label">Processes</span><span class="ps-stat__value">{{ nProcs }}</span></div>
+<div class="ps-stat"><span class="ps-stat__label">Last refreshed</span><span class="ps-stat__value">{{ refreshed }}</span></div>
+</div>
+
+<div class="ps-toolbar">
+<div class="ps-search">
+<svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg>
+<input class="ps-input" type="text" aria-label="Search ports and processes" placeholder="Search port, process, PID or path" value="{{ query }}" onChange="{{ onQuery }}" ref="{{ searchRef }}">
+<span class="ps-kbd">Ctrl F</span>
+</div>
+<div class="ps-filters" role="group" aria-label="Quick filters">
+<sc-for list="{{ filters }}" as="f" hint-placeholder-count="3">
+<button class="ps-filter" type="button" aria-pressed="{{ f.on }}" onClick="{{ f.pick }}"><span>{{ f.label }}</span><span class="ps-filter__n">{{ f.n }}</span></button>
+</sc-for>
+</div>
+<span class="ps-count">{{ countLabel }}</span>
+</div>
+
+<sc-if value="{{ showBanner }}" hint-placeholder-val="{{ false }}">
+<div class="ps-banner" role="alert">
+<svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5 14.5 13.5h-13Z"></path><path d="M8 6.5v3.5"></path><path d="M8 12v.01"></path></svg>
+<div class="ps-banner__text"><strong>Scan failed.</strong> Showing results from {{ refreshed }}. They may be out of date.</div>
+<button class="ps-btn" type="button" onClick="{{ refresh }}">Retry</button>
+</div>
+</sc-if>
+
+<div class="ps-thead">
+<span>Port</span>
+<span>Address</span>
+<span>Process</span>
+<span class="ps-num">PID</span>
+<span class="ps-col-user">User</span>
+<span></span>
+</div>
+
+<sc-if value="{{ showRows }}" hint-placeholder-val="{{ true }}">
+<div class="ps-rows">
+<sc-for list="{{ rows }}" as="row" hint-placeholder-count="12">
+<button class="{{ row.cls }}" type="button" data-row="{{ row.id }}" aria-pressed="{{ row.on }}" onClick="{{ row.pick }}">
+<span class="ps-port">{{ row.port }}</span>
+<span class="ps-addrs"><sc-for list="{{ row.addrs }}" as="a" hint-placeholder-count="1"><span class="ps-chip">{{ a.t }}</span></sc-for></span>
+<span class="ps-proc"><span class="{{ row.nameCls }}">{{ row.name }}</span><sc-if value="{{ row.partial }}" hint-placeholder-val="{{ false }}"><span class="ps-tag ps-tag--warn">Partial</span></sc-if></span>
+<span class="ps-pid">{{ row.pid }}</span>
+<span class="ps-user ps-col-user">{{ row.user }}</span>
+<span class="ps-go"><svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"></path></svg></span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ showSkel }}" hint-placeholder-val="{{ false }}">
+<div class="ps-rows" aria-busy="true" aria-label="Scanning listening ports">
+<sc-for list="{{ skel }}" as="k" hint-placeholder-count="10">
+<div class="ps-row ps-row--skel">
+<span><span class="ps-skel ps-skel--s"></span></span>
+<span><span class="ps-skel ps-skel--w"></span></span>
+<span><span class="ps-skel ps-skel--w"></span></span>
+<span><span class="ps-skel ps-skel--s"></span></span>
+<span class="ps-col-user"><span class="ps-skel ps-skel--w"></span></span>
+<span></span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ showEmpty }}" hint-placeholder-val="{{ false }}">
+<div class="ps-empty">
+<svg class="ps-empty__icon" viewBox="0 0 28 28" aria-hidden="true"><circle cx="12.5" cy="12.5" r="8"></circle><path d="M18.5 18.5 24 24"></path><path d="M9.5 12.5h6"></path></svg>
+<h2 class="ps-empty__title">No listening ports</h2>
+<p class="ps-empty__body">Nothing on this machine is listening on a TCP port right now. Start a server and press F5, or leave auto-refresh on.</p>
+<div class="ps-empty__actions"><button class="ps-btn" type="button" onClick="{{ refresh }}">Refresh <span class="ps-kbd">F5</span></button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showNoMatch }}" hint-placeholder-val="{{ false }}">
+<div class="ps-empty">
+<svg class="ps-empty__icon" viewBox="0 0 28 28" aria-hidden="true"><circle cx="12.5" cy="12.5" r="8"></circle><path d="M18.5 18.5 24 24"></path></svg>
+<h2 class="ps-empty__title">{{ noMatchTitle }}</h2>
+<p class="ps-empty__body">Search covers port, address, process name, PID, user and executable path. Quick filters narrow the list further.</p>
+<div class="ps-empty__actions"><button class="ps-btn" type="button" onClick="{{ clearSearch }}">Clear search and filters <span class="ps-kbd">Esc</span></button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showFailEmpty }}" hint-placeholder-val="{{ false }}">
+<div class="ps-empty" role="alert">
+<svg class="ps-empty__icon ps-empty__icon--error" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 4.5 25 23.5H3Z"></path><path d="M14 11.5v6"></path><path d="M14 20.5v.01"></path></svg>
+<h2 class="ps-empty__title">Couldn't scan listening ports</h2>
+<p class="ps-empty__body">Windows didn't return the TCP listener table, so there is nothing to show yet. Nothing on your machine was changed.</p>
+<div class="ps-empty__actions"><button class="ps-btn ps-btn--primary" type="button" onClick="{{ refresh }}">Retry</button></div>
+</div>
+</sc-if>
+
+</main>
+
+<sc-if value="{{ showDetails }}" hint-placeholder-val="{{ false }}">
+<aside class="ps-details" aria-label="Port details">
+<div class="ps-details__head">
+<div class="ps-grow">
+<div class="ps-details__port">{{ d.port }}</div>
+<div class="ps-details__sub"><span class="ps-tag ps-tag--ok"><span class="ps-dot"></span>Listening</span><span>TCP</span></div>
+</div>
+<button class="ps-iconbtn" type="button" aria-label="Close details" onClick="{{ closeDetails }}"><svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8"></path><path d="m12 4-8 8"></path></svg></button>
+</div>
+<div class="ps-details__body">
+<div class="ps-section">
+<h3 class="ps-label">Bindings</h3>
+<ul class="ps-bindings">
+<sc-for list="{{ d.bindings }}" as="b" hint-placeholder-count="1">
+<li><span class="ps-chip">{{ b.t }}</span><span>{{ b.scope }}</span></li>
+</sc-for>
+</ul>
+</div>
+<div class="ps-section">
+<h3 class="ps-label">Process</h3>
+<p class="ps-procname">{{ d.name }}</p>
+<p class="ps-about">{{ d.about }}</p>
+</div>
+<dl class="ps-kv">
+<dt>PID</dt><dd class="ps-mono">{{ d.pid }}</dd>
+<dt>User</dt><dd>{{ d.user }}</dd>
+<dt>Parent PID</dt><dd class="ps-mono">{{ d.parent }}</dd>
+<dt>Started</dt><dd class="ps-mono">{{ d.started }}</dd>
+<dt>Metadata</dt>
+<dd>
+<sc-if value="{{ d.metaFull }}" hint-placeholder-val="{{ true }}"><span class="ps-tag ps-tag--ok">Complete</span></sc-if>
+<sc-if value="{{ d.metaPartial }}" hint-placeholder-val="{{ false }}"><span class="ps-tag ps-tag--warn">Partial · access denied</span></sc-if>
+</dd>
+</dl>
+<div class="ps-section">
+<h3 class="ps-label">Executable path</h3>
+<div class="ps-path">
+<span class="ps-path__text">{{ d.path }}</span>
+<button class="ps-btn ps-btn--ghost" type="button" disabled="{{ d.noPath }}" onClick="{{ copyPath }}"><svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"></rect><path d="M3.5 10.5H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h6.5a1 1 0 0 1 1 1v.5"></path></svg><span>{{ copyLabel }}</span></button>
+</div>
+</div>
+<div class="ps-section">
+<h3 class="ps-label">Limitations</h3>
+<ul class="ps-limits">
+<sc-for list="{{ d.limits }}" as="l" hint-placeholder-count="3">
+<li>{{ l.t }}</li>
+</sc-for>
+</ul>
+</div>
+</div>
+<div class="ps-details__foot">
+<button class="ps-btn ps-btn--danger" type="button" disabled="{{ d.cantKill }}" onClick="{{ openDialog }}">Terminate…</button>
+<span class="ps-details__hint">{{ d.killNote }}</span>
+</div>
+</aside>
+</sc-if>
+</div>
+
+<footer class="ps-statusbar">
+<span class="{{ statusCls }}" role="status"><span class="ps-dot"></span>{{ statusText }}</span>
+<sc-if value="{{ showPerm }}" hint-placeholder-val="{{ true }}">
+<span class="ps-status ps-status--warn"><svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5 14.5 13.5h-13Z"></path><path d="M8 6.5v3.5"></path><path d="M8 12v.01"></path></svg>{{ permText }}</span>
+</sc-if>
+<span class="ps-grow"></span>
+<span>Windows 11 · x64</span>
+</footer>
+
+<sc-if value="{{ showToast }}" hint-placeholder-val="{{ false }}">
+<div class="{{ toastCls }}" role="status">
+<span class="ps-dot"></span>
+<div class="ps-toast__text">
+<p class="ps-toast__title">{{ toast.title }}</p>
+<p class="ps-toast__body">{{ toast.body }}</p>
+</div>
+<button class="ps-iconbtn" type="button" aria-label="Dismiss" onClick="{{ closeToast }}"><svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8"></path><path d="m12 4-8 8"></path></svg></button>
+</div>
+</sc-if>
+
+<sc-if value="{{ showDialog }}" hint-placeholder-val="{{ false }}">
+<div class="ps-scrim">
+<div class="ps-dialog" role="alertdialog" aria-modal="true" aria-label="Confirm terminate">
+<h2 class="ps-dialog__title">Terminate {{ d.name }}?</h2>
+<dl class="ps-kv">
+<dt>Process</dt><dd>{{ d.name }}</dd>
+<dt>PID</dt><dd class="ps-mono">{{ d.pid }}</dd>
+<dt>Path</dt><dd class="ps-mono ps-break">{{ d.path }}</dd>
+<dt>Ports held</dt><dd class="ps-mono">{{ d.held }}</dd>
+</dl>
+<div class="ps-callout">
+<svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5 14.5 13.5h-13Z"></path><path d="M8 6.5v3.5"></path><path d="M8 12v.01"></path></svg>
+<div><strong>Unsaved data in this process will be lost.</strong> Windows ends the process immediately. It is not asked to shut down or clean up first.</div>
+</div>
+<div class="ps-dialog__actions">
+<button class="ps-btn ps-btn--danger" type="button" onClick="{{ confirm }}">Terminate {{ d.name }}</button>
+<button class="ps-btn is-default" type="button" onClick="{{ closeDialog }}">Cancel <span class="ps-kbd">Esc</span></button>
+</div>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"size":{"editor":"enum","options":["1200x760","960x600"],"default":"1200x760"},"scene":{"editor":"enum","options":["default","details","confirm","loading","empty","no-matches","partial","scan-failed-kept","scan-failed-empty","toast-success","toast-denied","toast-exited","toast-changed"],"default":"default"},"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+  allRows() {
+    const PF = 'C:\\Program Files\\';
+    const mk = (port, addrs, name, pid, user, path, ppid, pname, started, about, f) =>
+      Object.assign({ id: String(port), port, addrs, name, pid, user, path, ppid, pname, started, about }, f || {});
+    const ALL = ['0.0.0.0', '[::]'], LO = ['127.0.0.1'], LO2 = ['127.0.0.1', '[::1]'];
+    return [
+      mk(80, ALL, 'System', 4, 'SYSTEM', '', 0, '', 'At boot · 08:02:11', 'The Windows kernel. HTTP.sys listens here for IIS or another service that registered a URL.', { sys: true }),
+      mk(135, ALL, 'svchost.exe', 1124, 'NETWORK SERVICE', 'C:\\Windows\\System32\\svchost.exe', 892, 'services.exe', 'At boot · 08:02:14', 'Windows service host running the RPC Endpoint Mapper, a core system service.', { sys: true }),
+      mk(445, ALL, 'System', 4, 'SYSTEM', '', 0, '', 'At boot · 08:02:11', 'The Windows kernel. File and printer sharing (SMB) listens on this port.', { sys: true }),
+      mk(3000, LO, 'node.exe', 18244, 'dev', PF + 'nodejs\\node.exe', 15332, 'pwsh.exe', 'Today · 09:14:52', 'Node.js runtime. Usually a local dev server or script started from a terminal.', { dev: true }),
+      mk(3306, LO, 'mysqld.exe', 5312, 'NETWORK SERVICE', PF + 'MySQL\\MySQL Server 8.4\\bin\\mysqld.exe', 892, 'services.exe', 'At boot · 08:02:31', 'MySQL database server, running as a Windows service.', { dev: true }),
+      mk(5000, ['0.0.0.0'], 'dotnet.exe', 9120, 'dev', PF + 'dotnet\\dotnet.exe', 15332, 'pwsh.exe', 'Today · 10:41:07', '.NET host. Usually an ASP.NET Core app started with dotnet run.', { dev: true }),
+      mk(5173, LO2, 'node.exe', 21980, 'dev', PF + 'nodejs\\node.exe', 20416, 'Code.exe', 'Today · 11:03:26', 'Node.js runtime. Port 5173 is the Vite dev server default.', { dev: true }),
+      mk(5432, LO2, 'postgres.exe', 4876, 'NETWORK SERVICE', PF + 'PostgreSQL\\16\\bin\\postgres.exe', 4712, 'pg_ctl.exe', 'At boot · 08:02:29', 'PostgreSQL database server, running as a Windows service.', { dev: true }),
+      mk(6379, LO, 'redis-server.exe', 7340, 'dev', 'C:\\Tools\\Redis\\redis-server.exe', 15332, 'pwsh.exe', 'Today · 09:02:40', 'Redis in-memory data store.', { dev: true }),
+      mk(8000, LO, 'python.exe', 16408, 'dev', 'C:\\Users\\dev\\AppData\\Local\\Programs\\Python\\Python313\\python.exe', 15332, 'pwsh.exe', 'Today · 13:20:18', 'Python interpreter. Often a Django, FastAPI or http.server dev server.', { dev: true }),
+      mk(8080, ALL, 'java.exe', 13572, 'dev', PF + 'Eclipse Adoptium\\jdk-21\\bin\\java.exe', 20416, 'Code.exe', 'Today · 12:47:55', 'Java virtual machine. Commonly a Spring Boot or Tomcat app.', { dev: true }),
+      mk(9229, LO, 'node.exe', 18244, 'dev', PF + 'nodejs\\node.exe', 15332, 'pwsh.exe', 'Today · 09:14:52', 'Node.js runtime. Port 9229 is the Node.js inspector (debugger).', { dev: true }),
+      mk(27017, LO, 'mongod.exe', 6028, 'NETWORK SERVICE', PF + 'MongoDB\\Server\\8.0\\bin\\mongod.exe', 892, 'services.exe', 'At boot · 08:02:33', 'MongoDB database server, running as a Windows service.', { dev: true }),
+      mk(49664, ['0.0.0.0'], '', 812, '', '', 0, '', '', '', { unknown: true }),
+      mk(49668, ALL, '', 1396, '', '', 0, '', '', '', { unknown: true })
+    ];
+  }
+
+  cur() {
+    const scene = this.props.scene ?? 'default';
+    const D = { sel: null, details: false, dialog: false, loading: false, scanning: false, empty: false, fail: false, query: '', filter: 'all', toast: null, killed: [], auto: true, refreshed: '14:32:07', copied: false };
+    const S = {
+      'default': { sel: '3000' },
+      'details': { sel: '3000', details: true },
+      'confirm': { sel: '3000', details: true, dialog: true },
+      'loading': { loading: true },
+      'empty': { empty: true },
+      'no-matches': { query: 'nginx' },
+      'partial': { sel: '49664', details: true },
+      'scan-failed-kept': { sel: '3000', fail: true },
+      'scan-failed-empty': { fail: true, empty: true },
+      'toast-success': { killed: [18244], toast: { kind: 'ok', title: 'node.exe terminated', body: 'PID 18244 has ended. Ports 3000 and 9229 are free.' } },
+      'toast-denied': { sel: '5432', details: true, toast: { kind: 'denied', title: 'Permission denied', body: 'Windows would not let PortSleuth end postgres.exe (PID 4876). Run PortSleuth as administrator and try again.' } },
+      'toast-exited': { killed: [18244], toast: { kind: 'info', title: 'Process already exited', body: 'node.exe (PID 18244) was gone before it could be terminated. The list has been refreshed.' } },
+      'toast-changed': { sel: '3000', details: true, toast: { kind: 'warn', title: 'Terminate cancelled', body: 'PID 18244 now belongs to a different process than the one you confirmed. Nothing was ended.' } }
+    };
+    const local = (this.state && this.state._scene === scene) ? this.state : {};
+    return Object.assign({}, D, S[scene] || {}, local, { _scene: scene });
+  }
+
+  set(patch) { this.setState(Object.assign({}, this.cur(), patch)); }
+
+  componentWillUnmount() { clearTimeout(this._t); }
+
+  renderVals() {
+    const st = this.cur();
+    const theme = this.props.theme ?? 'dark';
+    const small = (this.props.size ?? '1200x760') === '960x600';
+    const base = st.empty ? [] : this.allRows().filter((r) => st.killed.indexOf(r.pid) < 0);
+    const q = st.query.trim().toLowerCase();
+    const vis = base.filter((r) => {
+      if (st.filter === 'dev' && !r.dev) return false;
+      if (st.filter === 'unknown' && !r.unknown) return false;
+      if (!q) return true;
+      return (r.port + ' ' + r.name + ' ' + r.pid + ' ' + r.path + ' ' + r.user + ' ' + r.addrs.join(' ')).toLowerCase().indexOf(q) >= 0;
+    });
+    const isEmpty = base.length === 0;
+    const blank = st.loading || (st.fail && isEmpty);
+
+    const rows = vis.map((r) => ({
+      id: r.id, port: r.port, pid: r.pid,
+      name: r.unknown ? 'Unknown process' : r.name,
+      user: r.unknown ? '—' : r.user,
+      addrs: r.addrs.map((a) => ({ t: a })),
+      partial: !!r.unknown,
+      on: r.id === st.sel,
+      cls: 'ps-row' + (r.id === st.sel ? ' is-selected' : ''),
+      nameCls: 'ps-proc__name' + (r.unknown ? ' ps-proc__name--unknown' : ''),
+      pick: () => this.set({ sel: r.id, details: true, copied: false })
+    }));
+
+    const sr = vis.find((r) => r.id === st.sel);
+    const held = sr ? base.filter((r) => r.pid === sr.pid).map((r) => r.port) : [];
+    const dname = sr ? (sr.unknown ? 'Unknown process' : sr.name) : '';
+    const limits = [];
+    if (sr) {
+      if (sr.unknown) limits.push('Windows denied access to this process, so its name, path, user and start time are unavailable. Run PortSleuth as administrator to see them.');
+      if (sr.sys) limits.push('This is a Windows system process. Ending it can crash or destabilise Windows, so Terminate is turned off.');
+      limits.push('Only TCP listeners are shown. UDP sockets and outgoing connections are not listed.');
+      limits.push('This is a snapshot from the last scan. The process may have exited or changed since then.');
+    }
+    const d = sr ? {
+      port: ':' + sr.port, name: dname, pid: sr.pid,
+      about: sr.unknown ? 'PortSleuth can see that PID ' + sr.pid + ' holds this port, but not which program it is.' : sr.about,
+      user: sr.unknown ? 'Not available' : sr.user,
+      parent: sr.ppid ? sr.ppid + ' · ' + sr.pname : (sr.unknown ? 'Not available' : 'None'),
+      started: sr.started || 'Not available',
+      path: sr.path || (sr.sys ? 'None (kernel process)' : 'Not available'),
+      noPath: !sr.path,
+      held: held.join(', '),
+      bindings: sr.addrs.map((a) => ({ t: a + ':' + sr.port, scope: (a === '127.0.0.1' || a === '[::1]') ? 'Loopback only' : 'All interfaces' })),
+      metaFull: !sr.unknown, metaPartial: !!sr.unknown,
+      limits: limits.map((t) => ({ t })),
+      cantKill: !!(sr.sys || sr.unknown),
+      killNote: sr.sys ? 'System processes can\u2019t be terminated from PortSleuth.' : (sr.unknown ? 'Identify this process first: run as administrator.' : 'Asks for confirmation first.')
+    } : { bindings: [], limits: [] };
+
+    const refresh = () => {
+      this.set({ scanning: true, toast: null });
+      clearTimeout(this._t);
+      this._t = setTimeout(() => {
+        const n = new Date(), p = (x) => String(x).padStart(2, '0');
+        this.set({ scanning: false, loading: false, fail: false, empty: false, refreshed: p(n.getHours()) + ':' + p(n.getMinutes()) + ':' + p(n.getSeconds()) });
+      }, 700);
+    };
+
+    const confirm = () => {
+      if (!sr) return;
+      const body = 'PID ' + sr.pid + ' has ended. ' + (held.length > 1 ? 'Ports ' + held.slice(0, -1).join(', ') + ' and ' + held[held.length - 1] + ' are free.' : 'Port ' + held[0] + ' is free.');
+      this.set({ dialog: false, details: false, sel: null, killed: st.killed.concat([sr.pid]), toast: { kind: 'ok', title: dname + ' terminated', body } });
+    };
+
+    const onKey = (e) => {
+      const k = e.key;
+      const inField = e.target && e.target.tagName === 'INPUT';
+      if (k === 'Escape') {
+        if (st.dialog) this.set({ dialog: false });
+        else if (inField && (st.query || st.filter !== 'all')) this.set({ query: '', filter: 'all' });
+        else if (st.details) this.set({ details: false });
+      } else if (k === 'F5') {
+        e.preventDefault(); refresh();
+      } else if ((e.ctrlKey || e.metaKey) && (k === 'f' || k === 'F')) {
+        e.preventDefault(); if (this._q) this._q.focus();
+      } else if ((k === 'ArrowDown' || k === 'ArrowUp') && !st.dialog && !inField && vis.length) {
+        e.preventDefault();
+        const i = vis.findIndex((r) => r.id === st.sel);
+        const j = Math.max(0, Math.min(vis.length - 1, i < 0 ? 0 : i + (k === 'ArrowDown' ? 1 : -1)));
+        const el = e.currentTarget.querySelector('[data-row="' + vis[j].id + '"]');
+        if (el) el.focus();
+        this.set({ sel: vis[j].id, copied: false });
+      }
+    };
+
+    const nPartial = base.filter((r) => r.unknown).length;
+    const nSockets = base.reduce((n, r) => n + r.addrs.length, 0);
+    const pids = {}; base.forEach((r) => { pids[r.pid] = 1; });
+    const busy = st.loading || st.scanning;
+    const FL = [['all', 'All', base.length], ['dev', 'Common dev ports', base.filter((r) => r.dev).length], ['unknown', 'Unknown process', nPartial]];
+
+    return {
+      theme, w: small ? 960 : 1200, h: small ? 600 : 760, sizeCls: small ? 'ps-app--sm' : '',
+      auto: st.auto, query: st.query, rows, d,
+      skel: [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}],
+      filters: FL.map((f) => ({ label: f[1], n: blank ? '' : f[2], on: st.filter === f[0], pick: () => this.set({ filter: f[0] }) })),
+      nSockets: blank ? '—' : nSockets, nPorts: blank ? '—' : base.length, nProcs: blank ? '—' : Object.keys(pids).length,
+      refreshed: blank ? '—' : st.refreshed,
+      countLabel: blank ? '' : (vis.length === base.length ? base.length + ' ports' : vis.length + ' of ' + base.length + ' ports'),
+      showRows: !st.loading && vis.length > 0,
+      showSkel: st.loading,
+      showEmpty: !st.loading && !st.fail && isEmpty,
+      showFailEmpty: !st.loading && st.fail && isEmpty,
+      showNoMatch: !st.loading && !isEmpty && vis.length === 0,
+      showBanner: !st.loading && st.fail && !isEmpty,
+      noMatchTitle: q ? 'No ports match \u201C' + st.query.trim() + '\u201D' : 'No ports match this filter',
+      showDetails: !!sr && st.details && !st.loading,
+      showDialog: !!sr && st.dialog,
+      showToast: !!st.toast, toast: st.toast || {}, toastCls: 'ps-toast ps-toast--' + (st.toast ? st.toast.kind : 'info'),
+      statusCls: 'ps-status ps-status--' + (busy ? 'busy' : (st.fail ? 'error' : 'ok')),
+      statusText: busy ? 'Scanning listening sockets\u2026' : (st.fail ? (isEmpty ? 'Scan failed' : 'Scan failed · showing results from ' + st.refreshed) : 'Scan complete · ' + nSockets + ' sockets · 41 ms'),
+      showPerm: !st.loading && nPartial > 0,
+      permText: 'Not elevated · ' + nPartial + (nPartial === 1 ? ' process has' : ' processes have') + ' partial metadata',
+      copyLabel: st.copied ? 'Copied' : 'Copy',
+      searchRef: (el) => { this._q = el; },
+      onQuery: (e) => this.set({ query: e.target.value }),
+      clearSearch: () => this.set({ query: '', filter: 'all' }),
+      toggleAuto: () => this.set({ auto: !st.auto }),
+      refresh, confirm, onKey,
+      openDialog: () => this.set({ dialog: true }),
+      closeDialog: () => this.set({ dialog: false }),
+      closeDetails: () => this.set({ details: false }),
+      closeToast: () => this.set({ toast: null }),
+      copyPath: () => {
+        if (sr && sr.path && navigator.clipboard) navigator.clipboard.writeText(sr.path).catch(() => {});
+        this.set({ copied: true });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>
