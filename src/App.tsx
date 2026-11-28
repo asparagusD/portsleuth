@@ -13,7 +13,7 @@ import {
 import { Toolbar } from './components/Toolbar';
 import { TopBar } from './components/TopBar';
 import { formatClock } from './lib/age';
-import { ping } from './lib/api';
+import { isMainWindowMinimized, ping } from './lib/api';
 import { countLabel, filterCounts, filterGroups, type QuickFilter } from './lib/filter';
 import { useAutoRefresh, useDocumentVisible } from './state/useAutoRefresh';
 import { useScan } from './state/useScan';
@@ -40,6 +40,8 @@ function App() {
     paused: !visibleWindow || dialogOpen,
     isScanning,
     scan: () => void scan(),
+    // WebView2 keeps the page "visible" while minimised; the backend knows (C4.6a).
+    skip: isMainWindowMinimized,
   });
 
   // Window shortcuts. Ctrl+F focuses the search (and keeps WebView2's find bar closed). F5

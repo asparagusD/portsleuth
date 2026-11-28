@@ -15,6 +15,13 @@ newest first. The fix commit hash goes in the entry once it exists.
 
 ## Entries
 
+## 2026-11-29 · C4.6 · Auto-refresh kept scanning while the window was minimised
+- Reproduce: in `npm run tauri dev`, with a `visibilitychange` listener pasted into the WebView2 console, minimising and restoring PortSleuth printed nothing; `document.visibilityState` stayed "visible", so `useDocumentVisible` never paused auto-refresh (C4.4 tested this in jsdom only).
+- Root cause: WebView2 under Tauri does not report a minimised window to the page as hidden. Hypotheses: (1) no event fires on minimise — confirmed by the console check; (2) the event fires but the "paused" note was simply unseeable while minimised — refuted by the same check.
+- Fix: a read-only `is_main_window_minimized` app command (Rust asks the window; own `allow-` permission, no core window or event permission) that auto-refresh asks right before each automatic scan, skipping it while true; a failed check counts as "not minimised". Commit: C4.6a.
+- Verified: `tauri dev` with temporary `RUST_LOG` logging of each check (removed before the commit). The window was minimised by its handle (`ShowWindow`) for 16 s: 3 checks answered `Ok(true)` and no scan ran; after restoring, the next check answered `Ok(false)` and a scan followed. Across the whole run, every answer matched Windows' `IsIconic`, and no scan followed a `true`. A first manual check reported "scans kept running" from the DevTools Network tab; the log shows only the minimise checks continued, as designed.
+- Recognize it next time: any page-visibility logic in this app; WebView2 visibility events cannot be trusted for minimise.
+
 ## 2026-11-29 · C4.4 · Rows stayed after stopping the test servers and pressing F5
 - Reproduce: in the C4.4 manual check, Ctrl+C was pressed to stop `scripts/test-servers.mjs`, then F5 in PortSleuth; rows 3000, 5173 and 8080 stayed.
 - Root cause: not a code fault. The Ctrl+C reached the terminal running `npm run tauri dev` (PortSleuth exited with STATUS_CONTROL_C_EXIT and was restarted), not the one running the test servers. `netstat -ano` showed all three ports still LISTENING on the servers' PID 3588, so PortSleuth was right to keep them.

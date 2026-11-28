@@ -46,3 +46,13 @@ export function scanListeningPorts(): Promise<ScanResult> {
     return guard(mockBackend().then((m) => m.scanListeningPorts()));
   return guard(invoke<ScanResult>('scan_listening_ports'));
 }
+
+/**
+ * Whether the main window is minimised. WebView2 does not report minimising to the page
+ * (document.visibilityState stays "visible"), so auto-refresh asks this before each scan.
+ */
+export function isMainWindowMinimized(): Promise<boolean> {
+  if (import.meta.env.DEV && !isTauri())
+    return guard(mockBackend().then((m) => m.isMainWindowMinimized()));
+  return guard(invoke<boolean>('is_main_window_minimized'));
+}

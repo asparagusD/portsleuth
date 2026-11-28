@@ -248,13 +248,13 @@
       "path": "src-tauri/build.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Cargo build script: runs tauri-build with an app manifest listing commands (ping, scan_listening_ports) so each needs an allow-<command> permission"
+      "purpose": "Cargo build script: runs tauri-build with an app manifest listing commands (ping, scan_listening_ports, is_main_window_minimized) so each needs an allow-<command> permission"
     },
     {
       "path": "src-tauri/capabilities/default.json",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Only capability, for the main window: no core or plugin APIs, just allow-ping and allow-scan-listening-ports, each with its reason"
+      "purpose": "Only capability, for the main window: no core or plugin APIs, just allow-ping, allow-scan-listening-ports and allow-is-main-window-minimized, each with its reason"
     },
     {
       "path": "src-tauri/examples/scan_json.rs",
@@ -273,8 +273,9 @@
       "path": "src-tauri/src/commands/mod.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri commands, the whole IPC surface: ping, and async scan_listening_ports running the scan on a blocking worker; both return an AppError on failure",
+      "purpose": "Tauri commands, the whole IPC surface: ping, async scan_listening_ports on a blocking worker, and read-only is_main_window_minimized (query error counts as not minimised); errors are AppError",
       "commandsDefined": [
+        "is_main_window_minimized",
         "ping",
         "scan_listening_ports"
       ]
@@ -289,8 +290,9 @@
       "path": "src-tauri/src/lib.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri builder: debug-only env_logger, declares the backend modules (platform and scan public for examples), registers ping and scan_listening_ports, runs the app; test asserts the window config",
+      "purpose": "Tauri builder: debug-only env_logger, declares the backend modules (platform and scan public for examples), registers ping, scan_listening_ports and is_main_window_minimized, runs the app; test asserts the window config",
       "commandsRegistered": [
+        "is_main_window_minimized",
         "ping",
         "scan_listening_ports"
       ]
@@ -600,7 +602,7 @@
       "path": "src/lib/api.test.ts",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "Tests api.ts: invoke inside Tauri (ping, scan, error pass-through, ipc wrapping); mock with 300 ms delay and fixtures outside it",
+      "purpose": "Tests api.ts: invoke inside Tauri (ping, scan, is_main_window_minimized, error pass-through, ipc wrapping); mock with 300 ms delay and fixtures outside it",
       "externals": [
         "vitest"
       ]
@@ -609,11 +611,12 @@
       "path": "src/lib/api.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "The only invoke caller: typed wrappers for ping and scan that use the mock in Vite dev outside Tauri and reject with an AppError",
+      "purpose": "The only invoke caller: typed wrappers for ping, scan and is_main_window_minimized that use the mock in Vite dev outside Tauri and reject with an AppError",
       "externals": [
         "@tauri-apps/api/core"
       ],
       "commandsInvoked": [
+        "is_main_window_minimized",
         "ping",
         "scan_listening_ports"
       ]
@@ -652,7 +655,7 @@
       "path": "src/lib/mock/backend.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping and scan with a 300 ms delay, stamped with the current time; ?fixture= picks the scenario, flaky fails every scan after the first"
+      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping and scan with a 300 ms delay, stamped with the current time; ?fixture= picks the scenario, flaky fails every scan after the first; minimised answered from page visibility"
     },
     {
       "path": "src/lib/mock/fixtures.test.ts",
@@ -714,7 +717,7 @@
       "path": "src/state/useAutoRefresh.test.ts",
       "kind": "file",
       "layer": "state",
-      "purpose": "Fake-timer tests: fires 5 s after on and after each scan ends, never while off, no overlap with a long scan, pauses and restarts, stops on unmount, pauses while the document is hidden",
+      "purpose": "Fake-timer tests: fires 5 s after on and after each scan ends, never while off, no overlap with a long scan, pauses and restarts, stops on unmount, pauses while the document is hidden; skips while minimised and re-asks every 5 s, scans if the check fails, no scan if switched off mid-check",
       "externals": [
         "@testing-library/react",
         "vitest"
@@ -724,7 +727,7 @@
       "path": "src/state/useAutoRefresh.ts",
       "kind": "file",
       "layer": "state",
-      "purpose": "Auto-refresh hook: one 5 s timer started only while enabled, not paused and not scanning, so scans never overlap; plus useDocumentVisible for document.visibilityState",
+      "purpose": "Auto-refresh hook: one 5 s timer started only while enabled, not paused and not scanning, so scans never overlap; an optional skip check (window minimised) runs before each automatic scan; plus useDocumentVisible",
       "externals": [
         "react"
       ]
@@ -1531,6 +1534,18 @@
     }
   ],
   "commands": [
+    {
+      "name": "is_main_window_minimized",
+      "definedIn": [
+        "src-tauri/src/commands/mod.rs"
+      ],
+      "registeredIn": [
+        "src-tauri/src/lib.rs"
+      ],
+      "invokedFrom": [
+        "src/lib/api.ts"
+      ]
+    },
     {
       "name": "ping",
       "definedIn": [

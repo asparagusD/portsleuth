@@ -85,6 +85,59 @@ describe('useAutoRefresh', () => {
   });
 });
 
+describe('useAutoRefresh: skip while minimised', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('asks before each automatic scan and skips it while the answer is yes', async () => {
+    const scan = vi.fn();
+    const skip = vi
+      .fn()
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValue(false);
+    renderHook(() =>
+      useAutoRefresh({ enabled: true, paused: false, isScanning: false, scan, skip }),
+    );
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(skip).toHaveBeenCalledTimes(1);
+    expect(scan).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(5000)); // still minimised: asks again 5 s later
+    expect(skip).toHaveBeenCalledTimes(2);
+    expect(scan).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(5000)); // restored
+    expect(skip).toHaveBeenCalledTimes(3);
+    expect(scan).toHaveBeenCalledTimes(1);
+  });
+
+  it('scans when the check itself fails (never stuck, never guessing "minimised")', async () => {
+    const scan = vi.fn();
+    const skip = vi.fn().mockRejectedValue({ kind: 'ipc', message: 'denied' });
+    renderHook(() =>
+      useAutoRefresh({ enabled: true, paused: false, isScanning: false, scan, skip }),
+    );
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(scan).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not scan if switched off while the check is pending', async () => {
+    const scan = vi.fn();
+    let answer!: (v: boolean) => void;
+    const skip = vi.fn(() => new Promise<boolean>((r) => (answer = r)));
+    const { rerender } = renderHook((p: Props) => useAutoRefresh(p), {
+      initialProps: { enabled: true, paused: false, isScanning: false, scan, skip },
+    });
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    rerender({ enabled: false, paused: false, isScanning: false, scan, skip });
+    await act(async () => answer(false));
+    expect(scan).not.toHaveBeenCalled();
+  });
+});
+
 describe('useDocumentVisible', () => {
   afterEach(() => setVisibility('visible'));
 

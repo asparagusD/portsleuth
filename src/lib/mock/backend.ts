@@ -25,6 +25,11 @@ export async function ping(): Promise<PingResponse> {
   return { ok: true, platform: 'windows', version: '0.1.0-mock' };
 }
 
+/** A browser tab has no minimised state of its own; the page's visibility stands in for it. */
+export async function isMainWindowMinimized(): Promise<boolean> {
+  return document.visibilityState === 'hidden';
+}
+
 let scansAnswered = 0;
 
 /** RFC 3339 UTC to the second, like the Rust backend. */

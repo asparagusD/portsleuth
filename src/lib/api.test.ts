@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ping, scanListeningPorts } from './api';
+import { isMainWindowMinimized, ping, scanListeningPorts } from './api';
 
 // Hoisted so the test never imports @tauri-apps/api/core (lint allows that only in api.ts).
 const tauri = vi.hoisted(() => ({ invoke: vi.fn(), isTauri: vi.fn() }));
@@ -32,6 +32,12 @@ describe('inside Tauri', () => {
     tauri.invoke.mockResolvedValue(result);
     await expect(scanListeningPorts()).resolves.toEqual(result);
     expect(tauri.invoke).toHaveBeenCalledWith('scan_listening_ports');
+  });
+
+  it('isMainWindowMinimized calls its command and returns the boolean', async () => {
+    tauri.invoke.mockResolvedValue(true);
+    await expect(isMainWindowMinimized()).resolves.toBe(true);
+    expect(tauri.invoke).toHaveBeenCalledWith('is_main_window_minimized');
   });
 
   it('passes a backend AppError through unchanged', async () => {

@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { scanFixture } from './lib/mock/fixtures';
 
-const api = vi.hoisted(() => ({ ping: vi.fn(), scanListeningPorts: vi.fn() }));
+const api = vi.hoisted(() => ({
+  ping: vi.fn(),
+  scanListeningPorts: vi.fn(),
+  isMainWindowMinimized: vi.fn().mockResolvedValue(false),
+}));
 vi.mock('./lib/api', () => api);
 
 const PING = { ok: true, platform: 'windows', version: '0.1.0' };
