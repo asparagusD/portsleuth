@@ -1,0 +1,15 @@
+# Vendored skills and the design handoff keep their upstream formatting.
+.claude/
+design/
+
+# Hand-written prose; Prettier would reflow tables and lists.
+*.md
+
+# Generated or tool-owned files.
+docs/repo-graph/graph.json
+package-lock.json
+skills-lock.json
+src-tauri/target/
+src-tauri/gen/
+dist/
+coverage/

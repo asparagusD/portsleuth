@@ -1,0 +1,104 @@
+// Scan fixtures for the browser mock (npm run dev). Synthetic data in the SPEC §7 shape; the
+// MOCKHOST user and the -mock version make mock data easy to spot and to grep for in builds.
+import type { ListeningSocket, ScanResult } from '../types';
+
+export type FixtureName = 'default' | 'empty' | 'error' | 'large';
+
+export const MOCK_USER = 'MOCKHOST\\dev';
+const SCANNED_AT = '2026-11-28T12:00:00.000Z';
+
+function socket(
+  fields: Partial<ListeningSocket> & Pick<ListeningSocket, 'localAddress' | 'port'>,
+): ListeningSocket {
+  return {
+    protocol: 'TCP',
+    state: 'LISTENING',
+    pid: null,
+    processName: null,
+    executablePath: null,
+    user: null,
+    parentPid: null,
+    startTime: null,
+    metadataStatus: 'unknown',
+    ...fields,
+  };
+}
+
+const node = {
+  pid: 18452,
+  processName: 'node.exe',
+  executablePath: 'C:\\Program Files\\nodejs\\node.exe',
+  user: MOCK_USER,
+  parentPid: 9120,
+  startTime: '2026-11-28T09:14:03.000Z',
+  metadataStatus: 'available',
+} as const;
+
+const DEFAULT_SOCKETS: ListeningSocket[] = [
+  // One process on IPv4 and IPv6 for the same port: one binding group, two sockets.
+  socket({ ...node, localAddress: '0.0.0.0', port: 3000 }),
+  socket({ ...node, localAddress: '::', port: 3000 }),
+  // Loopback-only dev server.
+  socket({
+    localAddress: '127.0.0.1',
+    port: 5173,
+    pid: 21036,
+    processName: 'node.exe',
+    executablePath: 'C:\\Program Files\\nodejs\\node.exe',
+    user: MOCK_USER,
+    parentPid: 9120,
+    startTime: '2026-11-28T10:02:41.000Z',
+    metadataStatus: 'available',
+  }),
+  socket({
+    localAddress: '0.0.0.0',
+    port: 8080,
+    pid: 14388,
+    processName: 'java.exe',
+    executablePath: 'C:\\Program Files\\Eclipse Adoptium\\jdk-21\\bin\\java.exe',
+    user: MOCK_USER,
+    parentPid: 9120,
+    startTime: '2026-11-28T08:47:19.000Z',
+    metadataStatus: 'available',
+  }),
+  // PID known, but Windows refused every metadata read.
+  socket({ localAddress: '0.0.0.0', port: 5432, pid: 3120, metadataStatus: 'permission_denied' }),
+  // The OS reported no owning PID at all.
+  socket({ localAddress: '::1', port: 9229, metadataStatus: 'unknown' }),
+  // The System process: a name but no executable path.
+  socket({
+    localAddress: '0.0.0.0',
+    port: 445,
+    pid: 4,
+    processName: 'System',
+    user: 'NT AUTHORITY\\SYSTEM',
+    parentPid: 0,
+    startTime: '2026-11-28T07:58:00.000Z',
+    metadataStatus: 'partial',
+  }),
+];
+
+/** 250 sockets with unique (port, address) pairs, for performance work. */
+function largeSockets(): ListeningSocket[] {
+  const names = ['node.exe', 'python.exe', 'java.exe', 'dotnet.exe', 'postgres.exe'];
+  return Array.from({ length: 250 }, (_, i) => {
+    const name = names[i % names.length] ?? 'node.exe';
+    return socket({
+      localAddress: i % 2 === 0 ? '0.0.0.0' : '::',
+      port: 20000 + Math.floor(i / 2),
+      pid: 30000 + Math.floor(i / 2),
+      processName: name,
+      executablePath: `C:\\Program Files\\Mock\\${name}`,
+      user: MOCK_USER,
+      parentPid: 9120,
+      startTime: SCANNED_AT,
+      metadataStatus: 'available',
+    });
+  });
+}
+
+/** The scan result for a fixture; `error` has no result (the mock rejects instead). */
+export function scanFixture(name: Exclude<FixtureName, 'error'>): ScanResult {
+  const sockets = name === 'empty' ? [] : name === 'large' ? largeSockets() : DEFAULT_SOCKETS;
+  return { sockets, scannedAt: SCANNED_AT, platform: 'windows', warnings: [] };
+}

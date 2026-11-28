@@ -16,7 +16,7 @@ The GitHub repo is **public**: never commit secrets, personal paths or machine d
 |---|---|---|
 | `npm run verify` | All standard checks (below), in order | C1 |
 | `npm run tauri dev` | Run the desktop app with the real Rust backend | C1 |
-| `npm run dev` | Vite dev server in a browser with a mock backend (no Tauri) | C1 |
+| `npm run dev` | Vite dev server in a browser with a mock backend (no Tauri); `?fixture=empty\|error\|large` | C1 |
 | `npm run graph` | Rebuild `docs/repo-graph/graph.json` and `REPO_MAP.md` | now |
 | `npm run graph:query -- <file>` | Purpose, imports, dependents, Tauri commands of one file | now |
 | `npm run graph:check` | Fail if the graph is stale or a file lacks a purpose | now |
@@ -38,6 +38,14 @@ Commands marked C1 do not exist until the scaffold chunk; do not claim to have r
 7. Never claim something works unless it was run; never invent versions, APIs or flags; new
    deps maintained and ≥2 weeks old.
 
+## Security model
+
+- No Tauri plugins at all; adding one needs the user's OK, and never the shell plugin.
+- One capability (`src-tauri/capabilities/default.json`, main window) listed explicitly in `tauri.conf.json`; it grants no `core:default` set, and each permission added later is named with its reason.
+- Production CSP is `'self'`-only with IPC as the sole `connect-src` and no `unsafe-*`. `devCsp` adds only the React Refresh preamble hash and Vite's HMR websocket, and the Vite dev server sends it itself because Tauri injects no CSP in dev.
+- Vite inlines no assets (`assetsInlineLimit: 0`); `freezePrototype` is on and `withGlobalTauri` stays off.
+- `src-tauri/tests/security_baseline.rs` enforces all of this; never weaken a test to make a change pass.
+
 ## Working method
 
 - One subchunk = one commit (≤ ~200 changed lines excluding generated/vendored files; split
@@ -53,9 +61,10 @@ Commands marked C1 do not exist until the scaffold chunk; do not claim to have r
 
 ## Standard checks
 
-`npm run lint`, `npm run typecheck`, `npm run test`, `npm run rust:fmt`, `npm run rust:lint`,
-`npm run rust:test`, `npm run graph:check`. All of them run through `npm run verify` (from C1).
-Until C1 only `graph:check` exists.
+`npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run test`,
+`npm run check:no-mock` (production build contains no browser mock), `npm run rust:fmt`,
+`npm run rust:lint`, `npm run rust:test`, `npm run graph:check`. All of them run, in that order and
+stopping at the first failure, through `npm run verify` (from C1.4). `npm run format` applies Prettier.
 
 ## Commit format
 

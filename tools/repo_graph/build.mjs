@@ -12,5 +12,7 @@ console.log(
     `${g.edges.length} edges, ${g.commands.length} Tauri commands)`,
 );
 if (g.missing.length) {
-  console.warn(`graph: ${g.missing.length} file(s) without a purpose (run graph:check for the list)`);
+  console.warn(
+    `graph: ${g.missing.length} file(s) without a purpose (run graph:check for the list)`,
+  );
 }

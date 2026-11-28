@@ -34,4 +34,6 @@ if (problems.length) {
   );
   process.exit(1);
 }
-console.log(`graph:check OK: ${files} files, ${g.nodes.length} nodes, ${g.edges.length} edges, outputs current`);
+console.log(
+  `graph:check OK: ${files} files, ${g.nodes.length} nodes, ${g.edges.length} edges, outputs current`,
+);

@@ -81,9 +81,13 @@ function indexPurposes(purposes) {
 // ---------------------------------------------------------------- layers
 
 const LAYER_RULES = [
-  ['ui', /^src\/(components|pages|views|routes|styles?|assets)\/|^src\/(App|main)\.[jt]sx?$|^src\/[^/]+\.css$/],
+  [
+    'ui',
+    /^src\/(components|pages|views|routes|styles?|assets)\/|^src\/(App|main)\.[jt]sx?$|^src\/[^/]+\.css$/,
+  ],
   ['state', /^src\/(state|store|stores|hooks)\//],
-  ['api', /^src\/(api|ipc)\/|^src\/lib\/tauri[^/]*$/],
+  // src/lib/api.ts is the single invoke caller; types.ts is the IPC contract; mock/ stands in for it.
+  ['api', /^src\/(api|ipc)\/|^src\/lib\/(tauri[^/]*|api\.ts|types\.ts)$|^src\/lib\/mock\//],
   ['commands', /^src-tauri\/src\/(commands\/|lib\.rs$|main\.rs$)/],
   ['platform', /^src-tauri\/src\/platform\//],
   ['backend', /^src-tauri\//],
@@ -310,7 +314,8 @@ export function buildGraph() {
       if (crateSrc) {
         const paths = [];
         for (const m of src.matchAll(/\buse\s+crate::([^;]+);/g)) paths.push(...expandUse(m[1]));
-        for (const m of src.matchAll(/\bcrate::((?:[A-Za-z_]\w*::)*[A-Za-z_]\w*)/g)) paths.push(m[1]);
+        for (const m of src.matchAll(/\bcrate::((?:[A-Za-z_]\w*::)*[A-Za-z_]\w*)/g))
+          paths.push(m[1]);
         for (const p of uniqSorted(paths)) {
           const to = resolveCratePath(p.split('::').filter(Boolean), moduleMap, crateSrc);
           if (to && to !== f) edges.push({ from: f, to, kind: 'use' });
@@ -323,7 +328,10 @@ export function buildGraph() {
         commandDefs.get(m[1]).push(f);
       }
       for (const m of src.matchAll(/generate_handler!\s*\[([\s\S]*?)\]/g)) {
-        for (const item of m[1].split(',').map((s) => s.replace(/\s+/g, '')).filter(Boolean)) {
+        for (const item of m[1]
+          .split(',')
+          .map((s) => s.replace(/\s+/g, ''))
+          .filter(Boolean)) {
           registrations.push({ file: f, name: item.split('::').pop(), path: item, crateSrc });
         }
       }
@@ -350,20 +358,22 @@ export function buildGraph() {
       segs.length > 1 && r.crateSrc
         ? resolveCratePath(segs.slice(0, -1), moduleMap, r.crateSrc)
         : null;
-    for (const to of viaPath ? [viaPath] : commandDefs.get(r.name) ?? []) {
+    for (const to of viaPath ? [viaPath] : (commandDefs.get(r.name) ?? [])) {
       if (to !== r.file) edges.push({ from: r.file, to, kind: 'registers' });
     }
   }
   for (const i of invokes) {
     cmd(i.name).invokedFrom.push(i.file);
     nodes.get(i.file).commandsInvoked.push(i.name);
-    for (const to of commandDefs.get(i.name) ?? []) edges.push({ from: i.file, to, kind: 'invoke' });
+    for (const to of commandDefs.get(i.name) ?? [])
+      edges.push({ from: i.file, to, kind: 'invoke' });
   }
 
   // Dedupe and sort edges; fill per-node adjacency.
   const edgeKey = (e) => `${e.from}\0${e.to}\0${e.kind}`;
-  const uniqueEdges = [...new Map(edges.filter((e) => e.from !== e.to).map((e) => [edgeKey(e), e])).values()]
-    .sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to) || cmp(a.kind, b.kind));
+  const uniqueEdges = [
+    ...new Map(edges.filter((e) => e.from !== e.to).map((e) => [edgeKey(e), e])).values(),
+  ].sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to) || cmp(a.kind, b.kind));
   for (const e of uniqueEdges) {
     nodes.get(e.from)?.imports.push(e.to);
     nodes.get(e.to)?.importedBy.push(e.from);
@@ -419,7 +429,13 @@ export function renderGraphJson(g) {
     }
     return out;
   });
-  const doc = { schema: 1, generatedBy: 'tools/repo_graph/build.mjs', nodes, edges: g.edges, commands: g.commands };
+  const doc = {
+    schema: 1,
+    generatedBy: 'tools/repo_graph/build.mjs',
+    nodes,
+    edges: g.edges,
+    commands: g.commands,
+  };
   return `${JSON.stringify(doc, null, 2)}\n`;
 }
 
@@ -432,7 +448,11 @@ function renderTree(nodes) {
     let cur = root;
     parts.forEach((part, i) => {
       const last = i === parts.length - 1;
-      const key = last ? (isGroup ? `${part}/** (${n.fileCount} files, vendored)` : part) : `${part}/`;
+      const key = last
+        ? isGroup
+          ? `${part}/** (${n.fileCount} files, vendored)`
+          : part
+        : `${part}/`;
       if (last) cur[key] = null;
       else cur = cur[key] ??= {};
     });
@@ -514,12 +534,20 @@ export function renderRepoMap(g) {
   if (g.commands.length) {
     out.push('| Command | Defined in | Registered in | Invoked from |', '|---|---|---|---|');
     for (const c of g.commands) {
-      out.push(`| \`${c.name}\` | ${pathList(c.definedIn)} | ${pathList(c.registeredIn)} | ${pathList(c.invokedFrom)} |`);
+      out.push(
+        `| \`${c.name}\` | ${pathList(c.definedIn)} | ${pathList(c.registeredIn)} | ${pathList(c.invokedFrom)} |`,
+      );
     }
   } else {
     out.push('None yet.');
   }
-  out.push('', '## Inventory', '', '| Path | Layer | Purpose | Imports | Imported by |', '|---|---|---|---|---|');
+  out.push(
+    '',
+    '## Inventory',
+    '',
+    '| Path | Layer | Purpose | Imports | Imported by |',
+    '|---|---|---|---|---|',
+  );
   for (const n of g.nodes) {
     const label = n.kind === 'group' ? `\`${n.path}\` (${n.fileCount} files)` : `\`${n.path}\``;
     out.push(

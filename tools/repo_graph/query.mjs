@@ -16,7 +16,9 @@ const node =
   g.nodes.find((n) => n.path === target) ??
   g.nodes.find((n) => n.kind === 'group' && target.startsWith(n.path.slice(0, -2)));
 if (!node) {
-  console.error(`graph:query: ${target} is not in the repo graph (untracked-and-ignored, or missing)`);
+  console.error(
+    `graph:query: ${target} is not in the repo graph (untracked-and-ignored, or missing)`,
+  );
   process.exit(2);
 }
 
@@ -39,7 +41,10 @@ while (queue.length) {
 const transitive = [...seen].sort(cmp);
 
 const list = (xs) => (xs.length ? xs.map((x) => `\n    ${x}`).join('') : ' (none)');
-const label = node.kind === 'group' ? `${node.path} (vendored group, ${node.fileCount} files; contains ${target})` : node.path;
+const label =
+  node.kind === 'group'
+    ? `${node.path} (vendored group, ${node.fileCount} files; contains ${target})`
+    : node.path;
 console.log(label);
 console.log(`  layer:     ${node.layer}`);
 console.log(`  purpose:   ${node.purpose ?? 'MISSING (add it to docs/repo-graph/purposes.json)'}`);

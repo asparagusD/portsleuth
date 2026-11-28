@@ -26,13 +26,59 @@ Time: planned 0.5 h / actual —
 ## C1 scaffold
 
 Time: planned 2 h / actual —
+Order (approved 2026-11-28): C1.1 → C1.4 → C1.2 → C1.3 → C1.5 → C1.6, so every subchunk after
+the scaffold commits behind the full standard checks with its tests.
 
-- [ ] C1.1 Tauri scaffold
-- [ ] C1.2 security baseline
-- [ ] C1.3 backend layout+ping
-- [ ] C1.4 standard checks
-- [ ] C1.5 browser mock
-- [ ] C1.6 Windows CI
+- [x] C1.1 Tauri scaffold
+- [x] C1.2 security baseline
+- [x] C1.3 backend layout+ping
+- [x] C1.4 standard checks
+- [x] C1.5 browser mock
+- [x] C1.6 Windows CI
+
+First CI run (C1.6, commit 6e0feb0, whose message has a placeholder instead of this link):
+[run 46157709674](https://github.com/asparagusD/portsleuth/actions/runs/46157709674), success in
+6m25s on windows-latest with Node 22 and rustc 1.100.1, no annotations or warnings.
+
+Plan (estimates exclude lockfiles, icons and generated graph files):
+
+- **C1.1** (~210 lines, may split a/b): template generated in a scratch folder and copied in
+  selectively; `package.json` merged by hand to keep the graph scripts. Greet demo, logos and
+  `App.css` dropped. Window "PortSleuth" 1200×760, min 960×600; identifier
+  `io.github.asparagusd.portsleuth`. Needs you: window title, size and minimum size.
+- **C1.4** (~150): ESLint (`no-restricted-imports` on `@tauri-apps/api/core` outside
+  `src/lib/api.ts`), Vitest, typecheck, rustfmt, clippy `--all-targets -D warnings`,
+  cargo test, `tools/verify.mjs` sequential runner, `rust-toolchain.toml`.
+- **C1.2** (~100): remove the opener plugin and its capability; minimal core permissions;
+  app commands behind `AppManifest` permissions; strict CSP with `ws://localhost:1420` in
+  `devCsp` only; `withGlobalTauri` off, `freezePrototype` on. A Rust test fails on any plugin,
+  missing CSP, `unsafe-*` or wildcard permission. Needs you: no CSP violations in devtools.
+- **C1.3** (~190): `errors.rs` (`AppError` as `{ kind, message }`), `models.rs`,
+  `commands/mod.rs` (`ping`), `platform/{mod,windows,linux}.rs` (platform name by `cfg` only),
+  `src/lib/{types,api}.ts`, shared JSON fixtures in `fixtures/ipc/` checked by Rust and TS
+  tests. Graph layer rule fixed so `src/lib/api.ts` and `src/lib/mock/` are the API layer.
+  Needs you: window shows the ping result.
+- **C1.5** (~150): `src/lib/mock/` behind `MODE === 'mock'` (dynamic import), "Mock data"
+  badge, `?scenario=` switch for ok and each error kind; `api.ts` throws if mock mode runs
+  inside Tauri; `tools/check_no_mock.mjs` fails the build if the mock sentinel is in `dist/`.
+  Ping and error fixtures only; scan fixtures wait for C2.1.
+- **C1.6** (~60): `.github/workflows/ci.yml` on `windows-latest` (push to `chunk/**`, PRs to
+  `main`), `contents: read`, actions pinned to release tags looked up at the time, `npm ci`
+  then `npm run verify`.
+
+Scaffold conflicts to handle:
+
+- The generator aborts or overwrites in a non-empty repo: generate elsewhere, copy selectively.
+- The template's `beforeDevCommand` is `npm run dev`, which is the mock server here: add
+  `dev:tauri` (plain `vite`) and point `beforeDevCommand` at it.
+- `graph:check` needs purposes for lockfiles, `src-tauri/.gitignore` and `src-tauri/icons/**`;
+  the generated `.vscode/extensions.json` is dropped.
+- SPEC §8 shows only `main.rs`; Tauri 2 uses `lib.rs` with `run()` plus a thin `main.rs`.
+  Following Tauri. Tailwind and shadcn wait for C3.2.
+- Template dependency ranges may resolve to releases under 14 days old: each direct
+  dependency is checked and pinned back if needed. Template icons stay as placeholders until
+  the custom mark replaces them (C9.1 at the latest).
+- The no-mock build check adds a standard check: CLAUDE.md's list is updated in C1.5.
 
 ## C2 discovery
 
