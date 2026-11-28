@@ -85,7 +85,11 @@ Scaffold conflicts to handle:
 
 ## C2 discovery
 
-Time: planned 3 h / actual —
+Time: planned 3 h / actual 3.0 h (183 min wall clock, 21:54 on 2026-11-28 to 00:57 on
+2026-11-29, planning to PR #5 merged, including waits for user checks and decisions). On the
+planned 3 h and under the approved plan's 3.5 h; the close-out brief's 2.0 h figure would put it
+53% over. Most of the extra time: the svchost owner investigation (C2.3, reverted, see DEBUG_LOG)
+and the Tauri permission-name fix (C2.2).
 Gate: G1 (confirmed 2026-11-28): every listener from `Get-NetTCPConnection -State Listen`
 appears with the same port, address and PID (IPv4 and IPv6). Inaccessible metadata shows as
 partial, never omitted. Discovery runs without admin rights.
