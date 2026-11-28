@@ -99,5 +99,7 @@
   "tsconfig.json": "TypeScript config for src/: strict bundler-mode ES2020 + DOM with react-jsx and no emit",
   "tsconfig.node.json": "Composite TypeScript config for vite.config.ts and vitest.config.ts, with JSON module imports",
   "vite.config.ts": "Vite config: React plugin, strict port 1420 for devUrl, no inlined assets, dev server sends devCsp from tauri.conf.json with no-store, src-tauri unwatched",
-  "vitest.config.ts": "Vitest config: jsdom environment, React plugin, src/**/*.test.* files, Testing Library cleanup setup"
+  "vitest.config.ts": "Vitest config: jsdom environment, React plugin, src/**/*.test.* files, Testing Library cleanup setup",
+  "src/lib/sortGroups.ts": "Pure sorting of binding groups by port, address, process, PID or user; missing values last; ties keep port then PID; header toggle helper",
+  "src/lib/sortGroups.test.ts": "Tests sortGroups and nextSort: default order, descending with stable ties, process and PID with missing last, address and user, no mutation"
 }

@@ -596,6 +596,21 @@
       "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty and a 250-row large set; identity derived as in Rust"
     },
     {
+      "path": "src/lib/sortGroups.test.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Tests sortGroups and nextSort: default order, descending with stable ties, process and PID with missing last, address and user, no mutation",
+      "externals": [
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/lib/sortGroups.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Pure sorting of binding groups by port, address, process, PID or user; missing values last; ties keep port then PID; header toggle helper"
+    },
+    {
       "path": "src/lib/types.ts",
       "kind": "file",
       "layer": "api",
@@ -1164,6 +1179,31 @@
     {
       "from": "src/lib/mock/fixtures.ts",
       "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/sortGroups.test.ts",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/sortGroups.test.ts",
+      "to": "src/lib/mock/fixtures.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/sortGroups.test.ts",
+      "to": "src/lib/sortGroups.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/sortGroups.test.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/sortGroups.ts",
+      "to": "src/lib/grouping.ts",
       "kind": "import"
     },
     {
