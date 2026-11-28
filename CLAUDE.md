@@ -114,12 +114,16 @@ Notes:
 
 - **impeccable** and **design-taste-frontend**: load both before ANY UI or styling work.
   - Taste skill: apply its anti-generic rules; ignore its marketing-site, hero, bento and
-    perpetual-motion patterns. Its dial values are set in C3.1.
+    perpetual-motion patterns. Dials (density 8, motion 2, variance 2) and the full
+    overrides are in `docs/design/DESIGN.md`.
   - Taste overrides for this project: icons are Lucide (spec), not Phosphor or Radix;
     no picsum or other remote placeholders; fonts are bundled locally.
   - Impeccable: PortSleuth is an Operate surface. Keep reports local (`REPORTS OFF`). Never
     run `/impeccable hooks on`, `live` or `doctor` auto-fixes, and don't take its update
     prompts. Ignore its advice to add error tracking, RUM, CDNs or remote fonts (constraint 6).
+  - Impeccable's context lives in `docs/design/` (`PRODUCT.md`, `DESIGN.md`, `SHAPE.md`,
+    `BRIEF.md`). Its launcher only looks at the repo root and reports "no PRODUCT.md", so
+    read those files directly instead.
 - **design-review**: every UI subchunk.
 - **termination-safety**: any code that terminates processes or reads process metadata.
 - **atomic-commit**: before every commit.

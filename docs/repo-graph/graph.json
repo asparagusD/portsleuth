@@ -127,6 +127,30 @@
       "purpose": "PortSleuth build specification: MVP scope, data model, safety rules for termination, UI states and testing plan"
     },
     {
+      "path": "docs/design/BRIEF.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Design brief (verbatim from the user) plus a pointer to the design handoff, which takes precedence"
+    },
+    {
+      "path": "docs/design/DESIGN.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Visual system rules: order of authority, Operate mode, taste-skill dials (density 8, motion 2, variance 2), applied/ignored/overridden skill rules"
+    },
+    {
+      "path": "docs/design/PRODUCT.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Impeccable product context: users, purpose, positioning, operating context, constraints, principles, WCAG 2.2 AA target"
+    },
+    {
+      "path": "docs/design/SHAPE.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Approved Impeccable shape plan for the main window: layout, focal point, keyboard model, all nine UI states, sizes and open gaps"
+    },
+    {
       "path": "docs/repo-graph/REPO_MAP.md",
       "kind": "file",
       "layer": "docs",
