@@ -1,16 +1,25 @@
 // Scan fixtures for the browser mock (npm run dev). Synthetic data in the SPEC §7 shape; the
 // MOCKHOST user and the -mock version make mock data easy to spot and to grep for in builds.
-import type { ListeningSocket, ScanResult } from '../types';
+import type { ListeningSocket, ProcessIdentity, ScanResult } from '../types';
 
 export type FixtureName = 'default' | 'empty' | 'error' | 'large';
 
 export const MOCK_USER = 'MOCKHOST\\dev';
-const SCANNED_AT = '2026-11-28T12:00:00.000Z';
+const SCANNED_AT = '2026-11-28T12:00:00Z';
+
+/** Same rule as ProcessIdentity::from_parts in Rust: all three parts, or null. */
+function identityOf(
+  s: Pick<ListeningSocket, 'pid' | 'startTime' | 'executablePath'>,
+): ProcessIdentity | null {
+  if (s.pid === null || s.startTime === null || s.executablePath === null) return null;
+  return { pid: s.pid, startTime: s.startTime, exePath: s.executablePath };
+}
 
 function socket(
-  fields: Partial<ListeningSocket> & Pick<ListeningSocket, 'localAddress' | 'port'>,
+  fields: Partial<Omit<ListeningSocket, 'processIdentity'>> &
+    Pick<ListeningSocket, 'localAddress' | 'port'>,
 ): ListeningSocket {
-  return {
+  const base = {
     protocol: 'TCP',
     state: 'LISTENING',
     pid: null,
@@ -21,7 +30,8 @@ function socket(
     startTime: null,
     metadataStatus: 'unknown',
     ...fields,
-  };
+  } as const;
+  return { ...base, processIdentity: identityOf(base) };
 }
 
 const node = {
@@ -30,7 +40,7 @@ const node = {
   executablePath: 'C:\\Program Files\\nodejs\\node.exe',
   user: MOCK_USER,
   parentPid: 9120,
-  startTime: '2026-11-28T09:14:03.000Z',
+  startTime: '2026-11-28T09:14:03Z',
   metadataStatus: 'available',
 } as const;
 
@@ -47,7 +57,7 @@ const DEFAULT_SOCKETS: ListeningSocket[] = [
     executablePath: 'C:\\Program Files\\nodejs\\node.exe',
     user: MOCK_USER,
     parentPid: 9120,
-    startTime: '2026-11-28T10:02:41.000Z',
+    startTime: '2026-11-28T10:02:41Z',
     metadataStatus: 'available',
   }),
   socket({
@@ -58,7 +68,7 @@ const DEFAULT_SOCKETS: ListeningSocket[] = [
     executablePath: 'C:\\Program Files\\Eclipse Adoptium\\jdk-21\\bin\\java.exe',
     user: MOCK_USER,
     parentPid: 9120,
-    startTime: '2026-11-28T08:47:19.000Z',
+    startTime: '2026-11-28T08:47:19Z',
     metadataStatus: 'available',
   }),
   // PID known, but Windows refused every metadata read.
@@ -73,7 +83,7 @@ const DEFAULT_SOCKETS: ListeningSocket[] = [
     processName: 'System',
     user: 'NT AUTHORITY\\SYSTEM',
     parentPid: 0,
-    startTime: '2026-11-28T07:58:00.000Z',
+    startTime: '2026-11-28T07:58:00Z',
     metadataStatus: 'partial',
   }),
 ];

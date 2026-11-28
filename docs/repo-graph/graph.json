@@ -258,7 +258,7 @@
       "path": "src-tauri/src/models.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "IPC data types sent to the frontend (camelCase on the wire); currently PingResponse"
+      "purpose": "IPC data types (camelCase on the wire): PingResponse, ListeningSocket, ScanResult, ProcessDetails, OperationResult, MetadataStatus and ProcessIdentity with from_parts; tests pin exact JSON keys and enum strings"
     },
     {
       "path": "src-tauri/src/platform/linux.rs",
@@ -341,7 +341,7 @@
       "path": "src/lib/mock/fixtures.test.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Tests that the scan fixtures contain every required scenario and that empty and large have the right sizes",
+      "purpose": "Tests that the scan fixtures contain every required scenario, sizes for empty and large, identity only when pid, start time and path are known, RFC 3339 start times",
       "externals": [
         "vitest"
       ]
@@ -350,13 +350,13 @@
       "path": "src/lib/mock/fixtures.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty and a 250-row large set"
+      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty and a 250-row large set; identity derived as in Rust"
     },
     {
       "path": "src/lib/types.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "IPC contract types: PingResponse, ListeningSocket, ScanResult, MetadataStatus, AppErrorKind and AppError"
+      "purpose": "IPC contract types mirroring models.rs and errors.rs: PingResponse, ListeningSocket, ScanResult, ProcessDetails, OperationResult, MetadataStatus, ProcessIdentity, AppErrorKind and AppError"
     },
     {
       "path": "src/main.tsx",

@@ -92,7 +92,7 @@ partial, never omitted. Discovery runs without admin rights.
 Plan approved 2026-11-28: about 1,050 lines in 7 commits, honest estimate 3.5 h (under the
 50% stop rule).
 
-- [ ] C2.1 data model
+- [x] C2.1 data model
 - [ ] C2.2 listeners
 - [ ] C2.3 metadata
 - [ ] C2.4 grouping
