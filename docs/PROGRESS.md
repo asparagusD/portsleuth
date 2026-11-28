@@ -36,6 +36,10 @@ the scaffold commits behind the full standard checks with its tests.
 - [x] C1.5 browser mock
 - [x] C1.6 Windows CI
 
+First CI run (C1.6, commit 6e0feb0, whose message has a placeholder instead of this link):
+[run 46157709674](https://github.com/asparagusD/portsleuth/actions/runs/46157709674), success in
+6m25s on windows-latest with Node 22 and rustc 1.100.1, no annotations or warnings.
+
 Plan (estimates exclude lockfiles, icons and generated graph files):
 
 - **C1.1** (~210 lines, may split a/b): template generated in a scratch folder and copied in
