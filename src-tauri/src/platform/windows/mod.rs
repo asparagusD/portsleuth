@@ -1,7 +1,10 @@
 //! Windows adapter. Listening sockets come from the IP Helper API (`GetExtendedTcpTable`
 //! with the listener table class, once for AF_INET and once for AF_INET6); no shell, no
-//! PowerShell, no netstat. Process metadata arrives in C2.3.
+//! PowerShell, no netstat. Process metadata lives in `metadata.rs`.
 
+mod metadata;
+
+use std::collections::HashMap;
 use std::mem::{offset_of, size_of};
 use std::net::{Ipv4Addr, Ipv6Addr};
 
@@ -12,7 +15,7 @@ use windows::Win32::NetworkManagement::IpHelper::{
 };
 use windows::Win32::Networking::WinSock::{ADDRESS_FAMILY, AF_INET, AF_INET6};
 
-use super::{PlatformAdapter, RawListener};
+use super::{PlatformAdapter, ProcessFacts, RawListener};
 use crate::errors::AppError;
 use crate::models::Platform;
 
@@ -34,6 +37,10 @@ impl PlatformAdapter for WindowsAdapter {
 
     fn list_listeners(&self) -> Result<Vec<RawListener>, AppError> {
         list_listeners()
+    }
+
+    fn process_metadata(&self, pids: &[u32]) -> HashMap<u32, ProcessFacts> {
+        metadata::process_metadata(pids)
     }
 }
 

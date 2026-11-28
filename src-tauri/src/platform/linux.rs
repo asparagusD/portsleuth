@@ -1,6 +1,8 @@
 //! Linux adapter stub. Linux support comes after the Windows MVP.
 
-use super::{PlatformAdapter, RawListener};
+use std::collections::HashMap;
+
+use super::{PlatformAdapter, ProcessFacts, RawListener};
 use crate::errors::AppError;
 use crate::models::Platform;
 
@@ -24,5 +26,9 @@ impl PlatformAdapter for LinuxAdapter {
 
     fn list_listeners(&self) -> Result<Vec<RawListener>, AppError> {
         ensure_supported().map(|()| Vec::new())
+    }
+
+    fn process_metadata(&self, _pids: &[u32]) -> HashMap<u32, ProcessFacts> {
+        HashMap::new()
     }
 }

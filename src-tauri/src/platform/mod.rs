@@ -2,6 +2,8 @@
 //! `PlatformAdapter`, and `CurrentAdapter` is the one compiled for this target, so nothing
 //! above this layer knows which OS supplied the data.
 
+use std::collections::HashMap;
+
 use crate::errors::AppError;
 use crate::models::Platform;
 
@@ -31,11 +33,43 @@ pub struct RawListener {
     pub pid: u32,
 }
 
-/// What every OS backend provides. Process metadata and termination join it later
-/// (C2.3, C6).
+/// What the OS let us read about one running process. `None` means it could not be read.
+/// Never holds a command line, environment variables or anything from process memory.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ProcessFacts {
+    pub name: Option<String>,
+    pub exe_path: Option<String>,
+    pub user: Option<String>,
+    pub parent_pid: Option<u32>,
+    /// Seconds since the Unix epoch.
+    pub start_time: Option<u64>,
+    /// Windows refused even a limited query handle (ERROR_ACCESS_DENIED), so the blocked
+    /// fields are a permission limit, not a missing value.
+    pub access_denied: bool,
+}
+
+impl ProcessFacts {
+    /// Empty strings and a start time of 0 mean "not read", never a real value.
+    pub fn normalized(self) -> Self {
+        let text = |v: Option<String>| v.filter(|s| !s.is_empty());
+        Self {
+            name: text(self.name),
+            exe_path: text(self.exe_path),
+            user: text(self.user),
+            parent_pid: self.parent_pid,
+            start_time: self.start_time.filter(|&t| t != 0),
+            access_denied: self.access_denied,
+        }
+    }
+}
+
+/// What every OS backend provides. Termination joins it in C6.
 pub trait PlatformAdapter {
     /// Which OS this adapter reads.
     fn platform(&self) -> Platform;
     /// Every listening TCP socket, IPv4 and IPv6, distinct bindings kept.
     fn list_listeners(&self) -> Result<Vec<RawListener>, AppError>;
+    /// Facts for each PID asked for. A PID missing from the map was not found (no such
+    /// process, or it exited before it could be read).
+    fn process_metadata(&self, pids: &[u32]) -> HashMap<u32, ProcessFacts>;
 }

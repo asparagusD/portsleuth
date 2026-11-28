@@ -1,41 +1,108 @@
 //! Turns what the platform adapter reports into the `ScanResult` sent to the frontend.
 
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::collections::{BTreeSet, HashMap};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::errors::AppError;
-use crate::models::{ListeningSocket, MetadataStatus, ScanResult};
-use crate::platform::{PlatformAdapter, RawListener};
-
-/// Shown until process metadata is read (C2.3): the empty fields are honest, not a failure.
-pub const METADATA_PENDING: &str =
-    "Process details are not read yet; only ports, addresses and PIDs are shown.";
+use crate::models::{ListeningSocket, MetadataStatus, ProcessIdentity, ScanResult};
+use crate::platform::{PlatformAdapter, ProcessFacts, RawListener};
 
 /// One scan now. Blocking: callers run it off the UI thread.
 pub fn scan(adapter: &impl PlatformAdapter) -> Result<ScanResult, AppError> {
     scan_at(adapter, SystemTime::now())
 }
 
-/// One scan stamped with `now`. Every listener becomes a socket, none is dropped.
+/// One scan stamped with `now`. Every listener becomes a socket; a socket is never dropped
+/// because its process could not be read.
 pub fn scan_at(adapter: &impl PlatformAdapter, now: SystemTime) -> Result<ScanResult, AppError> {
-    let sockets = adapter
-        .list_listeners()?
+    let listeners = adapter.list_listeners()?;
+    let pids: Vec<u32> = listeners
+        .iter()
+        .map(|l| l.pid)
+        .collect::<BTreeSet<_>>()
         .into_iter()
-        .map(socket_without_metadata)
         .collect();
+    let facts: HashMap<u32, ProcessFacts> = adapter
+        .process_metadata(&pids)
+        .into_iter()
+        .map(|(pid, f)| (pid, f.normalized()))
+        .collect();
+
+    let sockets: Vec<ListeningSocket> = listeners
+        .into_iter()
+        .map(|l| {
+            let f = facts.get(&l.pid);
+            socket_with_metadata(l, f)
+        })
+        .collect();
+    let limited: BTreeSet<u32> = sockets
+        .iter()
+        .filter(|s| {
+            matches!(
+                s.metadata_status,
+                MetadataStatus::Partial | MetadataStatus::PermissionDenied
+            )
+        })
+        .filter_map(|s| s.pid)
+        .collect();
+    let warnings = limited_warning(limited.len()).into_iter().collect();
+
     Ok(ScanResult {
         sockets,
         scanned_at: rfc3339_utc(now),
         platform: adapter.platform(),
-        warnings: vec![METADATA_PENDING.to_owned()],
+        warnings,
     })
 }
 
-/// The PID is known from the socket table; every process field stays `None` for now.
-fn socket_without_metadata(l: RawListener) -> ListeningSocket {
-    ListeningSocket {
-        pid: Some(l.pid),
-        ..ListeningSocket::bare(&l.local_address, l.port, MetadataStatus::Unknown)
+/// available: name, path and owner read. permission_denied: Windows refused access and
+/// neither path nor owner could be read. unknown: no such process (exited or never found).
+/// Anything in between is partial.
+pub fn classify(facts: Option<&ProcessFacts>) -> MetadataStatus {
+    let Some(f) = facts else {
+        return MetadataStatus::Unknown;
+    };
+    if f.name.is_some() && f.exe_path.is_some() && f.user.is_some() {
+        MetadataStatus::Available
+    } else if f.access_denied && f.exe_path.is_none() && f.user.is_none() {
+        MetadataStatus::PermissionDenied
+    } else {
+        MetadataStatus::Partial
     }
+}
+
+fn socket_with_metadata(l: RawListener, facts: Option<&ProcessFacts>) -> ListeningSocket {
+    let mut socket = ListeningSocket {
+        pid: Some(l.pid),
+        ..ListeningSocket::bare(&l.local_address, l.port, classify(facts))
+    };
+    if let Some(f) = facts {
+        let start_time = f
+            .start_time
+            .map(|secs| rfc3339_utc(UNIX_EPOCH + Duration::from_secs(secs)));
+        socket.process_identity =
+            ProcessIdentity::from_parts(Some(l.pid), start_time.as_deref(), f.exe_path.as_deref());
+        socket.process_name = f.name.clone();
+        socket.executable_path = f.exe_path.clone();
+        socket.user = f.user.clone();
+        socket.parent_pid = f.parent_pid;
+        socket.start_time = start_time;
+    }
+    socket
+}
+
+/// One plain-language line when some processes could not be fully read.
+fn limited_warning(count: usize) -> Option<String> {
+    let noun = match count {
+        0 => return None,
+        1 => "process",
+        _ => "processes",
+    };
+    Some(format!(
+        "Some process details were unavailable for {count} {noun}, usually because Windows \
+         restricts access to system and elevated processes. PortSleuth runs without \
+         administrator rights and does not ask for them."
+    ))
 }
 
 /// `YYYY-MM-DDTHH:MM:SSZ` in UTC, truncated to the second. A clock before 1970 reads as 1970.
@@ -71,20 +138,39 @@ fn civil_from_days(days: u64) -> (u64, u64, u64) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::{MetadataStatus, Platform};
-    use crate::platform::{PlatformAdapter, RawListener};
+    use crate::models::{MetadataStatus, Platform, ProcessIdentity};
+    use crate::platform::{PlatformAdapter, ProcessFacts, RawListener};
+    use std::cell::RefCell;
+    use std::collections::HashMap;
     use std::time::{Duration, UNIX_EPOCH};
 
-    struct Fake(Result<Vec<RawListener>, ()>);
+    #[derive(Default)]
+    struct Fake {
+        listeners: Vec<RawListener>,
+        facts: HashMap<u32, ProcessFacts>,
+        fail: bool,
+        asked_for: RefCell<Vec<u32>>,
+    }
 
     impl PlatformAdapter for Fake {
         fn platform(&self) -> Platform {
             Platform::Windows
         }
         fn list_listeners(&self) -> Result<Vec<RawListener>, AppError> {
-            self.0.clone().map_err(|()| AppError::ScanFailed {
-                reason: "fake failure".to_owned(),
-            })
+            if self.fail {
+                return Err(AppError::ScanFailed {
+                    reason: "fake failure".to_owned(),
+                });
+            }
+            Ok(self.listeners.clone())
+        }
+        fn process_metadata(&self, pids: &[u32]) -> HashMap<u32, ProcessFacts> {
+            self.asked_for.borrow_mut().extend_from_slice(pids);
+            self.facts
+                .iter()
+                .filter(|(pid, _)| pids.contains(pid))
+                .map(|(pid, f)| (*pid, f.clone()))
+                .collect()
         }
     }
 
@@ -100,49 +186,188 @@ mod tests {
         UNIX_EPOCH + Duration::from_secs(secs)
     }
 
+    const NODE_EXE: &str = r"C:\Program Files\nodejs\node.exe";
+
+    fn full() -> ProcessFacts {
+        ProcessFacts {
+            name: Some("node.exe".to_owned()),
+            exe_path: Some(NODE_EXE.to_owned()),
+            user: Some("dev".to_owned()),
+            parent_pid: Some(9120),
+            start_time: Some(1_795_850_043),
+            access_denied: false,
+        }
+    }
+
+    fn denied() -> ProcessFacts {
+        ProcessFacts {
+            name: Some("svchost.exe".to_owned()),
+            parent_pid: Some(1044),
+            start_time: Some(1_795_800_000),
+            access_denied: true,
+            ..ProcessFacts::default()
+        }
+    }
+
     #[test]
-    fn every_listener_becomes_a_socket_with_its_pid_and_no_invented_metadata() {
-        let fake = Fake(Ok(vec![
-            raw("0.0.0.0", 3000, 18452),
-            raw("::", 3000, 18452),
-            raw("0.0.0.0", 445, 4),
-        ]));
+    fn classification_covers_all_four_statuses() {
+        assert_eq!(classify(None), MetadataStatus::Unknown);
+        assert_eq!(classify(Some(&full())), MetadataStatus::Available);
+        assert_eq!(classify(Some(&denied())), MetadataStatus::PermissionDenied);
+        // Name and path readable, owner not: partial.
+        let no_user = ProcessFacts {
+            user: None,
+            ..full()
+        };
+        assert_eq!(classify(Some(&no_user)), MetadataStatus::Partial);
+        // A kernel process with no executable file is partial, not "denied", unless Windows
+        // actually refused access.
+        let system = ProcessFacts {
+            name: Some("System".to_owned()),
+            ..ProcessFacts::default()
+        };
+        assert_eq!(classify(Some(&system)), MetadataStatus::Partial);
+        // Access denied but something beyond the name was still read: partial.
+        let denied_with_path = ProcessFacts {
+            exe_path: Some(NODE_EXE.to_owned()),
+            ..denied()
+        };
+        assert_eq!(classify(Some(&denied_with_path)), MetadataStatus::Partial);
+        // A service whose owner is known (e.g. NETWORK SERVICE) but whose path is blocked.
+        let denied_with_owner = ProcessFacts {
+            user: Some("NETWORK SERVICE".to_owned()),
+            ..denied()
+        };
+        assert_eq!(classify(Some(&denied_with_owner)), MetadataStatus::Partial);
+    }
+
+    #[test]
+    fn empty_strings_and_a_zero_start_time_count_as_unreadable() {
+        let raw = ProcessFacts {
+            name: Some(String::new()),
+            exe_path: Some(String::new()),
+            user: Some(String::new()),
+            parent_pid: Some(9120),
+            start_time: Some(0),
+            access_denied: false,
+        };
+        assert_eq!(
+            raw.normalized(),
+            ProcessFacts {
+                parent_pid: Some(9120),
+                ..ProcessFacts::default()
+            }
+        );
+        assert_eq!(full().normalized(), full());
+    }
+
+    #[test]
+    fn metadata_fills_every_field_and_the_identity() {
+        let fake = Fake {
+            listeners: vec![raw("0.0.0.0", 3000, 18452), raw("::", 3000, 18452)],
+            facts: HashMap::from([(18452, full())]),
+            ..Fake::default()
+        };
         let result = scan_at(&fake, at(1_795_867_200)).unwrap();
         assert_eq!(result.platform, Platform::Windows);
         assert_eq!(result.scanned_at, "2026-11-28T12:00:00Z");
-        let got: Vec<_> = result
+        assert_eq!(result.sockets.len(), 2);
+        for s in &result.sockets {
+            assert_eq!(s.pid, Some(18452));
+            assert_eq!(s.process_name.as_deref(), Some("node.exe"));
+            assert_eq!(s.executable_path.as_deref(), Some(NODE_EXE));
+            assert_eq!(s.user.as_deref(), Some("dev"));
+            assert_eq!(s.parent_pid, Some(9120));
+            assert_eq!(s.start_time.as_deref(), Some("2026-11-28T07:14:03Z"));
+            assert_eq!(s.metadata_status, MetadataStatus::Available);
+            assert_eq!(
+                s.process_identity,
+                Some(ProcessIdentity {
+                    pid: 18452,
+                    start_time: "2026-11-28T07:14:03Z".to_owned(),
+                    exe_path: NODE_EXE.to_owned(),
+                })
+            );
+        }
+        assert!(result.warnings.is_empty(), "{:?}", result.warnings);
+        // Dual-stack: the PID is looked up once, not once per socket.
+        assert_eq!(*fake.asked_for.borrow(), [18452]);
+    }
+
+    #[test]
+    fn no_socket_is_dropped_when_metadata_fails() {
+        let fake = Fake {
+            listeners: vec![
+                raw("0.0.0.0", 3000, 18452),
+                raw("0.0.0.0", 135, 1044),
+                raw("0.0.0.0", 445, 4),
+                raw("127.0.0.1", 9229, 777),
+            ],
+            facts: HashMap::from([
+                (18452, full()),
+                (1044, denied()),
+                (
+                    4,
+                    ProcessFacts {
+                        name: Some("System".to_owned()),
+                        start_time: Some(0),
+                        ..ProcessFacts::default()
+                    },
+                ),
+                // PID 777 is missing: the process exited before it could be read.
+            ]),
+            ..Fake::default()
+        };
+        let result = scan_at(&fake, at(1_795_867_200)).unwrap();
+        let rows: Vec<_> = result
             .sockets
             .iter()
-            .map(|s| (s.local_address.as_str(), s.port, s.pid))
+            .map(|s| (s.port, s.pid, s.metadata_status))
             .collect();
         assert_eq!(
-            got,
+            rows,
             [
-                ("0.0.0.0", 3000, Some(18452)),
-                ("::", 3000, Some(18452)),
-                ("0.0.0.0", 445, Some(4))
+                (3000, Some(18452), MetadataStatus::Available),
+                (135, Some(1044), MetadataStatus::PermissionDenied),
+                (445, Some(4), MetadataStatus::Partial),
+                (9229, Some(777), MetadataStatus::Unknown),
             ]
         );
-        for s in &result.sockets {
-            assert_eq!(s.metadata_status, MetadataStatus::Unknown);
-            assert_eq!(
-                (
-                    &s.process_name,
-                    &s.executable_path,
-                    &s.user,
-                    s.parent_pid,
-                    &s.start_time
-                ),
-                (&None, &None, &None, None, &None)
-            );
-            assert_eq!(s.process_identity, None);
-        }
-        assert_eq!(result.warnings, [METADATA_PENDING]);
+        let svchost = &result.sockets[1];
+        assert_eq!(svchost.process_name.as_deref(), Some("svchost.exe"));
+        assert_eq!((&svchost.executable_path, &svchost.user), (&None, &None));
+        assert_eq!(svchost.process_identity, None);
+        // A start time of 0 is not 1970: it is unreadable.
+        assert_eq!(result.sockets[2].start_time, None);
+        let gone = &result.sockets[3];
+        assert_eq!((&gone.process_name, gone.parent_pid), (&None, None));
+        // One plain-language warning for the two limited processes (1044 and 4).
+        assert_eq!(result.warnings.len(), 1);
+        assert!(
+            result.warnings[0].starts_with("Some process details were unavailable for 2 processes"),
+            "{}",
+            result.warnings[0]
+        );
+    }
+
+    #[test]
+    fn the_limited_warning_uses_the_singular_for_one_process() {
+        let fake = Fake {
+            listeners: vec![raw("0.0.0.0", 135, 1044)],
+            facts: HashMap::from([(1044, denied())]),
+            ..Fake::default()
+        };
+        let warnings = scan_at(&fake, at(0)).unwrap().warnings;
+        assert!(warnings[0].starts_with("Some process details were unavailable for 1 process,"));
     }
 
     #[test]
     fn an_adapter_failure_is_passed_through() {
-        let err = scan_at(&Fake(Err(())), at(0)).unwrap_err();
+        let fake = Fake {
+            fail: true,
+            ..Fake::default()
+        };
+        let err = scan_at(&fake, at(0)).unwrap_err();
         assert_eq!(err.kind(), "scan_failed");
     }
 

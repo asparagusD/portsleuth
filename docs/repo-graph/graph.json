@@ -212,7 +212,7 @@
       "path": "src-tauri/Cargo.toml",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Rust crate manifest: portsleuth bin plus portsleuth_lib, Tauri 2 (no plugins), serde, thiserror, windows 0.62.2 (IP Helper) on Windows, size-optimised release profile"
+      "purpose": "Rust crate manifest: portsleuth bin plus portsleuth_lib, Tauri 2 (no plugins), serde, thiserror, windows 0.62.2 (IP Helper, OpenProcess) and sysinfo 0.40.3 (system, user) on Windows, size-optimised release profile"
     },
     {
       "path": "src-tauri/build.rs",
@@ -281,25 +281,31 @@
       "path": "src-tauri/src/platform/linux.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Linux adapter stub: LinuxAdapter and every operation return a not_implemented AppError until Linux support lands"
+      "purpose": "Linux adapter stub: LinuxAdapter lists nothing and reads no metadata; every operation returns a not_implemented AppError until Linux support lands"
     },
     {
       "path": "src-tauri/src/platform/mod.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Platform adapter entry: PlatformAdapter trait (platform, list_listeners), RawListener, and the Windows or Linux module compiled as current/CurrentAdapter; other targets fail to build"
+      "purpose": "Platform adapter entry: PlatformAdapter trait (platform, list_listeners, process_metadata), RawListener, ProcessFacts with normalization, and the Windows or Linux module compiled as current/CurrentAdapter"
     },
     {
-      "path": "src-tauri/src/platform/windows.rs",
+      "path": "src-tauri/src/platform/windows/metadata.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Windows adapter: GetExtendedTcpTable listener tables (IPv4 and IPv6) read into a bounds-checked buffer, pure port/address normalization and LISTEN filtering; tests include finding its own loopback listeners"
+      "purpose": "Windows process metadata: sysinfo refresh of only the scanned PIDs (exe and user on top of name, parent, start time), local-account user names, and an OpenProcess probe that flags real access-denied"
+    },
+    {
+      "path": "src-tauri/src/platform/windows/mod.rs",
+      "kind": "file",
+      "layer": "platform",
+      "purpose": "Windows adapter: GetExtendedTcpTable listener tables (IPv4 and IPv6) read into a bounds-checked buffer, pure port/address normalization and LISTEN filtering; delegates process metadata to metadata.rs"
     },
     {
       "path": "src-tauri/src/scan.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Builds the ScanResult from a PlatformAdapter: one socket per listener with its PID and no invented metadata, RFC 3339 UTC scannedAt; tested with a fake adapter"
+      "purpose": "Builds the ScanResult from a PlatformAdapter: one socket per listener, metadata looked up once per PID, classify() for the four statuses, identity, one plain-language warning for limited processes"
     },
     {
       "path": "src-tauri/tauri.conf.json",
@@ -311,7 +317,7 @@
       "path": "src-tauri/tests/security_baseline.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Integration tests guarding the security baseline: no plugins, no broad permissions, each command in build.rs and allow-listed, strict CSPs, frozen prototype"
+      "purpose": "Integration tests guarding the security baseline: no plugins, no broad permissions, each command in build.rs and allow-listed, strict CSPs, frozen prototype, no command-line/environment/memory reads in src"
     },
     {
       "path": "src/App.test.tsx",
@@ -560,18 +566,28 @@
     },
     {
       "from": "src-tauri/src/platform/mod.rs",
-      "to": "src-tauri/src/platform/windows.rs",
+      "to": "src-tauri/src/platform/windows/mod.rs",
       "kind": "mod"
     },
     {
-      "from": "src-tauri/src/platform/windows.rs",
+      "from": "src-tauri/src/platform/windows/metadata.rs",
+      "to": "src-tauri/src/platform/mod.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/platform/windows/mod.rs",
       "to": "src-tauri/src/errors.rs",
       "kind": "use"
     },
     {
-      "from": "src-tauri/src/platform/windows.rs",
+      "from": "src-tauri/src/platform/windows/mod.rs",
       "to": "src-tauri/src/models.rs",
       "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/platform/windows/mod.rs",
+      "to": "src-tauri/src/platform/windows/metadata.rs",
+      "kind": "mod"
     },
     {
       "from": "src-tauri/src/scan.rs",

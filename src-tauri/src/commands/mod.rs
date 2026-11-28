@@ -31,21 +31,39 @@ pub fn ping() -> Result<PingResponse, AppError> {
 #[cfg(all(test, windows))]
 mod tests {
     use super::{ping, scan_listening_ports};
-    use crate::models::Platform;
+    use crate::models::{MetadataStatus, Platform};
     use std::net::TcpListener;
 
     #[test]
-    fn scan_command_returns_our_listener_from_a_worker_thread() {
+    fn scan_command_returns_our_listener_with_our_own_metadata() {
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind 127.0.0.1:0");
         let port = listener.local_addr().unwrap().port();
         let result = tauri::async_runtime::block_on(scan_listening_ports()).expect("scan");
         assert_eq!(result.platform, Platform::Windows);
+        let row = result
+            .sockets
+            .iter()
+            .find(|s| s.port == port && s.local_address == "127.0.0.1")
+            .expect("our listener is in the scan");
+
+        let me = std::process::id();
+        let exe = std::env::current_exe().unwrap();
+        let exe_name = exe.file_name().unwrap().to_string_lossy();
+        assert_eq!(row.pid, Some(me));
+        assert_eq!(row.process_name.as_deref(), Some(exe_name.as_ref()));
         assert!(
-            result
-                .sockets
-                .iter()
-                .any(|s| s.port == port && s.pid == Some(std::process::id()))
+            row.executable_path
+                .as_deref()
+                .is_some_and(|p| p.eq_ignore_ascii_case(&exe.to_string_lossy())),
+            "{:?} vs {exe:?}",
+            row.executable_path
         );
+        assert!(row.user.is_some(), "our own user name is readable");
+        assert!(row.parent_pid.is_some());
+        assert_eq!(row.metadata_status, MetadataStatus::Available);
+        let identity = row.process_identity.as_ref().expect("identity");
+        assert_eq!(identity.pid, me);
+        assert_eq!(Some(&identity.start_time), row.start_time.as_ref());
     }
 
     #[test]
