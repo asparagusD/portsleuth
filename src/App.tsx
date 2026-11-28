@@ -4,21 +4,15 @@ import { StatusBar, type ScanStatus } from './components/StatusBar';
 import { SummaryStrip } from './components/SummaryStrip';
 import { TablePlaceholder } from './components/TablePlaceholder';
 import { TopBar } from './components/TopBar';
-import { ping, scanListeningPorts } from './lib/api';
-import { groupBindings, summarize } from './lib/grouping';
-import type { AppError, ScanResult } from './lib/types';
-
-type Scan =
-  | { status: 'scanning' }
-  | { status: 'done'; result: ScanResult }
-  | { status: 'failed'; error: AppError };
+import { ping } from './lib/api';
+import { useScan } from './state/useScan';
 
 const PLATFORM_LABEL = { windows: 'Windows', linux: 'Linux' } as const;
 
-// Static shell (C3.3): one ping and one scan at launch, no refresh yet. C4.1 replaces this with
-// the real scan state (refresh, busy, errors that keep the last results).
+// Window root: one ping at launch for the platform badge; scan state comes from useScan (C4.1),
+// which scans at launch and keeps the last results when a later scan fails.
 function App() {
-  const [scan, setScan] = useState<Scan>({ status: 'scanning' });
+  const { state, groups, summary } = useScan();
   const [platform, setPlatform] = useState<string | null>(null);
 
   useEffect(() => {
@@ -28,22 +22,18 @@ function App() {
       // No platform badge if the bridge fails; the scan reports the error in the status bar.
       () => {},
     );
-    scanListeningPorts().then(
-      (result) => active && setScan({ status: 'done', result }),
-      (error: AppError) => active && setScan({ status: 'failed', error }),
-    );
     return () => {
       active = false;
     };
   }, []);
 
-  const result = scan.status === 'done' ? scan.result : null;
-  const summary = result ? summarize(result.sockets) : null;
+  const result = state.result;
+  // The status bar reports the latest attempt; kept results stay in the strip and table.
   const status: ScanStatus =
-    scan.status === 'done'
-      ? { kind: 'done', sockets: scan.result.sockets.length }
-      : scan.status === 'failed'
-        ? { kind: 'failed', message: scan.error.message }
+    state.phase === 'error' && state.error
+      ? { kind: 'failed', message: state.error.message }
+      : state.phase === 'success' && result
+        ? { kind: 'done', sockets: result.sockets.length }
         : { kind: 'scanning' };
 
   return (
@@ -52,7 +42,7 @@ function App() {
       main={
         <>
           <SummaryStrip summary={summary} scannedAt={result?.scannedAt ?? null} />
-          <TablePlaceholder rows={result ? groupBindings(result.sockets).length : null} />
+          <TablePlaceholder rows={result ? groups.length : null} />
         </>
       }
       details={null}

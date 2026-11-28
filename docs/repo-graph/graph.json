@@ -363,7 +363,7 @@
       "path": "src/App.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Root component: one ping and one scan at launch through api.ts, fed into the static window shell (C3.3; real scan state in C4.1)",
+      "purpose": "Root component: one ping at launch for the platform badge, scan state from useScan, fed into the window shell",
       "externals": [
         "react"
       ]
@@ -619,6 +619,25 @@
       "externals": [
         "react",
         "react-dom/client"
+      ]
+    },
+    {
+      "path": "src/state/useScan.test.ts",
+      "kind": "file",
+      "layer": "state",
+      "purpose": "Tests the scan reducer (every transition, error after success keeps data, starts ignored while in flight) and the useScan hook (launch scan, derived groups and counts, no overlapping scans, no update after unmount)",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/state/useScan.ts",
+      "kind": "file",
+      "layer": "state",
+      "purpose": "Scan state: pure reducer (idle, loading, refreshing, success, error; last good result kept on failure; attempt and success times) and the useScan hook that scans at launch, blocks overlapping scans and derives binding groups and summary counts",
+      "externals": [
+        "react"
       ]
     },
     {
@@ -889,12 +908,7 @@
     },
     {
       "from": "src/App.tsx",
-      "to": "src/lib/grouping.ts",
-      "kind": "import"
-    },
-    {
-      "from": "src/App.tsx",
-      "to": "src/lib/types.ts",
+      "to": "src/state/useScan.ts",
       "kind": "import"
     },
     {
@@ -1165,6 +1179,36 @@
     {
       "from": "src/main.tsx",
       "to": "src/styles/index.css",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useScan.test.ts",
+      "to": "src/lib/mock/fixtures.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useScan.test.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useScan.test.ts",
+      "to": "src/state/useScan.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useScan.ts",
+      "to": "src/lib/api.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useScan.ts",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useScan.ts",
+      "to": "src/lib/types.ts",
       "kind": "import"
     },
     {
