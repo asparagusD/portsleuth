@@ -95,7 +95,7 @@ Plan approved 2026-11-28: about 1,050 lines in 7 commits, honest estimate 3.5 h 
 - [x] C2.1 data model
 - [x] C2.2 listeners
 - [x] C2.3 metadata
-- [ ] C2.4 grouping
+- [x] C2.4 grouping
 - [ ] C2.5 robustness
 - [ ] C2.G gate G1
 

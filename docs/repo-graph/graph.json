@@ -361,6 +361,21 @@
       ]
     },
     {
+      "path": "src/lib/grouping.test.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Tests grouping: IPv4+IPv6 pair, two PIDs on one port, PID-less rows kept apart, duplicates collapsed, sort order, and summary counts on the mock fixtures",
+      "externals": [
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/lib/grouping.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Pure scan shaping: groupBindings (one group per pid and port with every address, PID-less rows never merged, exact duplicates collapsed, sorted) and summarize (raw sockets, unique ports, distinct PIDs)"
+    },
+    {
       "path": "src/lib/mock/backend.ts",
       "kind": "file",
       "layer": "api",
@@ -641,6 +656,26 @@
     },
     {
       "from": "src/lib/api.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/grouping.test.ts",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/grouping.test.ts",
+      "to": "src/lib/mock/fixtures.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/grouping.test.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/grouping.ts",
       "to": "src/lib/types.ts",
       "kind": "import"
     },

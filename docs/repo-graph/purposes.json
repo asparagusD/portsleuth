@@ -52,6 +52,8 @@
   "src/App.tsx": "Root component: PortSleuth heading plus a temporary backend ping line (ok, platform, version or error) until the C3 shell",
   "src/lib/api.test.ts": "Tests api.ts: invoke inside Tauri (ping, scan, error pass-through, ipc wrapping); mock with 300 ms delay and fixtures outside it",
   "src/lib/api.ts": "The only invoke caller: typed wrappers for ping and scan that use the mock in Vite dev outside Tauri and reject with an AppError",
+  "src/lib/grouping.test.ts": "Tests grouping: IPv4+IPv6 pair, two PIDs on one port, PID-less rows kept apart, duplicates collapsed, sort order, and summary counts on the mock fixtures",
+  "src/lib/grouping.ts": "Pure scan shaping: groupBindings (one group per pid and port with every address, PID-less rows never merged, exact duplicates collapsed, sorted) and summarize (raw sockets, unique ports, distinct PIDs)",
   "src/lib/mock/backend.ts": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping and scan with a 300 ms delay; ?fixture= picks the scan scenario",
   "src/lib/mock/fixtures.test.ts": "Tests that the scan fixtures contain every required scenario, sizes for empty and large, identity only when pid, start time and path are known, RFC 3339 start times",
   "src/lib/mock/fixtures.ts": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty and a 250-row large set; identity derived as in Rust",
