@@ -25,7 +25,10 @@ Time: planned 0.5 h / actual —
 
 ## C1 scaffold
 
-Time: planned 2 h / actual —
+Time: planned 2 h / actual 2.9 h (172 min wall clock, 19:00–21:52 on 2026-11-28, branch created to
+PR #4 merged, including waits for user checks and about 20 min of CI runs). 45% over the planned
+2 h, under the 50% stop rule; the C1 brief's own estimate was 1.25 h. Most of the overrun: the
+dev-CSP investigation (C1.2) and pinning 36 transitive crates to the 14-day rule (C1.1).
 Order (approved 2026-11-28): C1.1 → C1.4 → C1.2 → C1.3 → C1.5 → C1.6, so every subchunk after
 the scaffold commits behind the full standard checks with its tests.
 
