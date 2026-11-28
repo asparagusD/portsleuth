@@ -21,6 +21,7 @@ Time: planned 0.5 h / actual —
 - [ ] CD1.1 brief
 - [x] CD1.2 receive handoff
 - [x] CD1.3 resolve design conflicts
+- [x] CD1.4 sync canvas
 
 ## C1 scaffold
 
@@ -155,7 +156,7 @@ Made during CD1 (details in `design/HANDOFF_SUMMARY.md`, Resolutions):
 |---|---|---|
 | Auto-refresh | Off at launch, not persisted; age shown under Last refreshed (warn after 5 min); pauses while the dialog is open or the window is hidden | CD1.3 |
 | Missing fields | "Unavailable · <reason>" when unreadable; "None" when read and empty | CD1.3 |
-| Icons | `lucide-react` 14 px, stroke 1.5, mapped glyph by glyph; app mark stays custom | CD1.3 |
+| Icons | `lucide-react` 14 px, stroke 1.5 with `absoluteStrokeWidth`, mapped glyph by glyph; app mark stays custom | CD1.3 |
 | Fonts | `@fontsource-variable/inter` and `@fontsource-variable/jetbrains-mono`, Latin subset; OFL texts in notices | CD1.3 |
 | Process description | From the exe's version resource (FileDescription, CompanyName) plus a context line from scan data; no hand-written prose | CD1.3 |
 | Terminate tiers | Protected (CLAUDE.md list) and unverifiable (no exePath) disabled; service accounts or Windows dir get an extra dialog warning | CD1.3 |

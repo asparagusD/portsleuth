@@ -48,7 +48,7 @@ body{margin:0}
 <h2 class="ps-sheet__h">Switch, badge, keys, address chips, status tags</h2>
 <div class="ps-demo-line">
 <button class="ps-switch" type="button" role="switch" aria-checked="true"><span class="ps-switch__track"><span class="ps-switch__knob"></span></span><span>Auto-refresh</span><span class="ps-switch__meta">5 s</span></button>
-<button class="ps-switch" type="button" role="switch" aria-checked="false"><span class="ps-switch__track"><span class="ps-switch__knob"></span></span><span>Auto-refresh</span></button>
+<button class="ps-switch" type="button" role="switch" aria-checked="false"><span class="ps-switch__track"><span class="ps-switch__knob"></span></span><span>Auto-refresh (default: off)</span></button>
 <button class="ps-switch is-focus" type="button" role="switch" aria-checked="true"><span class="ps-switch__track"><span class="ps-switch__knob"></span></span><span>Focus</span></button>
 <span class="ps-badge">Windows</span>
 <span class="ps-kbd">F5</span>
@@ -72,17 +72,17 @@ body{margin:0}
 <h2 class="ps-sheet__h">Search and quick filters</h2>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
 <div class="ps-search" style="min-width: 0">
-<svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg>
-<input class="ps-input" type="text" aria-label="Search, empty" placeholder="Search port, process…">
+<svg class="ps-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+<input class="ps-input" type="text" aria-label="Search, empty" placeholder="Search port, process, PID or address">
 <span class="ps-kbd">Ctrl F</span>
 </div>
 <div class="ps-search" style="min-width: 0">
-<svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg>
-<input class="ps-input is-focus" type="text" aria-label="Search, focused" placeholder="Search port, process…">
+<svg class="ps-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+<input class="ps-input is-focus" type="text" aria-label="Search, focused" placeholder="Search port, process, PID or address">
 <span class="ps-kbd">Ctrl F</span>
 </div>
 <div class="ps-search" style="min-width: 0">
-<svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg>
+<svg class="ps-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
 <input class="ps-input" type="text" aria-label="Search, filled" value="node" onChange="{{ noop }}">
 <span class="ps-kbd">Esc</span>
 </div>
@@ -113,7 +113,7 @@ body{margin:0}
 <span class="ps-proc"><span class="{{ row.nameCls }}">{{ row.name }}</span><sc-if value="{{ row.partial }}" hint-placeholder-val="{{ false }}"><span class="ps-tag ps-tag--warn">Partial</span></sc-if></span>
 <span class="ps-pid">{{ row.pid }}</span>
 <span class="ps-user ps-col-user">{{ row.user }}</span>
-<span class="ps-go"><svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"></path></svg></span>
+<span class="ps-go"><svg class="ps-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span>
 </button>
 </sc-for>
 <div class="ps-row ps-row--skel" style="border-bottom: 0">
@@ -131,7 +131,7 @@ body{margin:0}
 <div>
 <h2 class="ps-sheet__h">Banner and toasts</h2>
 <div class="ps-banner" style="margin: 0 0 12px">
-<svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5 14.5 13.5h-13Z"></path><path d="M8 6.5v3.5"></path><path d="M8 12v.01"></path></svg>
+<svg class="ps-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
 <div class="ps-banner__text"><strong>Scan failed.</strong> Showing results from 14:32:07. They may be out of date.</div>
 <button class="ps-btn" type="button">Retry</button>
 </div>
@@ -143,7 +143,7 @@ body{margin:0}
 <p class="ps-toast__title">{{ x.title }}</p>
 <p class="ps-toast__body">{{ x.body }}</p>
 </div>
-<button class="ps-iconbtn" type="button" aria-label="Dismiss"><svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8"></path><path d="m12 4-8 8"></path></svg></button>
+<button class="ps-iconbtn" type="button" aria-label="Dismiss"><svg class="ps-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
 </div>
 </sc-for>
 </div>
@@ -154,7 +154,7 @@ body{margin:0}
 <div class="ps-demo-line" style="gap: 20px; font-size: 11.5px; color: var(--text-2)">
 <span class="ps-status ps-status--ok"><span class="ps-dot"></span>Scan complete · 22 sockets · 41 ms</span>
 <span class="ps-status ps-status--busy"><span class="ps-dot"></span>Scanning listening sockets…</span>
-<span class="ps-status ps-status--warn"><svg class="ps-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5 14.5 13.5h-13Z"></path><path d="M8 6.5v3.5"></path><path d="M8 12v.01"></path></svg>Not elevated · 2 processes have partial metadata</span>
+<span class="ps-status ps-status--warn"><svg class="ps-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>Not elevated · 2 processes have partial metadata</span>
 <span class="ps-status ps-status--error"><span class="ps-dot"></span>Scan failed</span>
 </div>
 </div>
