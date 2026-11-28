@@ -1,0 +1,43 @@
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.eslintcache
+*.tsbuildinfo
+
+# Vite / frontend build output
+dist/
+dist-ssr/
+.vite/
+
+# Rust / Tauri
+target/
+src-tauri/gen/schemas/
+
+# Environment files (secrets)
+.env
+.env.*
+!.env.example
+
+# Coverage and test output
+coverage/
+
+# OS files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# Claude Code local settings (machine-specific)
+.claude/settings.local.json
