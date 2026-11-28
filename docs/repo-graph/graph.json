@@ -353,7 +353,7 @@
       "path": "src/App.test.tsx",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "App shell tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel",
+      "purpose": "App tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel, local search and filters without rescans, Ctrl+F and Esc, no-match note",
       "externals": [
         "@testing-library/react",
         "vitest"
@@ -363,7 +363,7 @@
       "path": "src/App.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Root component: one ping at launch for the platform badge, scan state from useScan, the selected row, and the ports table in the window shell (interim body text until C4.5)",
+      "purpose": "Root component: platform ping, scan state from useScan, search and quick filter state with Ctrl+F, filtered rows and the selection passed to the toolbar and ports table (interim body text until C4.5)",
       "externals": [
         "react"
       ]
@@ -407,7 +407,7 @@
       "path": "src/components/PortTable.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Ports table: ARIA grid of binding groups (port, address chips, process with Unknown/Partial labels and reasons, PID, user, chevron), sortable headers with aria-sort, roving focus with arrows, Home, End and Enter, User column hidden at 700 px container width",
+      "purpose": "Ports table: ARIA grid of binding groups (port, address chips, process with Unknown/Partial labels and reasons, PID, user, chevron), sortable headers with aria-sort, roving focus with arrows, Home, End and Enter, User column 8 px further from PID and hidden at 700 px container width",
       "externals": [
         "lucide-react",
         "react"
@@ -427,6 +427,26 @@
       "kind": "file",
       "layer": "ui",
       "purpose": "Summary strip: listening sockets, unique ports, processes and last-refreshed clock from the scan, dashes until one succeeds"
+    },
+    {
+      "path": "src/components/Toolbar.test.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Tests the toolbar: placeholder and shortcut, typing, pressed filters with counts, Esc clearing only when something is set, count label, no 'dev server' text",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/components/Toolbar.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Toolbar: search field (Ctrl F / Esc keycap, Esc clears search and filter), quick filter buttons with aria-pressed and counts, row count label hidden at 700 px container width",
+      "externals": [
+        "lucide-react",
+        "react"
+      ]
     },
     {
       "path": "src/components/TopBar.tsx",
@@ -572,6 +592,21 @@
         "ping",
         "scan_listening_ports"
       ]
+    },
+    {
+      "path": "src/lib/filter.test.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Tests filtering: each field, numbers against port or PID only, ':port', prefixes, quick filters alone and with search, no match, filter counts, and the ports/rows count label",
+      "externals": [
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/lib/filter.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Pure local filtering: search by port, PID, process name and address (':port' exact, 'user:' and 'path:' prefixes), the Common dev ports and Unknown process quick filters, per-filter counts and the toolbar count label"
     },
     {
       "path": "src/lib/grouping.test.ts",
@@ -927,12 +962,22 @@
     },
     {
       "from": "src/App.tsx",
+      "to": "src/components/Toolbar.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
       "to": "src/components/TopBar.tsx",
       "kind": "import"
     },
     {
       "from": "src/App.tsx",
       "to": "src/lib/api.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
+      "to": "src/lib/filter.ts",
       "kind": "import"
     },
     {
@@ -998,6 +1043,36 @@
     {
       "from": "src/components/SummaryStrip.tsx",
       "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/Toolbar.test.tsx",
+      "to": "src/components/Toolbar.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/Toolbar.tsx",
+      "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/Toolbar.tsx",
+      "to": "src/components/ui/input.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/Toolbar.tsx",
+      "to": "src/components/ui/kbd.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/Toolbar.tsx",
+      "to": "src/lib/filter.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/Toolbar.tsx",
+      "to": "src/lib/utils.ts",
       "kind": "import"
     },
     {
@@ -1193,6 +1268,26 @@
     {
       "from": "src/lib/api.ts",
       "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/filter.test.ts",
+      "to": "src/lib/filter.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/filter.test.ts",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/filter.test.ts",
+      "to": "src/lib/mock/fixtures.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/filter.ts",
+      "to": "src/lib/grouping.ts",
       "kind": "import"
     },
     {

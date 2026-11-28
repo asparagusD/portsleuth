@@ -14,6 +14,9 @@ import { iconProps } from './ui/icon';
 const COLUMNS =
   'grid grid-cols-[76px_minmax(170px,1.2fr)_minmax(180px,1.4fr)_72px_minmax(140px,1fr)_28px] items-center gap-x-4 px-4 @max-[701px]:grid-cols-[64px_minmax(140px,1fr)_minmax(150px,1.2fr)_60px_20px] @max-[701px]:gap-x-3.5';
 const HIDE_NARROW = '@max-[701px]:hidden';
+// Critique #7 (approved): 8 px on top of the 16 px column gap, so right-aligned PIDs and
+// left-aligned users no longer read as one value.
+const USER_COLUMN = `pl-2 ${HIDE_NARROW}`;
 const MAX_CHIPS = 4;
 
 /** Why a process name could not be shown (PRODUCT.md: say why, never guess). */
@@ -97,7 +100,7 @@ const HEADERS: { column: SortColumn | null; label: string; className?: string }[
   { column: 'address', label: 'Address' },
   { column: 'process', label: 'Process' },
   { column: 'pid', label: 'PID', className: 'justify-end' },
-  { column: 'user', label: 'User', className: HIDE_NARROW },
+  { column: 'user', label: 'User', className: USER_COLUMN },
   { column: null, label: 'Details' },
 ];
 
@@ -235,7 +238,7 @@ export function PortTable({
                     <span className="num text-sm text-fg-2">{g.pid}</span>
                   )}
                 </span>
-                <span role="gridcell" className={cn('min-w-0 truncate', HIDE_NARROW)}>
+                <span role="gridcell" className={cn('min-w-0 truncate', USER_COLUMN)}>
                   {g.process.user === null ? (
                     <Unavailable
                       title={

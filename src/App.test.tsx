@@ -1,5 +1,5 @@
-import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { scanFixture } from './lib/mock/fixtures';
 
@@ -75,5 +75,67 @@ describe('App shell', () => {
     api.scanListeningPorts.mockReturnValue(new Promise(() => {}));
     render(<App />);
     expect(screen.queryByRole('complementary', { name: 'Port details' })).toBeNull();
+  });
+
+  describe('search and quick filters', () => {
+    beforeEach(() => {
+      api.ping.mockResolvedValue(PING);
+      api.scanListeningPorts.mockReset().mockResolvedValue(scanFixture('default'));
+    });
+
+    async function ready() {
+      render(<App />);
+      await screen.findByText('Scan complete · 7 sockets');
+      return screen.getByRole('searchbox', { name: 'Search ports' });
+    }
+    const rowLabels = () =>
+      within(screen.getByRole('grid', { name: 'Listening ports' }))
+        .getAllByRole('row')
+        .slice(1)
+        .map((r) => r.getAttribute('aria-label'));
+
+    it('filters rows locally as you type and never rescans', async () => {
+      const search = await ready();
+      expect(screen.getByText('6 ports')).toBeTruthy();
+      fireEvent.change(search, { target: { value: 'node' } });
+      expect(rowLabels()).toEqual([
+        'Port 3000, node.exe, PID 18452',
+        'Port 5173, node.exe, PID 21036',
+      ]);
+      expect(screen.getByText('2 of 6 ports')).toBeTruthy();
+      fireEvent.change(search, { target: { value: ':8080' } });
+      fireEvent.click(screen.getByRole('button', { name: /Unknown process/ }));
+      fireEvent.click(screen.getByRole('button', { name: /All/ }));
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(1);
+    });
+
+    it('combines the search with a quick filter', async () => {
+      const search = await ready();
+      fireEvent.click(screen.getByRole('button', { name: /Unknown process/ }));
+      expect(rowLabels()).toHaveLength(2);
+      fireEvent.change(search, { target: { value: '0.0.0.0' } });
+      expect(rowLabels()).toEqual(['Port 5432, Unknown process, PID 3120']);
+    });
+
+    it('shows a no-match note instead of rows', async () => {
+      const search = await ready();
+      fireEvent.change(search, { target: { value: 'nginx' } });
+      expect(rowLabels()).toEqual([]);
+      expect(screen.getByText('No ports match the search and filter.')).toBeTruthy();
+      expect(screen.getByText('0 of 6 ports')).toBeTruthy();
+    });
+
+    it('Ctrl+F focuses the search; Esc there clears search and filter', async () => {
+      const search = await ready();
+      fireEvent.click(screen.getByRole('button', { name: /Common dev ports/ }));
+      fireEvent.keyDown(window, { key: 'f', ctrlKey: true });
+      expect(document.activeElement).toBe(search);
+      fireEvent.change(search, { target: { value: 'java' } });
+      expect(rowLabels()).toHaveLength(1);
+      fireEvent.keyDown(search, { key: 'Escape' });
+      expect((search as HTMLInputElement).value).toBe('');
+      expect(screen.getByRole('button', { name: /All/ }).getAttribute('aria-pressed')).toBe('true');
+      expect(rowLabels()).toHaveLength(6);
+    });
   });
 });

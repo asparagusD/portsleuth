@@ -53,10 +53,10 @@
   "src-tauri/src/scan.rs": "Builds the ScanResult from a PlatformAdapter (one socket per listener, metadata once per PID, classify(), identity, limited-process warning) and runs it on a worker with a 5 s budget, timeout and busy errors, debug timing log",
   "src-tauri/tauri.conf.json": "Tauri app config: PortSleuth window (1200x760, min 960x600), strict prod CSP, dev CSP, frozen prototype, explicit capability list, dev/build hooks, icons",
   "src-tauri/tests/security_baseline.rs": "Integration tests guarding the security baseline: no plugins, no broad permissions, each command in build.rs and allow-listed, strict CSPs, frozen prototype, no command-line/environment/memory reads in src",
-  "src/App.test.tsx": "App shell tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel",
+  "src/App.test.tsx": "App tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel, local search and filters without rescans, Ctrl+F and Esc, no-match note",
   "src/state/useScan.test.ts": "Tests the scan reducer (every transition, error after success keeps data, starts ignored while in flight) and the useScan hook (launch scan, derived groups and counts, no overlapping scans, no update after unmount)",
   "src/state/useScan.ts": "Scan state: pure reducer (idle, loading, refreshing, success, error; last good result kept on failure; attempt and success times) and the useScan hook that scans at launch, blocks overlapping scans and derives binding groups and summary counts",
-  "src/App.tsx": "Root component: one ping at launch for the platform badge, scan state from useScan, the selected row, and the ports table in the window shell (interim body text until C4.5)",
+  "src/App.tsx": "Root component: platform ping, scan state from useScan, search and quick filter state with Ctrl+F, filtered rows and the selection passed to the toolbar and ports table (interim body text until C4.5)",
   "src/components/AppMark.tsx": "Custom PortSleuth brand mark SVG from the handoff: magnifier with two accent dots",
   "src/components/AppShell.test.tsx": "AppShell test: the details panel renders only when given content",
   "src/components/AppShell.tsx": "Window layout: top bar, main column with an optional details panel slot (312/360 px), status bar",
@@ -99,8 +99,12 @@
   "tsconfig.node.json": "Composite TypeScript config for vite.config.ts and vitest.config.ts, with JSON module imports",
   "vite.config.ts": "Vite config: React plugin, strict port 1420 for devUrl, no inlined assets, dev server sends devCsp from tauri.conf.json with no-store, src-tauri unwatched",
   "vitest.config.ts": "Vitest config: jsdom environment, React plugin, src/**/*.test.* files, Testing Library cleanup setup",
-  "src/components/PortTable.tsx": "Ports table: ARIA grid of binding groups (port, address chips, process with Unknown/Partial labels and reasons, PID, user, chevron), sortable headers with aria-sort, roving focus with arrows, Home, End and Enter, User column hidden at 700 px container width",
+  "src/components/PortTable.tsx": "Ports table: ARIA grid of binding groups (port, address chips, process with Unknown/Partial labels and reasons, PID, user, chevron), sortable headers with aria-sort, roving focus with arrows, Home, End and Enter, User column 8 px further from PID and hidden at 700 px container width",
   "src/components/PortTable.test.tsx": "Tests the ports table on the default fixture: row order and mono data, unknown labels with reasons and no blank cells, no 'dev server' text, header sorting and aria-sort, keyboard selection and open, click, +N address chips",
   "src/lib/sortGroups.ts": "Pure sorting of binding groups by port, address, process, PID or user; missing values last; ties keep port then PID; header toggle helper",
-  "src/lib/sortGroups.test.ts": "Tests sortGroups and nextSort: default order, descending with stable ties, process and PID with missing last, address and user, no mutation"
+  "src/lib/sortGroups.test.ts": "Tests sortGroups and nextSort: default order, descending with stable ties, process and PID with missing last, address and user, no mutation",
+  "src/lib/filter.ts": "Pure local filtering: search by port, PID, process name and address (':port' exact, 'user:' and 'path:' prefixes), the Common dev ports and Unknown process quick filters, per-filter counts and the toolbar count label",
+  "src/lib/filter.test.ts": "Tests filtering: each field, numbers against port or PID only, ':port', prefixes, quick filters alone and with search, no match, filter counts, and the ports/rows count label",
+  "src/components/Toolbar.tsx": "Toolbar: search field (Ctrl F / Esc keycap, Esc clears search and filter), quick filter buttons with aria-pressed and counts, row count label hidden at 700 px container width",
+  "src/components/Toolbar.test.tsx": "Tests the toolbar: placeholder and shortcut, typing, pressed filters with counts, Esc clearing only when something is set, count label, no 'dev server' text"
 }

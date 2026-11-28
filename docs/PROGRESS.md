@@ -173,7 +173,7 @@ Time: planned 3 h / actual —
 
 - [x] C4.1 scan state
 - [x] C4.2 table
-- [ ] C4.3 search
+- [x] C4.3 search
 - [ ] C4.4 refresh
 - [ ] C4.5 states
 - [ ] C4.6 test pass
@@ -336,6 +336,7 @@ Made at the start of C4 (approved 2026-11-29):
 | Refresh age position | Under Last refreshed (Resolution 1 over the handoff CSS) | C4.4 |
 | Sorting | Sortable headers with `aria-sort` (C4.2 brief, replacing SHAPE.md's "none in the MVP"); default port then PID, missing values last, ties keep port then PID | C4.2 |
 | Missing user or PID in a row | "Unavailable" in tertiary text with the reason in a title (DESIGN.md rule 7, replacing the handoff's "—") | C4.2 |
+| PID / User gap (critique #7) | 24 px gap before the User column instead of the handoff's 16 px, approved by the user 2026-11-29 | C4.3 |
 
 Open (decide when the chunk starts):
 
