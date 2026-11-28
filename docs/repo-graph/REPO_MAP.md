@@ -111,7 +111,7 @@ None yet.
 | `.gitignore` | config | Keeps dependencies, build output (node_modules, target, dist), env files, OS/editor files and local Claude settings out of git | — | — |
 | `CLAUDE.md` | agent | Project instructions for Claude Code: hard safety constraints, working method, checks, commit format, git workflow and skill rules | — | — |
 | `design/HANDOFF_SUMMARY.md` | config | Summary of the Claude Design handoff: tokens, fonts, components, screens, chunk mapping, gaps and spec conflicts | — | — |
-| `design/handoff/**` (26 files) | config | Claude Design handoff bundle (CD1.2), unchanged: canvas index, 24 .dc.html artboards and portsleuth.css tokens and component styles | — | — |
+| `design/handoff/**` (26 files) | config | Claude Design canvas bundle (received CD1.2, resolutions applied CD1.4): canvas index, 24 .dc.html artboards and portsleuth.css tokens and component styles | — | — |
 | `docs/BENCHMARKS.md` | docs | Empty measurement tables: scan time, first data, filter latency, idle CPU, memory under auto-refresh, installer size | — | — |
 | `docs/DEBUG_LOG.md` | docs | Debug-protocol record: entry template plus one dated entry per investigated failure (cause, fix, tell-tale sign) | — | — |
 | `docs/PROGRESS.md` | docs | Chunk-by-chunk checklist (C0-C9, CD1) with planned/actual time, proposed gate criteria, and the decisions log | — | — |

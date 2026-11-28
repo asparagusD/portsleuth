@@ -1,8 +1,14 @@
 # Claude Design handoff: summary
 
 Source: a Claude Design canvas titled "PortSleuth" (24 artboards), received in CD1.2. The
-bundle is saved unchanged under `design/handoff/project/` (`canvas.json` index, one
-`.dc.html` per artboard, `portsleuth.css`). This file summarises it for C3 to C8. Where the
+bundle is saved under `design/handoff/project/` (`canvas.json` index, one `.dc.html` per
+artboard, `portsleuth.css`). This file summarises it for C3 to C8.
+
+Versions: CD1.2 saved the handoff as received. In CD1.4 the canvas was updated to apply the
+[Resolutions](#resolutions-cd13) and `design/handoff/project/` now mirrors that update
+(`Main.dc.html`, `Components.dc.html`, `Tokens.dc.html`, `portsleuth.css`; git history keeps
+the original). The sections from Screens to Gaps describe the original handoff; where they
+differ from Resolutions, Resolutions and the current files win. Where the
 handoff says nothing, this file says **not specified**. Where it disagrees with
 `docs/SPEC.md`, CLAUDE.md or the decisions in `docs/PROGRESS.md`, the spec and decisions win;
 those conflicts are listed under Gaps and questions.
@@ -30,6 +36,10 @@ No rendered images were in the bundle, so `design/screens/` is not created. The 
 | `Toast-Success`, `Toast-Denied`, `Toast-Exited`, `Toast-Identity-Changed` | dark | 1200 | toasts |
 | `Tokens.dc.html` | both | 1600 × 1200 | token specimen |
 | `Components.dc.html` | both | 1600 × 1480 | component specimen |
+
+CD1.4 adds two `scene` values to `Main.dc.html` with no artboard of their own: `stale`
+(refresh age in warn colour) and `caution` (Terminate dialog for `svchost.exe` with the
+service-process warning).
 
 Every scene artboard is `Main` with different props. The nine required UI states in SPEC §6
 are all covered. State and toast screens exist in dark at 1200 only; light and 960 versions
@@ -214,8 +224,8 @@ Not specified:
 ## Resolutions (CD1.3)
 
 Each resolution keeps the design's look and fixes only what breaks the spec or a constraint.
-The handoff files stay unchanged as the record of what was received; this section wins
-over them. Package and icon names below are to be confirmed against the installed versions
+The canvas and `design/handoff/project/` apply these since CD1.4; if they ever disagree,
+this section wins. Package and icon names below are to be confirmed against the installed versions
 when the chunk that uses them starts (constraint 7).
 
 ### 1. Auto-refresh: off, but staleness is visible
@@ -244,7 +254,10 @@ when the chunk that uses them starts (constraint 7).
 
 ### 3. Lucide icons mapped one to one
 
-`lucide-react`, size 14, `strokeWidth` 1.5, `aria-hidden`, colour from `currentColor`.
+`lucide-react`, size 14, `strokeWidth` 1.5 with `absoluteStrokeWidth` (a true 1.5 px line at
+every size, matching the original glyphs; without it the stroke scales down to under 1 px at
+14 px), `aria-hidden`, colour from `currentColor`. The canvas gets the same result with
+`vector-effect: non-scaling-stroke`.
 
 | Design glyph | Lucide | Where |
 |---|---|---|

@@ -81,7 +81,7 @@
       "path": "design/handoff/**",
       "kind": "group",
       "layer": "config",
-      "purpose": "Claude Design handoff bundle (CD1.2), unchanged: canvas index, 24 .dc.html artboards and portsleuth.css tokens and component styles",
+      "purpose": "Claude Design canvas bundle (received CD1.2, resolutions applied CD1.4): canvas index, 24 .dc.html artboards and portsleuth.css tokens and component styles",
       "fileCount": 26
     },
     {
