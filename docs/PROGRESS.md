@@ -86,9 +86,11 @@ Scaffold conflicts to handle:
 ## C2 discovery
 
 Time: planned 3 h / actual —
-Gate: G1 *(proposed)*: every listener from `Get-NetTCPConnection -State Listen` appears
-with the same port, address and PID (IPv4 and IPv6). Inaccessible metadata shows as partial,
-never omitted. Discovery runs without admin rights.
+Gate: G1 (confirmed 2026-11-28): every listener from `Get-NetTCPConnection -State Listen`
+appears with the same port, address and PID (IPv4 and IPv6). Inaccessible metadata shows as
+partial, never omitted. Discovery runs without admin rights.
+Plan approved 2026-11-28: about 1,050 lines in 7 commits, honest estimate 3.5 h (under the
+50% stop rule).
 
 - [ ] C2.1 data model
 - [ ] C2.2 listeners
@@ -96,6 +98,36 @@ never omitted. Discovery runs without admin rights.
 - [ ] C2.4 grouping
 - [ ] C2.5 robustness
 - [ ] C2.G gate G1
+
+Plan (estimates exclude lockfiles and generated graph files):
+
+- **C2.1** (~180): `ListeningSocket`, `ScanResult`, `MetadataStatus`, `ProcessIdentity` and
+  `identity_of` (None when pid, startTime or exePath is missing) in `models.rs` and
+  `types.ts`; `scan_busy` error kind; shared `fixtures/ipc/scan_result.json` checked byte for
+  byte by Rust and by type in TS; `startTime` is RFC 3339 UTC to the second.
+- **C2.2a/b** (~230): `PlatformAdapter` trait (`list_listeners`, `process_metadata`), pure
+  `scan.rs` core tested with a fake adapter, pure row parsing; Windows `GetExtendedTcpTable`
+  (`TCP_TABLE_OWNER_PID_LISTENER`, AF_INET and AF_INET6, sized retry, aligned buffer); one
+  failing family gives a warning, not an empty list. Integration test binds 127.0.0.1:0 and
+  [::1]:0 and finds its own PID. `scripts/test-servers.mjs` (plain Node, fixed high ports,
+  loopback, any, ::1, dual-stack ::, one child process).
+- **C2.3** (~200): sysinfo for only the scanned PIDs (`nothing()` + exe + user); SID to name
+  via `Users`; pure `classify()`; `permission_denied` only when a
+  `PROCESS_QUERY_LIMITED_INFORMATION` probe returns ERROR_ACCESS_DENIED; async
+  `scan_listening_ports` on `spawn_blocking` with its permission; security test bans
+  command-line, environment, cwd and root reads.
+- **C2.4** (~170): pure `groupBindings` (port, PID; null PID never merged; weakest status
+  wins) and `summarize`; temporary unstyled results table in `App.tsx` until C4.
+- **C2.5** (~150): 1.5 s metadata budget (sockets still returned, `unknown` + warning); one
+  scan at a time (`scan_busy`); `durationMs`; vanished PIDs keep their socket;
+  `examples/scan_json.rs --bench 20` fills BENCHMARKS.md.
+- **C2.G** (~120): `scripts/crosscheck-g1.mjs` diffs (address, port, PID) against two
+  `Get-NetTCPConnection` runs around one scan, plus names and paths against `Get-Process`.
+  Needs you: rows in `npm run tauri dev` with the test servers, a System or svchost row shown
+  as partial, one user name spot-checked against Task Manager.
+
+Risk: sysinfo `Users` may not resolve SYSTEM, LOCAL SERVICE or NETWORK SERVICE; if G1 shows
+that, C2.3 adds a `LookupAccountSidW` fallback.
 
 ## C3 design
 
@@ -211,10 +243,20 @@ Made during CD1 (details in `design/HANDOFF_SUMMARY.md`, Resolutions):
 | Terminate tiers | Protected (CLAUDE.md list) and unverifiable (no exePath) disabled; service accounts or Windows dir get an extra dialog warning | CD1.3 |
 | Search | Port, address, name, PID; `:port` exact; `user:` and `path:` prefixes | CD1.3 |
 
+Made at the start of C2 (approved 2026-11-28):
+
+| Decision | Value | Where |
+|---|---|---|
+| Socket API | Microsoft `windows` 0.62.2 (`GetExtendedTcpTable`), already in the tree via Tauri; no wrapper crate (`netstat2` last released 2025-08, `listeners` adds its own process lookup) | C2.2 |
+| Metadata crate | `sysinfo` 0.40.3 (0.40.4 is under 14 days old), MIT, `default-features = false`, features `system` and `user` | C2.3 |
+| `permission_denied` | Set only when a `PROCESS_QUERY_LIMITED_INFORMATION` probe returns ERROR_ACCESS_DENIED; sysinfo gives no reason for a missing field | C2.3 |
+| SPEC §7 additions | `ScanResult.durationMs`; `scan_busy` error kind | C2.1, C2.5 |
+| SPEC §8 layout | Cross-platform `scan.rs` core and a `platform/windows/` folder instead of one `windows.rs` | C2.2 |
+
 Open (decide when the chunk starts):
 
-- C2.2: IP Helper access through Microsoft's `windows` crate (`GetExtendedTcpTable`, proposed)
-  or a wrapper crate.
+- ~~C2.2: IP Helper access through Microsoft's `windows` crate (`GetExtendedTcpTable`, proposed)
+  or a wrapper crate.~~ Decided at C2 start: `windows` crate.
 - ~~C4.4: pause auto-refresh while the details panel or terminate dialog is open.~~ Decided
   in CD1.3: dialog and hidden window only.
 - C6: on access denied, explanation only, with no "relaunch as admin" control (proposed).
