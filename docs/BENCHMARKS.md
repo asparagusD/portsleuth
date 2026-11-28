@@ -8,6 +8,13 @@ the build profile (debug or release) and how it was measured. Machine details st
 
 | Date | Commit | Build | Sockets | Min (ms) | Median (ms) | Max (ms) | Method |
 |---|---|---|---|---|---|---|---|
+| 2026-11-28 | C2.5 | debug | 28 | 8.9 | 9.1 | 12.5 | `scan_json --bench 20` (same `scan_with_budget` path as the command), run 1 of 2; laptop, Windows 11, unelevated |
+| 2026-11-28 | C2.5 | debug | 28 | 8.7 | 9.4 | 12.7 | same, run 2 of 2 |
+| 2026-11-28 | C2.5 | release | 28 | 9.1 | 9.5 | 13.0 | same, release profile (LTO), run 1 of 2 |
+| 2026-11-28 | C2.5 | release | 28 | 8.6 | 8.9 | 12.3 | same, release profile (LTO), run 2 of 2 |
+
+Target median < 300 ms: met. Debug and release are about equal, so the time is spent in Windows
+calls (socket tables, process snapshot, user list), not in PortSleuth's code.
 
 ## First data after launch (process start → first rows rendered)
 

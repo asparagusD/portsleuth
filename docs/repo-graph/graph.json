@@ -106,7 +106,7 @@
       "path": "docs/BENCHMARKS.md",
       "kind": "file",
       "layer": "docs",
-      "purpose": "Empty measurement tables: scan time, first data, filter latency, idle CPU, memory under auto-refresh, installer size"
+      "purpose": "Measurement tables (scan time, first data, filter latency, idle CPU, memory under auto-refresh, installer size); scan time filled from C2.5"
     },
     {
       "path": "docs/DEBUG_LOG.md",
@@ -182,6 +182,15 @@
       "purpose": "Pins Rust 1.99.1 with clippy and rustfmt for local builds and CI"
     },
     {
+      "path": "scripts/test-servers.mjs",
+      "kind": "file",
+      "layer": "tooling",
+      "purpose": "Disposable Node TCP listeners on 127.0.0.1:3000, 0.0.0.0:8080 and [::1]:5173 that print port and PID and stay up until Ctrl+C",
+      "externals": [
+        "node:net"
+      ]
+    },
+    {
       "path": "skills-lock.json",
       "kind": "file",
       "layer": "agent",
@@ -203,19 +212,25 @@
       "path": "src-tauri/Cargo.toml",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Rust crate manifest: portsleuth bin plus portsleuth_lib, Tauri 2 (no plugins), serde and thiserror, size-optimised release profile"
+      "purpose": "Rust crate manifest: portsleuth bin plus portsleuth_lib, Tauri 2 (no plugins), serde, thiserror, log, env_logger (debug only), windows 0.62.2 and sysinfo 0.40.3 on Windows, size-optimised release profile"
     },
     {
       "path": "src-tauri/build.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Cargo build script: runs tauri-build with an app manifest listing commands so each needs an allow-<command> permission"
+      "purpose": "Cargo build script: runs tauri-build with an app manifest listing commands (ping, scan_listening_ports) so each needs an allow-<command> permission"
     },
     {
       "path": "src-tauri/capabilities/default.json",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Only capability, for the main window: no core or plugin APIs, just allow-ping"
+      "purpose": "Only capability, for the main window: no core or plugin APIs, just allow-ping and allow-scan-listening-ports, each with its reason"
+    },
+    {
+      "path": "src-tauri/examples/scan_json.rs",
+      "kind": "file",
+      "layer": "backend",
+      "purpose": "Example binary: prints one real scan as JSON (manual checks, G1 cross-check) or, with --bench N, times N budgeted scans and prints min/median/max"
     },
     {
       "path": "src-tauri/icons/**",
@@ -228,24 +243,26 @@
       "path": "src-tauri/src/commands/mod.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri commands, the whole IPC surface: ping returns { ok, platform, version } or an AppError",
+      "purpose": "Tauri commands, the whole IPC surface: ping, and async scan_listening_ports running the scan on a blocking worker; both return an AppError on failure",
       "commandsDefined": [
-        "ping"
+        "ping",
+        "scan_listening_ports"
       ]
     },
     {
       "path": "src-tauri/src/errors.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "AppError (thiserror): NotImplemented and ScanFailed, serialized as { kind, message } with a stable snake_case kind"
+      "purpose": "AppError (thiserror): NotImplemented, ScanFailed, Timeout and ScanBusy, serialized as { kind, message } with a stable snake_case kind"
     },
     {
       "path": "src-tauri/src/lib.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri builder: declares the backend modules, registers the ping command and runs the app; test asserts the window config",
+      "purpose": "Tauri builder: debug-only env_logger, declares the backend modules (platform and scan public for examples), registers ping and scan_listening_ports, runs the app; test asserts the window config",
       "commandsRegistered": [
-        "ping"
+        "ping",
+        "scan_listening_ports"
       ]
     },
     {
@@ -258,25 +275,37 @@
       "path": "src-tauri/src/models.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "IPC data types sent to the frontend (camelCase on the wire); currently PingResponse"
+      "purpose": "IPC data types (camelCase on the wire): PingResponse, ListeningSocket, ScanResult, ProcessDetails, OperationResult, MetadataStatus and ProcessIdentity with from_parts; tests pin exact JSON keys and enum strings"
     },
     {
       "path": "src-tauri/src/platform/linux.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Linux adapter stub: every operation returns a not_implemented AppError until Linux support lands"
+      "purpose": "Linux adapter stub: LinuxAdapter lists nothing and reads no metadata; every operation returns a not_implemented AppError until Linux support lands"
     },
     {
       "path": "src-tauri/src/platform/mod.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Platform adapter entry: compiles the Windows or Linux module as `current`; other targets fail to build"
+      "purpose": "Platform adapter entry: PlatformAdapter trait (platform, list_listeners, process_metadata), RawListener, ProcessFacts with normalization, and the Windows or Linux module compiled as current/CurrentAdapter"
     },
     {
-      "path": "src-tauri/src/platform/windows.rs",
+      "path": "src-tauri/src/platform/windows/metadata.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Windows adapter: platform name and support check (socket and process discovery arrive in C2)"
+      "purpose": "Windows process metadata: sysinfo refresh of only the scanned PIDs (exe and user on top of name, parent, start time), local-account user names, and an OpenProcess probe that flags real access-denied"
+    },
+    {
+      "path": "src-tauri/src/platform/windows/mod.rs",
+      "kind": "file",
+      "layer": "platform",
+      "purpose": "Windows adapter: GetExtendedTcpTable listener tables (IPv4 and IPv6) read into a bounds-checked buffer, pure port/address normalization and LISTEN filtering; delegates process metadata to metadata.rs"
+    },
+    {
+      "path": "src-tauri/src/scan.rs",
+      "kind": "file",
+      "layer": "backend",
+      "purpose": "Builds the ScanResult from a PlatformAdapter (one socket per listener, metadata once per PID, classify(), identity, limited-process warning) and runs it on a worker with a 5 s budget, timeout and busy errors, debug timing log"
     },
     {
       "path": "src-tauri/tauri.conf.json",
@@ -288,7 +317,7 @@
       "path": "src-tauri/tests/security_baseline.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Integration tests guarding the security baseline: no plugins, no broad permissions, each command in build.rs and allow-listed, strict CSPs, frozen prototype"
+      "purpose": "Integration tests guarding the security baseline: no plugins, no broad permissions, each command in build.rs and allow-listed, strict CSPs, frozen prototype, no command-line/environment/memory reads in src"
     },
     {
       "path": "src/App.test.tsx",
@@ -332,6 +361,21 @@
       ]
     },
     {
+      "path": "src/lib/grouping.test.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Tests grouping: IPv4+IPv6 pair, two PIDs on one port, PID-less rows kept apart, duplicates collapsed, sort order, and summary counts on the mock fixtures",
+      "externals": [
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/lib/grouping.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Pure scan shaping: groupBindings (one group per pid and port with every address, PID-less rows never merged, exact duplicates collapsed, sorted) and summarize (raw sockets, unique ports, distinct PIDs)"
+    },
+    {
       "path": "src/lib/mock/backend.ts",
       "kind": "file",
       "layer": "api",
@@ -341,7 +385,7 @@
       "path": "src/lib/mock/fixtures.test.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Tests that the scan fixtures contain every required scenario and that empty and large have the right sizes",
+      "purpose": "Tests that the scan fixtures contain every required scenario, sizes for empty and large, identity only when pid, start time and path are known, RFC 3339 start times",
       "externals": [
         "vitest"
       ]
@@ -350,13 +394,13 @@
       "path": "src/lib/mock/fixtures.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty and a 250-row large set"
+      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty and a 250-row large set; identity derived as in Rust"
     },
     {
       "path": "src/lib/types.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "IPC contract types: PingResponse, ListeningSocket, ScanResult, MetadataStatus, AppErrorKind and AppError"
+      "purpose": "IPC contract types mirroring models.rs and errors.rs: PingResponse, ListeningSocket, ScanResult, ProcessDetails, OperationResult, MetadataStatus, ProcessIdentity, AppErrorKind (incl. timeout, scan_busy) and AppError"
     },
     {
       "path": "src/main.tsx",
@@ -476,6 +520,11 @@
       "kind": "use"
     },
     {
+      "from": "src-tauri/src/commands/mod.rs",
+      "to": "src-tauri/src/scan.rs",
+      "kind": "use"
+    },
+    {
       "from": "src-tauri/src/lib.rs",
       "to": "src-tauri/src/commands/mod.rs",
       "kind": "mod"
@@ -501,8 +550,28 @@
       "kind": "mod"
     },
     {
+      "from": "src-tauri/src/lib.rs",
+      "to": "src-tauri/src/scan.rs",
+      "kind": "mod"
+    },
+    {
       "from": "src-tauri/src/platform/linux.rs",
       "to": "src-tauri/src/errors.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/platform/linux.rs",
+      "to": "src-tauri/src/models.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/platform/mod.rs",
+      "to": "src-tauri/src/errors.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/platform/mod.rs",
+      "to": "src-tauri/src/models.rs",
       "kind": "use"
     },
     {
@@ -512,12 +581,42 @@
     },
     {
       "from": "src-tauri/src/platform/mod.rs",
-      "to": "src-tauri/src/platform/windows.rs",
+      "to": "src-tauri/src/platform/windows/mod.rs",
       "kind": "mod"
     },
     {
-      "from": "src-tauri/src/platform/windows.rs",
+      "from": "src-tauri/src/platform/windows/metadata.rs",
+      "to": "src-tauri/src/platform/mod.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/platform/windows/mod.rs",
       "to": "src-tauri/src/errors.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/platform/windows/mod.rs",
+      "to": "src-tauri/src/models.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/platform/windows/mod.rs",
+      "to": "src-tauri/src/platform/windows/metadata.rs",
+      "kind": "mod"
+    },
+    {
+      "from": "src-tauri/src/scan.rs",
+      "to": "src-tauri/src/errors.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/scan.rs",
+      "to": "src-tauri/src/models.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/scan.rs",
+      "to": "src-tauri/src/platform/mod.rs",
       "kind": "use"
     },
     {
@@ -557,6 +656,26 @@
     },
     {
       "from": "src/lib/api.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/grouping.test.ts",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/grouping.test.ts",
+      "to": "src/lib/mock/fixtures.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/grouping.test.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/grouping.ts",
       "to": "src/lib/types.ts",
       "kind": "import"
     },
@@ -621,8 +740,12 @@
     },
     {
       "name": "scan_listening_ports",
-      "definedIn": [],
-      "registeredIn": [],
+      "definedIn": [
+        "src-tauri/src/commands/mod.rs"
+      ],
+      "registeredIn": [
+        "src-tauri/src/lib.rs"
+      ],
       "invokedFrom": [
         "src/lib/api.ts"
       ]

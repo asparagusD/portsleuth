@@ -47,6 +47,23 @@ describe('default scan fixture', () => {
     );
   });
 
+  it('has a process identity exactly when pid, startTime and executablePath are all known', () => {
+    for (const s of [...sockets, ...scanFixture('large').sockets]) {
+      const complete = s.pid !== null && s.startTime !== null && s.executablePath !== null;
+      expect(s.processIdentity).toEqual(
+        complete ? { pid: s.pid, startTime: s.startTime, exePath: s.executablePath } : null,
+      );
+    }
+    // System has no executable path, so it can never be verified for termination.
+    expect(sockets.find((s) => s.pid === 4)?.processIdentity).toBeNull();
+  });
+
+  it('uses RFC 3339 UTC start times to the second', () => {
+    for (const s of sockets) {
+      if (s.startTime !== null) expect(s.startTime).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+    }
+  });
+
   it('only uses LISTENING TCP sockets on the windows platform', () => {
     expect(base.platform).toBe('windows');
     for (const s of sockets) expect(s).toMatchObject({ protocol: 'TCP', state: 'LISTENING' });

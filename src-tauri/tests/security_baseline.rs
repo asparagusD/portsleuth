@@ -69,8 +69,12 @@ fn capability_grants_no_plugin_or_default_sets() {
             let command = perm
                 .strip_prefix("allow-")
                 .unwrap_or_else(|| panic!("app permission {perm} must be allow-<command>"));
+            // Tauri names a command's permission with `_` turned into `-`
+            // (scan_listening_ports -> allow-scan-listening-ports).
             assert!(
-                manifest_commands().iter().any(|c| c == command),
+                manifest_commands()
+                    .iter()
+                    .any(|c| c.replace('_', "-") == command),
                 "{perm} has no matching command in build.rs"
             );
         }
@@ -164,4 +168,53 @@ fn every_registered_command_is_in_the_permission_manifest() {
         manifest_commands(),
         "registered commands and build.rs commands must match"
     );
+}
+
+/// Every `.rs` file under `dir`, recursively.
+fn rust_sources(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+    for entry in std::fs::read_dir(dir).expect("read source dir") {
+        let path = entry.expect("dir entry").path();
+        if path.is_dir() {
+            rust_sources(&path, out);
+        } else if path.extension().is_some_and(|e| e == "rs") {
+            out.push(path);
+        }
+    }
+}
+
+#[test]
+fn no_code_reads_command_lines_environment_or_process_memory() {
+    // CLAUDE.md constraint 5. These sysinfo calls read command lines, environment, working
+    // directory or root (from process memory), or refresh everything at once.
+    let banned = [
+        "with_cmd",
+        "with_environ",
+        "with_cwd",
+        "with_root",
+        ".cmd()",
+        ".environ()",
+        ".cwd()",
+        ".root()",
+        "everything()",
+        "new_all(",
+        "refresh_all(",
+        "std::env::vars",
+        "env::var(",
+    ];
+    let mut files = Vec::new();
+    rust_sources(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+        &mut files,
+    );
+    assert!(files.len() > 5, "found the backend sources");
+    for file in files {
+        let text = std::fs::read_to_string(&file).expect("read source");
+        for pattern in banned {
+            assert!(
+                !text.contains(pattern),
+                "{} contains `{pattern}`",
+                file.display()
+            );
+        }
+    }
 }
