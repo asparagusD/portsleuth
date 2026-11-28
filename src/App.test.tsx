@@ -43,7 +43,11 @@ describe('App shell', () => {
     api.ping.mockResolvedValue(PING);
     api.scanListeningPorts.mockRejectedValue({ kind: 'scan_failed', message: 'boom' });
     render(<App />);
-    expect((await screen.findByText(/Scan failed/)).textContent).toBe('Scan failed · boom');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('Scan failed · boom');
+    expect(alert.getAttribute('title')).toBe('Scan failed · boom');
+    expect(alert.className).toContain('text-error');
+    expect(screen.queryByRole('status')).toBeNull();
     expect(summaryValue('Processes')).toBe('—');
     expect(screen.queryByText(/partial metadata/)).toBeNull();
   });

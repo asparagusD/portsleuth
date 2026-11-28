@@ -1,5 +1,6 @@
 // Status bar (SHAPE.md §3.5): scan status, a permission warning when some processes could not
-// be fully read, platform on the right. Status colours appear only on the dot and the icon.
+// be fully read, platform on the right. Status colours appear on the dot and the icon, and on
+// the whole scan segment when a scan fails.
 import { TriangleAlert } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { iconProps } from './ui/icon';
@@ -24,7 +25,18 @@ export function StatusBar({
 }) {
   return (
     <footer className="flex h-7 shrink-0 items-center gap-4 border-t border-line bg-surface px-3 text-[11.5px] whitespace-nowrap text-fg-2">
-      <span role="status" className="flex min-w-0 items-center gap-1.5">
+      {/* A failure remounts as an alert so screen readers announce it at once; the whole
+          segment turns error-coloured (handoff .ps-status--error) and keeps the full text in a
+          title when it truncates. */}
+      <span
+        key={status.kind === 'failed' ? 'alert' : 'status'}
+        role={status.kind === 'failed' ? 'alert' : 'status'}
+        title={statusText(status)}
+        className={cn(
+          'flex min-w-0 items-center gap-1.5',
+          status.kind === 'failed' && 'text-error',
+        )}
+      >
         <span
           aria-hidden="true"
           className={cn(
