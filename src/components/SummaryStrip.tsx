@@ -5,7 +5,7 @@ import type { ScanSummary } from '../lib/grouping';
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-px border-r border-line pr-6 last:border-r-0 last:pr-0">
-      <span className="text-xs text-fg-3">{label}</span>
+      <span className="text-[11.5px] leading-4 font-medium text-fg-3">{label}</span>
       <span className="num text-xl leading-[22px] font-medium">{value}</span>
     </div>
   );
