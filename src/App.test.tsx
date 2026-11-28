@@ -32,6 +32,14 @@ describe('App shell', () => {
     expect(summaryValue('Listening sockets')).toBe('7');
     expect(summaryValue('Unique ports')).toBe('6');
     expect(summaryValue('Processes')).toBe('5');
+    // A description list: each value is announced with its label.
+    expect(screen.getAllByRole('term').map((t) => t.textContent)).toEqual([
+      'Listening sockets',
+      'Unique ports',
+      'Processes',
+      'Last refreshed',
+    ]);
+    expect(screen.getAllByRole('definition')).toHaveLength(4);
     expect(screen.getByText(/2 processes have partial metadata/).getAttribute('title')).toMatch(
       /did not let PortSleuth read some details/,
     );
