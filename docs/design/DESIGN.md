@@ -66,6 +66,25 @@ Declared in `src/styles/fonts.css`, Latin subset only, emitted as files beside t
 package's `LICENSE`; they go into the installer's third-party notices in C9. Icons:
 `lucide-react` 1.73.0 (ISC).
 
+## Primitives
+
+`src/components/ui/`, shadcn/ui sources (registry, shadcn 4.23.0) restyled to the handoff:
+
+- **Theming by variable mapping:** components use only theme names (`bg-primary`,
+  `border-input`, `text-muted-foreground`, `bg-accent` for hover, `text-destructive`) that
+  `src/styles/index.css` maps to the handoff tokens. No colour literals in components.
+  Component edits were limited to the handoff's sizes (28 px controls, 30 px search, 36 px
+  rows), its variant set (default, primary, ghost, danger, plus the `isDefault` ring), and
+  dropping `outline-none` so the base focus ring always shows.
+- **From shadcn:** button, input, table, tooltip (Radix), switch (Radix), badge (platform
+  plus status variants). Added: `kbd` and `icon.ts` (shared Lucide settings).
+- **Not from shadcn (C3.2 decision, CSP):** Radix Dialog's scroll lock and sonner both inject
+  `<style>` tags that `style-src 'self'` blocks. `dialog.tsx` uses the native `<dialog>`
+  (`showModal`, Esc routed to `onClose`, focus to the child marked `data-autofocus`), and
+  `toast.tsx` is a presentational toast; the toast queue, timing and live region are C6.
+- **Known gap for C8.3:** in light, the `ok` (4.30:1) and `error` (4.47:1) status tags fall
+  just under 4.5:1 for 11 px text; dark passes everywhere (lowest text pair 4.86:1).
+
 ## Rules every screen follows
 
 1. **Data type:** ports, PIDs, addresses, paths and counts use JetBrains Mono with tabular

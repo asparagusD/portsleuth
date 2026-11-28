@@ -279,6 +279,15 @@ Made at the start of C2 (approved 2026-11-28):
 | SPEC §7 additions | `ScanResult.durationMs`; `scan_busy` error kind | C2.1, C2.5 |
 | SPEC §8 layout | Cross-platform `scan.rs` core and a `platform/windows/` folder instead of one `windows.rs` | C2.2 |
 
+Made during C3 (confirmed by the user 2026-11-29):
+
+| Decision | Value | Where |
+|---|---|---|
+| Fonts | Inter + JetBrains Mono kept from the handoff over the taste skill's Inter ban | C3.2 |
+| Colour format | Handoff hex converted to OKLCH, values unchanged | C3.2a |
+| Dev CSS under CSP | Fixed `style-src` nonce in `devCsp` only, set by `vite serve` | C3.2a |
+| Dialog and toasts | Native `<dialog>` and an in-house toast instead of Radix Dialog and sonner, which inject `<style>` tags the production CSP blocks | C3.2b |
+
 Open (decide when the chunk starts):
 
 - ~~C2.2: IP Helper access through Microsoft's `windows` crate (`GetExtendedTcpTable`, proposed)

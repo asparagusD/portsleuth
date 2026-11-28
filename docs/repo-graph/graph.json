@@ -363,6 +363,110 @@
       ]
     },
     {
+      "path": "src/components/ui/badge.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "shadcn badge restyled: outline platform badge plus ok/warn/denied/error status tags with optional dot",
+      "externals": [
+        "class-variance-authority",
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ui/button.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "shadcn button restyled to the handoff: 28 px, default/primary/ghost/danger variants, icon size, isDefault accent ring",
+      "externals": [
+        "@radix-ui/react-slot",
+        "class-variance-authority",
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ui/dialog.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Native <dialog> modal (CSP-safe instead of Radix Dialog): showModal, Esc to onClose, data-autofocus focus, handoff styling",
+      "externals": [
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ui/icon.ts",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Shared Lucide icon props: 14 px, absolute 1.5 px stroke, aria-hidden"
+    },
+    {
+      "path": "src/components/ui/input.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "shadcn input restyled to the handoff search field: 30 px, inset ground, accent border and halo on focus",
+      "externals": [
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ui/kbd.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Keycap from the handoff (F5, Ctrl F, Esc): mono 11 px on the inset ground",
+      "externals": [
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ui/switch.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "shadcn switch (Radix) restyled to the handoff: 28 x 16 track, 12 px knob, accent when on",
+      "externals": [
+        "@radix-ui/react-switch",
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ui/table.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "shadcn table restyled to the handoff: 30 px head, 36 px truncating cells, hover and selected rows, inset row focus",
+      "externals": [
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ui/toast.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Presentational toast (CSP-safe instead of sonner): tone dot, title, body, dismiss button; queue arrives in C6",
+      "externals": [
+        "lucide-react",
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ui/tooltip.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "shadcn tooltip (Radix) restyled: raised ground, 11 px text, fade, 500 ms provider delay, no arrow",
+      "externals": [
+        "@radix-ui/react-tooltip",
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ui/ui.test.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Tests for the primitives: button type and focus classes, switch role, status-only badge colours, dialog focus and Esc, toast dismiss",
+      "externals": [
+        "@testing-library/react",
+        "react",
+        "vitest"
+      ]
+    },
+    {
       "path": "src/lib/api.test.ts",
       "kind": "file",
       "layer": "frontend",
@@ -425,6 +529,16 @@
       "kind": "file",
       "layer": "api",
       "purpose": "IPC contract types mirroring models.rs and errors.rs: PingResponse, ListeningSocket, ScanResult, ProcessDetails, OperationResult, MetadataStatus, ProcessIdentity, AppErrorKind (incl. timeout, scan_busy) and AppError"
+    },
+    {
+      "path": "src/lib/utils.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "cn() class-name helper (clsx + tailwind-merge) used by the UI primitives",
+      "externals": [
+        "clsx",
+        "tailwind-merge"
+      ]
     },
     {
       "path": "src/main.tsx",
@@ -675,6 +789,86 @@
     {
       "from": "src/App.tsx",
       "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/badge.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/button.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/dialog.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/input.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/kbd.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/switch.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/table.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/toast.tsx",
+      "to": "src/components/ui/button.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/toast.tsx",
+      "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/toast.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/tooltip.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/ui.test.tsx",
+      "to": "src/components/ui/badge.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/ui.test.tsx",
+      "to": "src/components/ui/button.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/ui.test.tsx",
+      "to": "src/components/ui/dialog.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/ui.test.tsx",
+      "to": "src/components/ui/switch.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/ui.test.tsx",
+      "to": "src/components/ui/toast.tsx",
       "kind": "import"
     },
     {
