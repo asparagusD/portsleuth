@@ -97,7 +97,18 @@ Plan approved 2026-11-28: about 1,050 lines in 7 commits, honest estimate 3.5 h 
 - [x] C2.3 metadata
 - [x] C2.4 grouping
 - [x] C2.5 robustness
-- [ ] C2.G gate G1
+- [x] C2.G gate G1
+
+**G1: PASS** (2026-11-28, unelevated, with `scripts/test-servers.mjs` running; verdict
+confirmed by the user). Note: PortSleuth listed 31 sockets and `Get-NetTCPConnection -State
+Listen` listed 29. All 29 are in PortSleuth with the same address, port and PID. The 2 extra
+(`0.0.0.0:445` PID 4, `0.0.0.0:7680` PID 3568) are real: `Get-NetTCPConnection` shows only their
+`::` twins, while `netstat -ano` lists both with the same PIDs, and netstat matches PortSleuth
+exactly (31 = 31, nothing missing either way). Why the PowerShell provider skips them is not
+known. Other checks: the three test-server sockets present and `available`; every row with a PID
+has a status (26 `permission_denied`, 5 `available`); name, parent, start time and path for 5
+random PIDs match CIM / Get-Process (start time and path compared where PortSleuth had them);
+median scan about 9 ms (BENCHMARKS.md).
 
 Plan (estimates exclude lockfiles and generated graph files):
 
