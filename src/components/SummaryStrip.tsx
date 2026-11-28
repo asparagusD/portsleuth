@@ -4,7 +4,7 @@
 // relative age ("2 min ago"), with the exact time in a tooltip; after 5 minutes it turns warn
 // to nudge a refresh (Resolution 1), never to start one.
 import { useEffect, useState } from 'react';
-import { formatAge, isStale } from '../lib/age';
+import { formatAge, formatClock, isStale } from '../lib/age';
 import type { ScanSummary } from '../lib/grouping';
 import { cn } from '../lib/utils';
 
@@ -29,15 +29,6 @@ function Stat({
   );
 }
 
-function clock(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  });
-}
-
 /** Re-renders this stat once a second; no rescans, nothing else re-renders. */
 function useNow(intervalMs: number): number {
   const [now, setNow] = useState(() => Date.now());
@@ -56,7 +47,7 @@ function LastRefreshed({ scannedAt }: { scannedAt: string }) {
     <Stat
       label="Last refreshed"
       value={formatAge(elapsed)}
-      title={`Last refreshed ${date} at ${clock(scannedAt)}`}
+      title={`Last refreshed ${date} at ${formatClock(scannedAt)}`}
       className={cn(isStale(elapsed) && 'text-warn')}
     />
   );

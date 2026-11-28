@@ -175,7 +175,7 @@ Time: planned 3 h / actual —
 - [x] C4.2 table
 - [x] C4.3 search
 - [x] C4.4 refresh
-- [ ] C4.5 states
+- [x] C4.5 states
 - [ ] C4.6 test pass
 
 Plan approved 2026-11-29: about 1,250 lines in about 10 commits, honest estimate 3.5 h (17% over
@@ -339,6 +339,8 @@ Made at the start of C4 (approved 2026-11-29):
 | PID / User gap (critique #7) | 24 px gap before the User column instead of the handoff's 16 px, approved by the user 2026-11-29 | C4.3 |
 | Last refreshed | Live relative age as the value ("2 min ago"), exact date and time in a tooltip, warn after 5 min, by the C4.4 brief; replaces Resolution 1's clock with the age under it and answers critique question 2 | C4.4 |
 | Refresh progress | Button stays focusable but inert (`aria-disabled`, `aria-busy`) with an accent, pulsing icon; the table stays visible | C4.4 |
+| State copy | Handoff copy kept where factual; the scan-failed text shows the backend's own message instead of the handoff's guessed cause ("Windows didn't return the TCP listener table"); no-match names the active search or filter | C4.5 |
+| Status-bar warnings | `ScanResult.warnings` word for word, quiet tertiary text without the triangle (D2), cut to one line with the full text on hover; it gives way before the scan status | C4.5 |
 
 Open (decide when the chunk starts):
 

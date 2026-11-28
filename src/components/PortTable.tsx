@@ -10,13 +10,14 @@ import { Badge } from './ui/badge';
 import { iconProps } from './ui/icon';
 
 // Handoff grid; at ≤ 700 px of main width (the 960 window with the panel open) the User column
-// hides and the columns tighten. Tailwind's @max-[N] means width < N, hence 701.
-const COLUMNS =
+// hides and the columns tighten. Tailwind's @max-[N] means width < N, hence 701. Head, body
+// and skeleton all reserve the scrollbar gutter, so columns line up with or without a scrollbar.
+export const COLUMNS =
   'grid grid-cols-[76px_minmax(170px,1.2fr)_minmax(180px,1.4fr)_72px_minmax(140px,1fr)_28px] items-center gap-x-4 px-4 @max-[701px]:grid-cols-[64px_minmax(140px,1fr)_minmax(150px,1.2fr)_60px_20px] @max-[701px]:gap-x-3.5';
 const HIDE_NARROW = '@max-[701px]:hidden';
 // Critique #7 (approved): 8 px on top of the 16 px column gap, so right-aligned PIDs and
 // left-aligned users no longer read as one value.
-const USER_COLUMN = `pl-2 ${HIDE_NARROW}`;
+export const USER_COLUMN = `pl-2 ${HIDE_NARROW}`;
 const MAX_CHIPS = 4;
 
 /** Why a process name could not be shown (PRODUCT.md: say why, never guess). */
@@ -110,6 +111,7 @@ export function PortTable({
   onSelect,
   onOpen,
   empty = null,
+  busy = false,
 }: {
   /** Binding groups in groupBindings order. */
   groups: BindingGroup[];
@@ -117,8 +119,10 @@ export function PortTable({
   onSelect: (key: string) => void;
   /** Enter or click; the details panel arrives in C5. */
   onOpen: (key: string) => void;
-  /** Shown in the body when there are no rows (states are designed in C4.5). */
+  /** Shown below the column head when there are no rows: loading, empty, no-match or failure. */
   empty?: ReactNode;
+  /** A first scan is running (aria-busy on the grid). */
+  busy?: boolean;
 }) {
   const [sort, setSort] = useState(DEFAULT_SORT);
   const rows = useMemo(() => sortGroups(groups, sort), [groups, sort]);
@@ -158,9 +162,10 @@ export function PortTable({
         role="grid"
         aria-label="Listening ports"
         aria-rowcount={rows.length + 1}
-        className="flex min-h-0 flex-1 flex-col"
+        aria-busy={busy}
+        className={cn('flex min-h-0 flex-col', rows.length > 0 && 'flex-1')}
       >
-        <div role="rowgroup" className="shrink-0">
+        <div role="rowgroup" className="shrink-0 overflow-y-hidden [scrollbar-gutter:stable]">
           <div
             role="row"
             aria-rowindex={1}
@@ -198,8 +203,11 @@ export function PortTable({
             })}
           </div>
         </div>
-        <div ref={body} role="rowgroup" className="min-h-0 flex-1 overflow-y-auto">
-          {rows.length === 0 && empty}
+        <div
+          ref={body}
+          role="rowgroup"
+          className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
+        >
           {rows.map((g, i) => {
             const selected = g.key === selectedKey;
             return (
@@ -262,6 +270,8 @@ export function PortTable({
           })}
         </div>
       </div>
+      {/* Outside the grid, so the grid holds only rows; fills the space the rows would. */}
+      {rows.length === 0 && empty}
     </section>
   );
 }

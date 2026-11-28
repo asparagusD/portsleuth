@@ -27,7 +27,8 @@ export function Toolbar({
 }: {
   query: string;
   filter: QuickFilter;
-  counts: Record<QuickFilter, number>;
+  /** Rows each filter would show; null before any scan has succeeded (no invented zeros). */
+  counts: Record<QuickFilter, number> | null;
   /** "15 ports" or "4 of 15 ports"; empty before the first scan. */
   label: string;
   onQueryChange: (query: string) => void;
@@ -83,7 +84,9 @@ export function Toolbar({
                 )}
               >
                 {name}
-                <span className="num text-[11px] font-normal text-fg-3">{counts[id]}</span>
+                {counts && (
+                  <span className="num text-[11px] font-normal text-fg-3">{counts[id]}</span>
+                )}
               </button>
             );
           })}

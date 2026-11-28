@@ -18,3 +18,13 @@ export function formatAge(elapsedMs: number): string {
 export function isStale(elapsedMs: number): boolean {
   return elapsedMs >= STALE_AFTER_MS;
 }
+
+/** Local wall-clock time, 24 h with seconds ("14:32:07"), for tooltips and the failure banner. */
+export function formatClock(iso: string): string {
+  return new Date(iso).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  });
+}

@@ -6,6 +6,10 @@ export type FixtureName = 'default' | 'empty' | 'error' | 'large' | 'flaky';
 
 export const MOCK_USER = 'MOCKHOST\\dev';
 const SCANNED_AT = '2026-11-28T12:00:00Z';
+const LIMITED_WARNING_2 =
+  'Some process details were unavailable for 2 processes, usually because Windows restricts ' +
+  'access to system and elevated processes. PortSleuth runs without administrator rights and ' +
+  'does not ask for them.';
 
 /** Same rule as ProcessIdentity::from_parts in Rust: all three parts, or null. */
 function identityOf(
@@ -110,5 +114,8 @@ function largeSockets(): ListeningSocket[] {
 /** The scan result for a fixture; `error` has no result (the mock rejects instead). */
 export function scanFixture(name: Exclude<FixtureName, 'error' | 'flaky'>): ScanResult {
   const sockets = name === 'empty' ? [] : name === 'large' ? largeSockets() : DEFAULT_SOCKETS;
-  return { sockets, scannedAt: SCANNED_AT, platform: 'windows', warnings: [], durationMs: 12 };
+  // The default fixture has two processes with limited metadata (PID 3120 denied, PID 4 partial),
+  // so it carries the backend's warning for them, word for word (scan.rs limited_warning).
+  const warnings = name === 'default' ? [LIMITED_WARNING_2] : [];
+  return { sockets, scannedAt: SCANNED_AT, platform: 'windows', warnings, durationMs: 12 };
 }

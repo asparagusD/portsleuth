@@ -353,7 +353,7 @@
       "path": "src/App.test.tsx",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "App tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel, local search and filters without rescans, Ctrl+F and Esc, no-match note; Last refreshed age, tooltip and stale colour; Refresh progress with rows kept; F5 without reload; auto-refresh switch and paused note",
+      "purpose": "App tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel, local search and filters without rescans, Ctrl+F and Esc, no-match note; Last refreshed age, tooltip and stale colour; Refresh progress with rows kept; F5 without reload; auto-refresh switch and paused note; SPEC section 6 states: skeleton while loading, no ports, no matches by search and by filter, failure with and without earlier results",
       "externals": [
         "@testing-library/react",
         "vitest"
@@ -363,7 +363,7 @@
       "path": "src/App.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Root component: platform ping, scan state from useScan, Refresh and F5, auto-refresh paused while hidden or a dialog is open, search and quick filters with Ctrl+F, rows and selection passed to the toolbar and ports table (interim body text until C4.5)",
+      "purpose": "Root component: platform ping, scan state from useScan, Refresh and F5, auto-refresh paused while hidden or a dialog is open, search and quick filters with Ctrl+F, and the table, failure banner and empty, no-match, loading or failure state it shows",
       "externals": [
         "react"
       ]
@@ -407,7 +407,7 @@
       "path": "src/components/PortTable.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Ports table: ARIA grid of binding groups (port, address chips, process with Unknown/Partial labels and reasons, PID, user, chevron), sortable headers with aria-sort, roving focus with arrows, Home, End and Enter, User column 8 px further from PID and hidden at 700 px container width",
+      "purpose": "Ports table: ARIA grid of binding groups (port, address chips, process with Unknown/Partial labels and reasons, PID, user, chevron), sortable headers with aria-sort, roving focus with arrows, Home, End and Enter, User column 8 px further from PID and hidden at 700 px container width; reserved scrollbar gutter keeps head and rows aligned; empty slot rendered outside the grid",
       "externals": [
         "lucide-react",
         "react"
@@ -417,10 +417,7 @@
       "path": "src/components/StatusBar.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Status bar: scan status with status dot and scan duration, partial-metadata warning count, 'Auto-refresh paused' note, platform label",
-      "externals": [
-        "lucide-react"
-      ]
+      "purpose": "Status bar: scan status with status dot and duration, the scan's own warnings as a quiet one-line note (full text on hover), 'Auto-refresh paused' note, platform label"
     },
     {
       "path": "src/components/SummaryStrip.tsx",
@@ -428,6 +425,16 @@
       "layer": "ui",
       "purpose": "Summary strip: listening sockets, unique ports, processes, and Last refreshed as a live relative age with the exact time in a tooltip (warn after 5 min); dashes until a scan succeeds",
       "externals": [
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/TableStates.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Table-area states: 10 skeleton rows in the table columns, no listening ports, no matches (names the search or filter, clears both), scan failed with no results (backend reason, Retry), and the failure banner that keeps earlier results",
+      "externals": [
+        "lucide-react",
         "react"
       ]
     },
@@ -445,7 +452,7 @@
       "path": "src/components/Toolbar.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Toolbar: search field (Ctrl F / Esc keycap, Esc clears search and filter), quick filter buttons with aria-pressed and counts, row count label hidden at 700 px container width",
+      "purpose": "Toolbar: search field (Ctrl F / Esc keycap, Esc clears search and filter), quick filter buttons with aria-pressed and counts (none before a scan succeeds), row count label hidden at 700 px container width",
       "externals": [
         "lucide-react",
         "react"
@@ -587,7 +594,7 @@
       "path": "src/lib/age.ts",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "Pure age helpers for Last refreshed: 'just now', seconds, minutes, hours and days ago, and the 5-minute stale threshold"
+      "purpose": "Pure age helpers for Last refreshed: 'just now', seconds, minutes, hours and days ago, and the 5-minute stale threshold; local 24 h clock format"
     },
     {
       "path": "src/lib/api.test.ts",
@@ -660,7 +667,7 @@
       "path": "src/lib/mock/fixtures.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty and a 250-row large set; identity derived as in Rust"
+      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty and a 250-row large set; identity derived as in Rust; the default carries the backend's limited-process warning word for word"
     },
     {
       "path": "src/lib/sortGroups.test.ts",
@@ -999,12 +1006,22 @@
     },
     {
       "from": "src/App.tsx",
+      "to": "src/components/TableStates.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
       "to": "src/components/Toolbar.tsx",
       "kind": "import"
     },
     {
       "from": "src/App.tsx",
       "to": "src/components/TopBar.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
+      "to": "src/lib/age.ts",
       "kind": "import"
     },
     {
@@ -1074,11 +1091,6 @@
     },
     {
       "from": "src/components/StatusBar.tsx",
-      "to": "src/components/ui/icon.ts",
-      "kind": "import"
-    },
-    {
-      "from": "src/components/StatusBar.tsx",
       "to": "src/lib/utils.ts",
       "kind": "import"
     },
@@ -1094,6 +1106,36 @@
     },
     {
       "from": "src/components/SummaryStrip.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TableStates.tsx",
+      "to": "src/components/PortTable.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TableStates.tsx",
+      "to": "src/components/ui/button.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TableStates.tsx",
+      "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TableStates.tsx",
+      "to": "src/components/ui/kbd.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TableStates.tsx",
+      "to": "src/lib/filter.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TableStates.tsx",
       "to": "src/lib/utils.ts",
       "kind": "import"
     },

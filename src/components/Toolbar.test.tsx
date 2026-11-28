@@ -69,4 +69,10 @@ describe('Toolbar', () => {
     setup();
     expect(document.body.textContent).not.toMatch(/dev server/i);
   });
+
+  it('shows no counts before any scan has succeeded, rather than zeros', () => {
+    setup({ counts: null, label: '' });
+    const all = screen.getByRole('button', { name: 'All' });
+    expect(all.textContent).toBe('All');
+  });
 });
