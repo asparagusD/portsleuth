@@ -42,7 +42,7 @@ Commands marked C1 do not exist until the scaffold chunk; do not claim to have r
 
 - No Tauri plugins at all; adding one needs the user's OK, and never the shell plugin.
 - One capability (`src-tauri/capabilities/default.json`, main window) listed explicitly in `tauri.conf.json`; it grants no `core:default` set, and each permission added later is named with its reason.
-- Production CSP is `'self'`-only with IPC as the sole `connect-src` and no `unsafe-*`. `devCsp` adds only the React Refresh preamble hash and Vite's HMR websocket, and the Vite dev server sends it itself because Tauri injects no CSP in dev.
+- Production CSP is `'self'`-only with IPC as the sole `connect-src` and no `unsafe-*`. `devCsp` adds only the React Refresh preamble hash, Vite's HMR websocket and one fixed `style-src` nonce for Vite's injected dev CSS (`DEV_STYLE_NONCE`, serve only), and the Vite dev server sends it itself because Tauri injects no CSP in dev.
 - Vite inlines no assets (`assetsInlineLimit: 0`); `freezePrototype` is on and `withGlobalTauri` stays off.
 - `src-tauri/tests/security_baseline.rs` enforces all of this; never weaken a test to make a change pass.
 

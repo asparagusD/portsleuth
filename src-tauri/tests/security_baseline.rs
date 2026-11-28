@@ -8,6 +8,7 @@ const TAURI_CONF: &str = include_str!("../tauri.conf.json");
 const CAPABILITY: &str = include_str!("../capabilities/default.json");
 const BUILD_RS: &str = include_str!("../build.rs");
 const LIB_RS: &str = include_str!("../src/lib.rs");
+const VITE_CONFIG: &str = include_str!("../../vite.config.ts");
 
 /// Commands listed in build.rs `AppManifest::commands(&[...])`.
 fn manifest_commands() -> Vec<String> {
@@ -140,6 +141,23 @@ fn dev_csp_only_adds_hmr_needs() {
                 "dev script-src may only add hashes: {extra:?}"
             ),
             "connect-src" => assert_eq!(extra, [&"ws://localhost:1420"]),
+            // Vite's dev server injects CSS as <style> tags; it tags them with one fixed nonce.
+            "style-src" => {
+                assert_eq!(extra.len(), 1, "dev style-src may add one nonce: {extra:?}");
+                let nonce = extra[0]
+                    .strip_prefix("'nonce-")
+                    .and_then(|n| n.strip_suffix('\''))
+                    .expect("dev style-src may only add a nonce");
+                assert!(
+                    VITE_CONFIG.contains(&format!("DEV_STYLE_NONCE = '{nonce}'")),
+                    "vite.config.ts must define the same nonce"
+                );
+                assert!(
+                    VITE_CONFIG
+                        .contains("html: command === 'serve' ? { cspNonce: DEV_STYLE_NONCE }"),
+                    "the nonce must be used only by the dev server, never in builds"
+                );
+            }
             _ => assert!(extra.is_empty(), "dev must not loosen {name}: {extra:?}"),
         }
     }

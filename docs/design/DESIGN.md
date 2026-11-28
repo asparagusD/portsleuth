@@ -5,9 +5,10 @@ first) and `design/handoff/project/portsleuth.css` → [`BRIEF.md`](BRIEF.md) �
 defaults from the Impeccable and taste skills. Product truth lives in
 [`PRODUCT.md`](PRODUCT.md); the main-window plan is in [`SHAPE.md`](SHAPE.md).
 
-Status (C3.1): direction and rules only. Token values are not copied here, because the
-handoff's `portsleuth.css` is the single source until C3.2 turns it into
-`src/styles/tokens.css`. C3.4 refreshes this file from the built system.
+Status (C3.2): token values live in code, not here. `src/styles/tokens.css` holds the
+handoff's colours converted to OKLCH (original hex in comments), and `src/styles/index.css`
+maps them to Tailwind utilities and shadcn's variable names. C3.4 refreshes this file from
+the built system.
 
 ## Mode and world
 
@@ -52,6 +53,18 @@ glassmorphism, scroll animation, the creative arsenal), the RSC and Next.js defa
 - **shadcn/ui:** only the primitives in use, restyled onto the handoff tokens (radii, colours,
   shadows); never in its default theme.
 - **No Framer Motion or GSAP:** CSS transitions on `opacity` and `transform` only.
+
+## Fonts and licences
+
+| Family | Package (pinned) | Files bundled | Licence |
+|---|---|---|---|
+| Inter (variable, wght 100–900) | `@fontsource-variable/inter` 5.3.0 | `inter-latin-wght-normal.woff2`, 48 KB | SIL Open Font License 1.1 |
+| JetBrains Mono (variable, wght 100–800) | `@fontsource-variable/jetbrains-mono` 5.3.0 | `jetbrains-mono-latin-wght-normal.woff2`, 40 KB | SIL Open Font License 1.1 |
+
+Declared in `src/styles/fonts.css`, Latin subset only, emitted as files beside the CSS
+(`font-src 'self'`). Fallbacks: Segoe UI and Cascadia Mono. The OFL texts are in each
+package's `LICENSE`; they go into the installer's third-party notices in C9. Icons:
+`lucide-react` 1.73.0 (ISC).
 
 ## Rules every screen follows
 

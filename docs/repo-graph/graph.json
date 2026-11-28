@@ -437,6 +437,24 @@
       ]
     },
     {
+      "path": "src/styles/fonts.css",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Latin-only @font-face rules for the bundled Inter and JetBrains Mono variable fonts (OFL 1.1), emitted as files for font-src 'self'"
+    },
+    {
+      "path": "src/styles/index.css",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Entry stylesheet: Tailwind v4, fonts, tokens, theme mapping tokens to utilities and shadcn names, num utility, focus ring, reduced motion"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Handoff design tokens as CSS variables in OKLCH: neutrals, one accent, status colours, scrim and shadows; dark default plus light"
+    },
+    {
       "path": "src/test/setup.ts",
       "kind": "file",
       "layer": "frontend",
@@ -512,6 +530,7 @@
       "layer": "config",
       "purpose": "Vite config: React plugin, strict port 1420 for devUrl, no inlined assets, dev server sends devCsp from tauri.conf.json with no-store, src-tauri unwatched",
       "externals": [
+        "@tailwindcss/vite",
         "@vitejs/plugin-react",
         "vite"
       ]
@@ -726,6 +745,11 @@
     {
       "from": "src/main.tsx",
       "to": "src/App.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/main.tsx",
+      "to": "src/styles/index.css",
       "kind": "import"
     },
     {
