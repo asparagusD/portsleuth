@@ -34,6 +34,8 @@ export interface ScanSummary {
   uniquePorts: number;
   /** Distinct non-null PIDs. */
   uniqueProcesses: number;
+  /** Distinct non-null PIDs whose metadata is not fully available (status bar warning). */
+  limitedProcesses: number;
 }
 
 function groupKey(s: ListeningSocket): string {
@@ -85,10 +87,16 @@ export function groupBindings(sockets: readonly ListeningSocket[]): BindingGroup
 /** Summary counts over the raw scan. */
 export function summarize(sockets: readonly ListeningSocket[]): ScanSummary {
   const pids = new Set<number>();
-  for (const s of sockets) if (s.pid !== null) pids.add(s.pid);
+  const limited = new Set<number>();
+  for (const s of sockets) {
+    if (s.pid === null) continue;
+    pids.add(s.pid);
+    if (s.metadataStatus !== 'available') limited.add(s.pid);
+  }
   return {
     listeningSockets: sockets.length,
     uniquePorts: new Set(sockets.map((s) => s.port)).size,
     uniqueProcesses: pids.size,
+    limitedProcesses: limited.size,
   };
 }

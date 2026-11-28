@@ -347,7 +347,7 @@
       "path": "src/App.test.tsx",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "App tests with a mocked api: heading renders, ping reply and backend error are shown",
+      "purpose": "App shell tests with a mocked api: loading dashes, summary and status from the default fixture, failed scan, no details panel",
       "externals": [
         "@testing-library/react",
         "vitest"
@@ -357,9 +357,64 @@
       "path": "src/App.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Root component: PortSleuth heading plus a temporary backend ping line (ok, platform, version or error) until the C3 shell",
+      "purpose": "Root component: one ping and one scan at launch through api.ts, fed into the static window shell (C3.3; real scan state in C4.1)",
       "externals": [
         "react"
+      ]
+    },
+    {
+      "path": "src/components/AppMark.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Custom PortSleuth brand mark SVG from the handoff: magnifier with two accent dots"
+    },
+    {
+      "path": "src/components/AppShell.test.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "AppShell test: the details panel renders only when given content",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/components/AppShell.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Window layout: top bar, main column with an optional details panel slot (312/360 px), status bar",
+      "externals": [
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/StatusBar.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Status bar: scan status with status dot, partial-metadata warning count, platform label",
+      "externals": [
+        "lucide-react"
+      ]
+    },
+    {
+      "path": "src/components/SummaryStrip.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Summary strip: listening sockets, unique ports, processes and last-refreshed clock from the scan, dashes until one succeeds"
+    },
+    {
+      "path": "src/components/TablePlaceholder.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Temporary table stand-in until C4.2: real column head plus the number of binding-group rows the scan produced"
+    },
+    {
+      "path": "src/components/TopBar.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Top bar: mark, PortSleuth name, platform badge, visual-only Auto-refresh switch and Refresh button with F5 keycap",
+      "externals": [
+        "lucide-react"
       ]
     },
     {
@@ -511,7 +566,7 @@
       "path": "src/lib/grouping.ts",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "Pure scan shaping: groupBindings (one group per pid and port with every address, PID-less rows never merged, exact duplicates collapsed, sorted) and summarize (raw sockets, unique ports, distinct PIDs)"
+      "purpose": "Pure helpers: group sockets into (port, PID) binding groups and summarize counts, including processes with partial metadata"
     },
     {
       "path": "src/lib/mock/backend.ts",
@@ -792,13 +847,98 @@
       "kind": "import"
     },
     {
+      "from": "src/App.test.tsx",
+      "to": "src/lib/mock/fixtures.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
+      "to": "src/components/AppShell.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
+      "to": "src/components/StatusBar.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
+      "to": "src/components/SummaryStrip.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
+      "to": "src/components/TablePlaceholder.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
+      "to": "src/components/TopBar.tsx",
+      "kind": "import"
+    },
+    {
       "from": "src/App.tsx",
       "to": "src/lib/api.ts",
       "kind": "import"
     },
     {
       "from": "src/App.tsx",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
       "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/AppShell.test.tsx",
+      "to": "src/components/AppShell.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/StatusBar.tsx",
+      "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/StatusBar.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/SummaryStrip.tsx",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TopBar.tsx",
+      "to": "src/components/AppMark.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TopBar.tsx",
+      "to": "src/components/ui/badge.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TopBar.tsx",
+      "to": "src/components/ui/button.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TopBar.tsx",
+      "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TopBar.tsx",
+      "to": "src/components/ui/kbd.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TopBar.tsx",
+      "to": "src/components/ui/switch.tsx",
       "kind": "import"
     },
     {

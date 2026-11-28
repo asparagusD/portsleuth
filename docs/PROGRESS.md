@@ -161,7 +161,7 @@ injects `<style>` tags the production CSP blocks.
 
 - [x] C3.1 brief+shape
 - [x] C3.2 tokens
-- [ ] C3.3 shell
+- [x] C3.3 shell
 - [ ] C3.4 critique 1
 
 ## C4 table

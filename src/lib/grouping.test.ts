@@ -98,7 +98,7 @@ describe('summarize', () => {
     const dup = socket('0.0.0.0', 3000, 18452);
     expect(
       summarize([dup, { ...dup }, socket('::', 3000, 18452), socket('::1', 9229, null)]),
-    ).toEqual({ listeningSockets: 4, uniquePorts: 2, uniqueProcesses: 1 });
+    ).toEqual({ listeningSockets: 4, uniquePorts: 2, uniqueProcesses: 1, limitedProcesses: 1 });
   });
 
   it('counts the default fixture', () => {
@@ -107,6 +107,8 @@ describe('summarize', () => {
       listeningSockets: 7,
       uniquePorts: 6,
       uniqueProcesses: 5,
+      // PID 3120 (permission_denied) and PID 4 (partial); the PID-less 9229 row is not a process.
+      limitedProcesses: 2,
     });
   });
 
@@ -115,7 +117,13 @@ describe('summarize', () => {
       listeningSockets: 250,
       uniquePorts: 125,
       uniqueProcesses: 125,
+      limitedProcesses: 0,
     });
-    expect(summarize([])).toEqual({ listeningSockets: 0, uniquePorts: 0, uniqueProcesses: 0 });
+    expect(summarize([])).toEqual({
+      listeningSockets: 0,
+      uniquePorts: 0,
+      uniqueProcesses: 0,
+      limitedProcesses: 0,
+    });
   });
 });
