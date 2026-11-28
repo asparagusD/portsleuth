@@ -6,7 +6,7 @@ Gate criteria marked *(proposed)* are confirmed when the chunk starts.
 
 ## C0 foundation
 
-Time: planned 1 h / actual 0.6 h
+Time: planned 1 h / actual 0.6 h (36 min wall clock, 17:44–18:20 on 2026-11-28, including waits for user decisions)
 
 - [x] C0.1 environment+repo
 - [x] C0.2 design skills
