@@ -127,16 +127,105 @@
       "purpose": "Hand-written one-line purpose for every file (or vendored folder via /** keys); input to the repo graph tools"
     },
     {
+      "path": "index.html",
+      "kind": "file",
+      "layer": "config",
+      "purpose": "Vite entry page titled PortSleuth with the #root mount point that loads src/main.tsx"
+    },
+    {
+      "path": "package-lock.json",
+      "kind": "file",
+      "layer": "config",
+      "purpose": "npm lockfile resolved with a 14-day publish cutoff; pins every frontend and tooling package"
+    },
+    {
       "path": "package.json",
       "kind": "file",
       "layer": "config",
-      "purpose": "Root npm manifest; holds the repo graph scripts (graph, graph:query, graph:check) until the app scaffold lands"
+      "purpose": "Root npm manifest: exact-pinned React, Tauri API/CLI and Vite deps; dev, dev:tauri, build, tauri and repo graph scripts"
     },
     {
       "path": "skills-lock.json",
       "kind": "file",
       "layer": "agent",
       "purpose": "skills CLI lockfile pinning the Impeccable and webapp-testing skill sources by commit and hash"
+    },
+    {
+      "path": "src-tauri/.gitignore",
+      "kind": "file",
+      "layer": "backend",
+      "purpose": "Keeps Cargo target output and generated capability schemas out of git"
+    },
+    {
+      "path": "src-tauri/Cargo.lock",
+      "kind": "file",
+      "layer": "backend",
+      "purpose": "Cargo lockfile with every crates.io package pinned to a release at least 14 days old"
+    },
+    {
+      "path": "src-tauri/Cargo.toml",
+      "kind": "file",
+      "layer": "backend",
+      "purpose": "Rust crate manifest: portsleuth bin plus portsleuth_lib, Tauri 2 and serde deps, size-optimised release profile"
+    },
+    {
+      "path": "src-tauri/build.rs",
+      "kind": "file",
+      "layer": "backend",
+      "purpose": "Cargo build script that runs tauri_build::build() to generate the Tauri context"
+    },
+    {
+      "path": "src-tauri/capabilities/default.json",
+      "kind": "file",
+      "layer": "backend",
+      "purpose": "Tauri capability for the main window (template default: core:default and opener:default, narrowed in C1.2)"
+    },
+    {
+      "path": "src-tauri/icons/**",
+      "kind": "group",
+      "layer": "backend",
+      "purpose": "Template Tauri logo icons in PNG, ICO and ICNS sizes; placeholders until the custom app mark replaces them",
+      "fileCount": 16
+    },
+    {
+      "path": "src-tauri/src/lib.rs",
+      "kind": "file",
+      "layer": "commands",
+      "purpose": "Tauri builder: registers the opener plugin (until C1.2) and runs the app with the generated context"
+    },
+    {
+      "path": "src-tauri/src/main.rs",
+      "kind": "file",
+      "layer": "commands",
+      "purpose": "Binary entry: hides the console window in release builds and calls portsleuth_lib::run()"
+    },
+    {
+      "path": "src-tauri/tauri.conf.json",
+      "kind": "file",
+      "layer": "backend",
+      "purpose": "Tauri app config: PortSleuth product and window (1200x760, min 960x600), dev/build hooks, bundle icons"
+    },
+    {
+      "path": "src/App.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Placeholder root component rendering the PortSleuth heading until the real shell lands"
+    },
+    {
+      "path": "src/main.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "React entry: mounts App into #root inside StrictMode",
+      "externals": [
+        "react",
+        "react-dom/client"
+      ]
+    },
+    {
+      "path": "src/vite-env.d.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Ambient Vite client type references for import.meta.env and asset imports"
     },
     {
       "path": "tools/repo_graph/build.mjs",
@@ -166,9 +255,36 @@
       "kind": "file",
       "layer": "tooling",
       "purpose": "CLI that prints one file's purpose, imports, direct and transitive dependents, and Tauri commands it defines or calls"
+    },
+    {
+      "path": "tsconfig.json",
+      "kind": "file",
+      "layer": "config",
+      "purpose": "TypeScript config for src/: strict bundler-mode ES2020 + DOM with react-jsx and no emit"
+    },
+    {
+      "path": "tsconfig.node.json",
+      "kind": "file",
+      "layer": "config",
+      "purpose": "Composite TypeScript config covering vite.config.ts only"
+    },
+    {
+      "path": "vite.config.ts",
+      "kind": "file",
+      "layer": "config",
+      "purpose": "Vite config: React plugin, fixed strict port 1420 that tauri.conf.json devUrl expects, src-tauri excluded from watch",
+      "externals": [
+        "@vitejs/plugin-react",
+        "vite"
+      ]
     }
   ],
   "edges": [
+    {
+      "from": "src/main.tsx",
+      "to": "src/App.tsx",
+      "kind": "import"
+    },
     {
       "from": "tools/repo_graph/build.mjs",
       "to": "tools/repo_graph/lib.mjs",
