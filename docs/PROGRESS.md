@@ -20,6 +20,7 @@ Time: planned 0.5 h / actual —
 
 - [ ] CD1.1 brief
 - [x] CD1.2 receive handoff
+- [x] CD1.3 resolve design conflicts
 
 ## C1 scaffold
 
@@ -148,9 +149,22 @@ Made during C0:
 | Metadata status | `available` / `partial` / `permission_denied` / `unknown`, as defined in CLAUDE.md | C0.4 |
 | Impeccable limits | Reports off; no `hooks on`, `live` or doctor auto-fixes; ignore telemetry, RUM and CDN advice | C0.4 |
 
+Made during CD1 (details in `design/HANDOFF_SUMMARY.md`, Resolutions):
+
+| Decision | Value | Where |
+|---|---|---|
+| Auto-refresh | Off at launch, not persisted; age shown under Last refreshed (warn after 5 min); pauses while the dialog is open or the window is hidden | CD1.3 |
+| Missing fields | "Unavailable · <reason>" when unreadable; "None" when read and empty | CD1.3 |
+| Icons | `lucide-react` 14 px, stroke 1.5, mapped glyph by glyph; app mark stays custom | CD1.3 |
+| Fonts | `@fontsource-variable/inter` and `@fontsource-variable/jetbrains-mono`, Latin subset; OFL texts in notices | CD1.3 |
+| Process description | From the exe's version resource (FileDescription, CompanyName) plus a context line from scan data; no hand-written prose | CD1.3 |
+| Terminate tiers | Protected (CLAUDE.md list) and unverifiable (no exePath) disabled; service accounts or Windows dir get an extra dialog warning | CD1.3 |
+| Search | Port, address, name, PID; `:port` exact; `user:` and `path:` prefixes | CD1.3 |
+
 Open (decide when the chunk starts):
 
 - C2.2: IP Helper access through Microsoft's `windows` crate (`GetExtendedTcpTable`, proposed)
   or a wrapper crate.
-- C4.4: pause auto-refresh while the details panel or terminate dialog is open (proposed).
+- ~~C4.4: pause auto-refresh while the details panel or terminate dialog is open.~~ Decided
+  in CD1.3: dialog and hidden window only.
 - C6: on access denied, explanation only, with no "relaunch as admin" control (proposed).

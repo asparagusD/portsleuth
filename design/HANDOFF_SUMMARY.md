@@ -182,19 +182,18 @@ search and filters → closes panel, Up/Down move the selection.
 
 ## Gaps and questions
 
-Conflicts with the spec or recorded decisions (spec and decisions win unless you say otherwise):
+Conflicts with the spec or recorded decisions. All seven are resolved in CD1.3; see
+[Resolutions](#resolutions-cd13) for what to build instead.
 
 1. **Auto-refresh default.** The design shows it on; the decision is off by default, 5 s when on.
 2. **"Not available" vs "Unavailable".** The design writes "Not available"; SPEC §5.4 and
    constraint 5 say "Unavailable".
-3. **Icons.** Hand-drawn inline SVGs; the spec says Lucide. Lucide equivalents are not specified.
+3. **Icons.** Hand-drawn inline SVGs; the spec says Lucide.
 4. **Remote fonts.** Google Fonts links in the artboards; fonts must be bundled.
-5. **Process descriptions.** The details panel shows a description per process (e.g. "Node.js
-   runtime. Port 5173 is the Vite dev server default."). Where it comes from is not
-   specified; generating it per process would risk inventing data (constraint 5).
-6. **Which processes are "system".** Terminate is disabled for PID 4 and `svchost.exe` in the
-   mock. The protected list in CLAUDE.md is narrower (PortSleuth, PID 0/4, csrss, wininit,
-   winlogon, services, lsass, smss). The rule for "system" is not specified.
+5. **Process descriptions.** Hand-written prose per process ("Node.js runtime. Port 5173 is
+   the Vite dev server default.") with no data source (constraint 5).
+6. **Which processes are "system".** Terminate is disabled for `svchost.exe` too; the
+   protected list in CLAUDE.md is narrower.
 7. **Search scope.** The design also searches user and executable path; SPEC §5.3 lists port,
    name, PID and address.
 
@@ -210,4 +209,101 @@ Not specified:
 - What "Started" shows for older processes (mock uses "At boot · hh:mm:ss" / "Today · hh:mm:ss").
 - Copy for termination failures other than permission denied, already exited and identity
   changed (e.g. a protected process reached through a stale row).
-- Font file versions and the exact Lucide icon names.
+- Font file versions (resolution 4 names the packages; versions are fixed when installed).
+
+## Resolutions (CD1.3)
+
+Each resolution keeps the design's look and fixes only what breaks the spec or a constraint.
+The handoff files stay unchanged as the record of what was received; this section wins
+over them. Package and icon names below are to be confirmed against the installed versions
+when the chunk that uses them starts (constraint 7).
+
+### 1. Auto-refresh: off, but staleness is visible
+
+- The switch starts **off** at every launch (decision kept). Label "Auto-refresh", meta
+  shows "5 s" only while on. Not persisted, so a fresh launch never polls on its own.
+- While off, the Last refreshed stat gains a relative age under it in `--text-3`
+  ("2 min ago", updated each minute from a local clock, no rescans). After 5 minutes the
+  age turns `--warn`, which nudges a refresh without automating one.
+- While on: refresh **pauses** while the terminate dialog is open and while the window is
+  hidden or minimised; the status bar says "Auto-refresh paused" in those cases. The
+  details panel does not pause it.
+- If the selected binding group disappears on a refresh, the panel stays open with its last
+  data, greyed, and a banner "This port is no longer listening." Terminate is disabled.
+  This closes the C4.4 open item.
+
+### 2. "Unavailable", with the reason beside it
+
+- Any field PortSleuth tried to read and could not shows **"Unavailable"** in `--text-3`,
+  followed by the reason from the metadata status: "Unavailable · access denied"
+  (`permission_denied`), "Unavailable · process exited" (`unknown`, process gone).
+- A field that was read and is genuinely empty says **"None"** in `--text-2` (e.g. no
+  parent process). PID 4 has no executable file, so its path reads "None · kernel process".
+- The table keeps "Unknown process" for the name column (SPEC §5.1 wording) and the
+  Partial tag.
+
+### 3. Lucide icons mapped one to one
+
+`lucide-react`, size 14, `strokeWidth` 1.5, `aria-hidden`, colour from `currentColor`.
+
+| Design glyph | Lucide | Where |
+|---|---|---|
+| Magnifier | `Search` | search field |
+| Circular arrow | `RotateCw` | Refresh |
+| Chevron | `ChevronRight` | row end |
+| Cross | `X` | close panel, dismiss toast |
+| Triangle | `TriangleAlert` | banner, callout, permission warning, scan-failed state (28 px) |
+| Two squares | `Copy`, then `Check` for 1.5 s | path Copy / Copied |
+| Magnifier with minus | `Radar` (28 px) | no listening ports |
+| Magnifier | `SearchX` (28 px) | no matches |
+
+The app mark (magnifier with two accent dots) is the brand mark, not an interface icon, so
+it stays a custom SVG and also becomes the window and installer icon.
+
+### 4. Fonts bundled from npm, Latin only
+
+- `@fontsource-variable/inter` and `@fontsource-variable/jetbrains-mono`, imported once in
+  the frontend entry; Latin subset only; `font-display: swap` (local, so no visible swap).
+- No Google Fonts links anywhere; the CSP keeps `font-src 'self'`.
+- OFL 1.1 texts for both go into a third-party notices file shipped with the installer.
+- Fallbacks unchanged: Segoe UI and Cascadia Mono, so text is readable even before load.
+
+### 5. Process descriptions from the executable itself
+
+Replace the hand-written prose with two facts PortSleuth can actually read:
+
+- **Description** row: the executable's own *FileDescription* and *CompanyName* from its
+  Windows version resource (for example the text shown in Explorer's file properties),
+  labelled "From file properties". No version resource or no access: "Unavailable".
+  Linux: the row is hidden.
+- **Context** line in `--text-2`, built only from scan data: "Started by pwsh.exe
+  (PID 15332) · runs as dev · loopback only". Each part is dropped if its field is
+  unavailable; nothing is guessed from the port number.
+
+This reads the file's metadata only, never command lines, environment or memory, so it
+stays inside constraint 5. It is a C5 extra; if it runs over, the Context line alone ships.
+
+### 6. Two tiers: protected and caution
+
+- **Protected** (never terminable) is exactly the CLAUDE.md list: PortSleuth, PID 0/4, and
+  csrss, wininit, winlogon, services, lsass, smss in System32. One list in the Rust guard
+  (C6.1); the UI asks the backend, it never decides. Terminate disabled with the hint
+  "Protected Windows process. PortSleuth never ends it."
+- **Unverifiable** (executable path unavailable): Terminate disabled, hint "Can't confirm
+  which program this is, so it can't be ended safely." This follows from the identity
+  re-check (pid + startTime + exePath) in constraint 3.
+- **Caution** (everything else that runs as SYSTEM, LOCAL SERVICE or NETWORK SERVICE, or
+  lives under the Windows directory, e.g. `svchost.exe`): Terminate stays enabled. The
+  dialog adds a second callout in `--denied`: "This is a Windows service process. Other
+  programs may depend on it. Windows will probably refuse without administrator rights."
+  Cancel stays the default button.
+- Everything else: the normal dialog.
+
+### 7. Search: the spec's four fields, plus field prefixes
+
+- Plain text matches port, local address, process name and PID (SPEC §5.3), instantly and
+  locally. A leading colon (`:3000`) matches the port exactly.
+- `user:` and `path:` prefixes search those fields on purpose. The path is only shown in
+  the details panel, so a plain search that matched it would hide the reason for the match.
+- Placeholder: "Search port, process, PID or address". No-match body: "Search covers port,
+  address, process name and PID. Use user: or path: to search those."
