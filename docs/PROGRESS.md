@@ -169,7 +169,12 @@ injects `<style>` tags the production CSP blocks.
 
 ## C4 table
 
-Time: planned 3 h / actual —
+Time: planned 3 h / actual 2.3 h (140 min wall clock, 02:55–05:15 on 2026-11-29, branch created to
+PR #7 merged, including waits for user checks and about 2 min of CI). Under the planned 3 h and
+the approved plan's 3.5 h; 17% over the close-out brief's 2.0 h, under the 50% stop rule. Most of
+the extra time: the G: disk saturated by an orphaned cargo build (C4.2) and the minimised-window
+auto-refresh investigation and fix (C4.6a). C4.2 became two commits (C4.2a/b) and C4.6 added the
+fix commit C4.6a.
 
 - [x] C4.1 scan state
 - [x] C4.2 table
