@@ -34,7 +34,7 @@ the scaffold commits behind the full standard checks with its tests.
 - [x] C1.3 backend layout+ping
 - [x] C1.4 standard checks
 - [x] C1.5 browser mock
-- [ ] C1.6 Windows CI
+- [x] C1.6 Windows CI
 
 Plan (estimates exclude lockfiles, icons and generated graph files):
 

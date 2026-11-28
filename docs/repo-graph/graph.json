@@ -60,6 +60,12 @@
       "purpose": "Forces LF line endings for all text (CRLF only for .bat/.cmd) and marks images, fonts and executables as binary"
     },
     {
+      "path": ".github/workflows/ci.yml",
+      "kind": "file",
+      "layer": "config",
+      "purpose": "GitHub Actions CI: on pushes to main and chunk/** and on pull requests, runs npm ci and npm run verify on windows-latest with Node 22 and stable Rust"
+    },
+    {
       "path": ".gitignore",
       "kind": "file",
       "layer": "config",
