@@ -9,6 +9,9 @@ pub enum AppError {
     /// The current platform adapter does not support this yet.
     #[error("{feature} is not implemented yet")]
     NotImplemented { feature: &'static str },
+    /// The OS could not list listening sockets; earlier results stay on screen (SPEC §5.2).
+    #[error("Could not list listening ports: {reason}")]
+    ScanFailed { reason: String },
 }
 
 impl AppError {
@@ -16,6 +19,7 @@ impl AppError {
     pub fn kind(&self) -> &'static str {
         match self {
             Self::NotImplemented { .. } => "not_implemented",
+            Self::ScanFailed { .. } => "scan_failed",
         }
     }
 }
@@ -41,6 +45,17 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&err).unwrap(),
             r#"{"kind":"not_implemented","message":"Linux support is not implemented yet"}"#
+        );
+    }
+
+    #[test]
+    fn scan_failed_serializes_to_exact_kind_and_message() {
+        let err = AppError::ScanFailed {
+            reason: "GetExtendedTcpTable returned 87".to_owned(),
+        };
+        assert_eq!(
+            serde_json::to_string(&err).unwrap(),
+            r#"{"kind":"scan_failed","message":"Could not list listening ports: GetExtendedTcpTable returned 87"}"#
         );
     }
 }

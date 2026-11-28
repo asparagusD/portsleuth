@@ -1,7 +1,16 @@
 // The only module that talks to the Rust backend (CLAUDE.md constraint 4; ESLint enforces it).
 // Each export wraps one Tauri command and rejects with an AppError, never a raw value.
-import { invoke } from '@tauri-apps/api/core';
-import type { AppError, PingResponse } from './types';
+//
+// Outside Tauri, Vite dev (`npm run dev`) answers from src/lib/mock instead. The gate is
+// `import.meta.env.DEV && !isTauri()`, written inline in each wrapper: Vite replaces DEV with
+// false in builds, so the mock branch and its dynamic import are dropped from every build
+// (tools/check_no_mock.mjs proves it), and inside Tauri isTauri() is always true.
+import { invoke, isTauri } from '@tauri-apps/api/core';
+import type { AppError, PingResponse, ScanResult } from './types';
+
+function mockBackend() {
+  return import('./mock/backend');
+}
 
 function isAppError(value: unknown): value is AppError {
   return (
@@ -27,5 +36,13 @@ function guard<T>(pending: Promise<T>): Promise<T> {
 
 /** Checks the bridge and reports the backend platform and version. */
 export function ping(): Promise<PingResponse> {
+  if (import.meta.env.DEV && !isTauri()) return guard(mockBackend().then((m) => m.ping()));
   return guard(invoke<PingResponse>('ping'));
+}
+
+/** Lists TCP sockets in LISTEN state with their owning processes (Rust command lands in C2). */
+export function scanListeningPorts(): Promise<ScanResult> {
+  if (import.meta.env.DEV && !isTauri())
+    return guard(mockBackend().then((m) => m.scanListeningPorts()));
+  return guard(invoke<ScanResult>('scan_listening_ports'));
 }

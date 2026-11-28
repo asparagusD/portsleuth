@@ -14,6 +14,7 @@
     "typecheck:app": "tsc --noEmit -p tsconfig.json",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
     "test": "vitest run",
+    "check:no-mock": "node tools/check_no_mock.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "rust:fmt": "cargo fmt --manifest-path src-tauri/Cargo.toml --check",
@@ -22,7 +23,7 @@
     "graph": "node tools/repo_graph/build.mjs",
     "graph:query": "node tools/repo_graph/query.mjs",
     "graph:check": "node tools/repo_graph/check.mjs",
-    "verify": "run-s lint typecheck format:check test rust:fmt rust:lint rust:test graph:check"
+    "verify": "run-s lint typecheck format:check test check:no-mock rust:fmt rust:lint rust:test graph:check"
   },
   "dependencies": {
     "@tauri-apps/api": "2.12.4",

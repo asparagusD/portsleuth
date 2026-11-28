@@ -167,7 +167,7 @@
       "path": "package.json",
       "kind": "file",
       "layer": "config",
-      "purpose": "Root npm manifest: exact-pinned React, Tauri API/CLI and tooling deps; dev, build and tauri scripts plus lint, typecheck, format, test, rust:* and graph checks chained by verify"
+      "purpose": "Root npm manifest: exact-pinned deps; dev, build and tauri scripts plus lint, typecheck, format, test, check:no-mock, rust:* and graph checks chained by verify"
     },
     {
       "path": "skills-lock.json",
@@ -225,7 +225,7 @@
       "path": "src-tauri/src/errors.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "AppError (thiserror): the single command error type, serialized as { kind, message } with a stable snake_case kind"
+      "purpose": "AppError (thiserror): NotImplemented and ScanFailed, serialized as { kind, message } with a stable snake_case kind"
     },
     {
       "path": "src-tauri/src/lib.rs",
@@ -301,7 +301,7 @@
       "path": "src/lib/api.test.ts",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "Tests api.ts against a mocked invoke: ping reply, backend AppError pass-through, bridge failure wrapped as ipc",
+      "purpose": "Tests api.ts: invoke inside Tauri (ping, scan, error pass-through, ipc wrapping); mock with 300 ms delay and fixtures outside it",
       "externals": [
         "vitest"
       ]
@@ -310,19 +310,41 @@
       "path": "src/lib/api.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "The only invoke caller: typed wrappers for Tauri commands that reject with an AppError (backend errors pass through, bridge failures become ipc)",
+      "purpose": "The only invoke caller: typed wrappers for ping and scan that use the mock in Vite dev outside Tauri and reject with an AppError",
       "externals": [
         "@tauri-apps/api/core"
       ],
       "commandsInvoked": [
-        "ping"
+        "ping",
+        "scan_listening_ports"
       ]
+    },
+    {
+      "path": "src/lib/mock/backend.ts",
+      "kind": "file",
+      "layer": "api",
+      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping and scan with a 300 ms delay; ?fixture= picks the scan scenario"
+    },
+    {
+      "path": "src/lib/mock/fixtures.test.ts",
+      "kind": "file",
+      "layer": "api",
+      "purpose": "Tests that the scan fixtures contain every required scenario and that empty and large have the right sizes",
+      "externals": [
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/lib/mock/fixtures.ts",
+      "kind": "file",
+      "layer": "api",
+      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty and a 250-row large set"
     },
     {
       "path": "src/lib/types.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "IPC contract types mirroring the Rust models and AppError: PingResponse, AppErrorKind, AppError"
+      "purpose": "IPC contract types: PingResponse, ListeningSocket, ScanResult, MetadataStatus, AppErrorKind and AppError"
     },
     {
       "path": "src/main.tsx",
@@ -349,6 +371,19 @@
       "kind": "file",
       "layer": "frontend",
       "purpose": "Ambient Vite client type references for import.meta.env and asset imports"
+    },
+    {
+      "path": "tools/check_no_mock.mjs",
+      "kind": "file",
+      "layer": "tooling",
+      "purpose": "Standard check: builds the frontend to a temp folder and fails if any browser-mock marker is in the output",
+      "externals": [
+        "node:child_process",
+        "node:fs",
+        "node:os",
+        "node:path",
+        "node:url"
+      ]
     },
     {
       "path": "tools/repo_graph/build.mjs",
@@ -494,12 +529,42 @@
       "kind": "import"
     },
     {
+      "from": "src/lib/api.test.ts",
+      "to": "src/lib/mock/backend.ts",
+      "kind": "import"
+    },
+    {
       "from": "src/lib/api.ts",
       "to": "src-tauri/src/commands/mod.rs",
       "kind": "invoke"
     },
     {
       "from": "src/lib/api.ts",
+      "to": "src/lib/mock/backend.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/api.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/mock/backend.ts",
+      "to": "src/lib/mock/fixtures.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/mock/backend.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/mock/fixtures.test.ts",
+      "to": "src/lib/mock/fixtures.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/mock/fixtures.ts",
       "to": "src/lib/types.ts",
       "kind": "import"
     },
@@ -538,6 +603,14 @@
       "registeredIn": [
         "src-tauri/src/lib.rs"
       ],
+      "invokedFrom": [
+        "src/lib/api.ts"
+      ]
+    },
+    {
+      "name": "scan_listening_ports",
+      "definedIn": [],
+      "registeredIn": [],
       "invokedFrom": [
         "src/lib/api.ts"
       ]
