@@ -1,10 +1,27 @@
-//! Guards the C1.2 security baseline: no Tauri plugins, no broad capabilities, strict CSP.
+//! Guards the security baseline: no Tauri plugins, no broad capabilities, every command
+//! behind an allow-<command> permission, strict CSP.
 
 use serde_json::Value;
 
 const CARGO_TOML: &str = include_str!("../Cargo.toml");
 const TAURI_CONF: &str = include_str!("../tauri.conf.json");
 const CAPABILITY: &str = include_str!("../capabilities/default.json");
+const BUILD_RS: &str = include_str!("../build.rs");
+const LIB_RS: &str = include_str!("../src/lib.rs");
+
+/// Commands listed in build.rs `AppManifest::commands(&[...])`.
+fn manifest_commands() -> Vec<String> {
+    let start = BUILD_RS
+        .find(".commands(&[")
+        .expect("build.rs lists app commands")
+        + 12;
+    let end = start + BUILD_RS[start..].find(']').unwrap();
+    BUILD_RS[start..end]
+        .split(',')
+        .map(|c| c.trim().trim_matches('"').to_owned())
+        .filter(|c| !c.is_empty())
+        .collect()
+}
 
 fn conf() -> Value {
     serde_json::from_str(TAURI_CONF).expect("tauri.conf.json is valid JSON")
@@ -48,6 +65,15 @@ fn capability_grants_no_plugin_or_default_sets() {
             !perm.contains(':') || perm.starts_with("core:"),
             "plugin permission {perm} is not allowed"
         );
+        if !perm.contains(':') {
+            let command = perm
+                .strip_prefix("allow-")
+                .unwrap_or_else(|| panic!("app permission {perm} must be allow-<command>"));
+            assert!(
+                manifest_commands().iter().any(|c| c == command),
+                "{perm} has no matching command in build.rs"
+            );
+        }
     }
     assert_eq!(
         conf()["app"]["security"]["capabilities"],
@@ -120,4 +146,22 @@ fn prototype_is_frozen_and_no_global_tauri() {
     let app = &conf()["app"];
     assert_eq!(app["security"]["freezePrototype"], true);
     assert_ne!(app["withGlobalTauri"], true);
+}
+
+#[test]
+fn every_registered_command_is_in_the_permission_manifest() {
+    // Built with concat! so the repo graph does not read this test as a command registration.
+    let marker = concat!("generate_handler", "![");
+    let start = LIB_RS.find(marker).expect("lib.rs registers commands") + marker.len();
+    let end = start + LIB_RS[start..].find(']').unwrap();
+    let registered: Vec<String> = LIB_RS[start..end]
+        .split(',')
+        .map(|c| c.trim().rsplit("::").next().unwrap().to_owned())
+        .filter(|c| !c.is_empty())
+        .collect();
+    assert_eq!(
+        registered,
+        manifest_commands(),
+        "registered commands and build.rs commands must match"
+    );
 }

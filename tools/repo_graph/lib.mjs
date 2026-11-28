@@ -86,7 +86,8 @@ const LAYER_RULES = [
     /^src\/(components|pages|views|routes|styles?|assets)\/|^src\/(App|main)\.[jt]sx?$|^src\/[^/]+\.css$/,
   ],
   ['state', /^src\/(state|store|stores|hooks)\//],
-  ['api', /^src\/(api|ipc)\/|^src\/lib\/tauri[^/]*$/],
+  // src/lib/api.ts is the single invoke caller; types.ts is the IPC contract; mock/ stands in for it.
+  ['api', /^src\/(api|ipc)\/|^src\/lib\/(tauri[^/]*|api\.ts|types\.ts)$|^src\/lib\/mock\//],
   ['commands', /^src-tauri\/src\/(commands\/|lib\.rs$|main\.rs$)/],
   ['platform', /^src-tauri\/src\/platform\//],
   ['backend', /^src-tauri\//],

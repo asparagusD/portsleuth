@@ -31,7 +31,7 @@ the scaffold commits behind the full standard checks with its tests.
 
 - [x] C1.1 Tauri scaffold
 - [x] C1.2 security baseline
-- [ ] C1.3 backend layout+ping
+- [x] C1.3 backend layout+ping
 - [x] C1.4 standard checks
 - [ ] C1.5 browser mock
 - [ ] C1.6 Windows CI
