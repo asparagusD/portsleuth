@@ -1,7 +1,7 @@
 mod commands;
 pub mod errors;
 pub mod models;
-mod platform;
+pub mod platform;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {

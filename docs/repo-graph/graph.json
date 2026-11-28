@@ -203,7 +203,7 @@
       "path": "src-tauri/Cargo.toml",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Rust crate manifest: portsleuth bin plus portsleuth_lib, Tauri 2 (no plugins), serde and thiserror, size-optimised release profile"
+      "purpose": "Rust crate manifest: portsleuth bin plus portsleuth_lib, Tauri 2 (no plugins), serde, thiserror, windows 0.62.2 (IP Helper) on Windows, size-optimised release profile"
     },
     {
       "path": "src-tauri/build.rs",
@@ -264,19 +264,19 @@
       "path": "src-tauri/src/platform/linux.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Linux adapter stub: every operation returns a not_implemented AppError until Linux support lands"
+      "purpose": "Linux adapter stub: LinuxAdapter and every operation return a not_implemented AppError until Linux support lands"
     },
     {
       "path": "src-tauri/src/platform/mod.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Platform adapter entry: compiles the Windows or Linux module as `current`; other targets fail to build"
+      "purpose": "Platform adapter entry: PlatformAdapter trait (platform, list_listeners), RawListener, and the Windows or Linux module compiled as current/CurrentAdapter; other targets fail to build"
     },
     {
       "path": "src-tauri/src/platform/windows.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Windows adapter: platform name and support check (socket and process discovery arrive in C2)"
+      "purpose": "Windows adapter: GetExtendedTcpTable listener tables (IPv4 and IPv6) read into a bounds-checked buffer, pure port/address normalization and LISTEN filtering; tests include finding its own loopback listeners"
     },
     {
       "path": "src-tauri/tauri.conf.json",
@@ -506,6 +506,21 @@
       "kind": "use"
     },
     {
+      "from": "src-tauri/src/platform/linux.rs",
+      "to": "src-tauri/src/models.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/platform/mod.rs",
+      "to": "src-tauri/src/errors.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/platform/mod.rs",
+      "to": "src-tauri/src/models.rs",
+      "kind": "use"
+    },
+    {
       "from": "src-tauri/src/platform/mod.rs",
       "to": "src-tauri/src/platform/linux.rs",
       "kind": "mod"
@@ -518,6 +533,11 @@
     {
       "from": "src-tauri/src/platform/windows.rs",
       "to": "src-tauri/src/errors.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/platform/windows.rs",
+      "to": "src-tauri/src/models.rs",
       "kind": "use"
     },
     {
