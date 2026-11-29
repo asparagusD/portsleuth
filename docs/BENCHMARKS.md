@@ -24,6 +24,8 @@ calls (socket tables, process snapshot, user list), not in PortSleuth's code.
 |---|---|---|---|---|
 | 2026-11-29 | C7.3 | debug (`tauri build --debug --no-bundle`, bundled frontend) | min 416, median 429, max 605 (10 runs; 605 is the first, cold) | `node scripts/bench-window.mjs launch <exe> 10`: from spawning the exe to the first labelled table row, read over the WebView2 debug port (127.0.0.1) every 5 ms; real scan data |
 
+| 2026-11-29 | C9.G (`f1abe02`) | release, installed with the NSIS installer | min 397, median 409, max 448 (10 runs) | `node scripts/bench-window.mjs launch <installed portsleuth.exe> 10`, same method |
+
 Target < 1.5 s: met.
 
 ## Filter latency (250 rows, keystroke → table updated)
@@ -55,3 +57,11 @@ Target "no growth": met (warm-up, then flat). Most of the working set is WebView
 
 | Date | Commit | Installer | Size (MB) | Installed size (MB) |
 |---|---|---|---|---|
+| 2026-11-29 | C9.1 | NSIS, per user, unsigned: `PortSleuth_0.1.0_x64-setup.exe` (1,551,021 bytes) | 1.48 | 4.37 (4,577,186 bytes: `portsleuth.exe` and `uninstall.exe`) |
+| 2026-11-29 | C9.1 | MSI, unsigned: `PortSleuth_0.1.0_x64_en-US.msi` (2,211,840 bytes) | 2.11 | not installed |
+| 2026-11-29 | F3 fix | NSIS, rebuilt with the WebView2 switches (1,551,228 bytes; app exe 4,498,432 bytes) | 1.48 | not installed |
+| 2026-11-29 | F3 fix | MSI, rebuilt (2,211,840 bytes) | 2.11 | not installed |
+
+Both from `npm run tauri build` (release profile, LTO); the app exe alone is 4,497,920 bytes
+(4.29 MB). Sizes in MiB as reported by the bundler. WebView2 is not bundled (the installer's
+bootstrapper fetches it only when it is missing), so the installed size excludes it.

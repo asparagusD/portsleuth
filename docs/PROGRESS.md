@@ -471,16 +471,100 @@ each, the rest deferred with a reason in `CRITIQUE-2.md`.
 
 ## C9 release
 
-Time: planned 2 h / actual —
-Gate: G3 *(proposed)*: every item in the definition of done (`docs/SPEC.md` §9) is met
-on Windows 10/11 x64. The installer installs, launches and uninstalls cleanly. The test report
-separates what was tested from what is unverified.
+Time: planned 2 h / actual 1.5 h (88 min wall clock, 11:32–13:00 on 2026-11-29, branch created to
+the completion commit; the merge, rebuild, tag and release come after the user's "release")
+Gate: G3 *(approved)*: every item in the definition of done (`docs/SPEC.md` §9) is met
+on Windows 11 x64 (Windows 10 listed as unverified). The installer installs, launches and
+uninstalls cleanly. The test report separates what was tested from what is unverified.
 
-- [ ] C9.1 installer
-- [ ] C9.2 README
-- [ ] C9.3 test report
-- [ ] C9.G gate G3
-- [ ] C9.4 release
+- [x] C9.1 installer
+- **C9.1 as built:** `npm run tauri build` makes an unsigned per-user NSIS installer and an MSI
+  (sizes in `docs/BENCHMARKS.md`); icons from the app mark. The release exe enforces the strict
+  CSP and has no mock or token preview. Installed with the NSIS installer and walked through by
+  Claude Code instead of a needs-you list (user's choice); results in `docs/TEST_REPORT.md`.
+- [x] C9.2 README
+- **C9.2 as built:** `README.md` with every section of the brief. Two deviations, both to stay
+  factual: Windows 10 is "expected to work; not tested yet" (gate G3 decision) instead of
+  "tested", and the SmartScreen note says "may warn" without quoting its wording, which is only
+  seen on a downloaded copy (after C9.4). The licence section came with C9.2a.
+- [x] C9.2a licence and notices
+- **C9.2a as built** (added at the user's request after C9.2): `LICENSE` (MIT, "PortSleuth
+  contributors"), `THIRD_PARTY_NOTICES.md` (both fonts under OFL 1.1 with its full text, and
+  the direct npm and Rust dependencies with their licences), `license = MIT` in `package.json`
+  and `Cargo.toml`, and a README licence section.
+- [x] C9.3 test report
+- **C9.3 as built:** final summary at the top of `docs/TEST_REPORT.md`: all 12 SPEC §9 tests
+  and all 11 definition-of-done items Tested-Pass (Windows 11 only), 15 items under "Remains
+  unverified". The final checks (F1–F6) ran on the installed build by Claude Code at the user's
+  request. Finding F3: PortSleuth's WebView2 processes connect to remote HTTPS addresses on
+  their own, which contradicted the README's privacy wording; fixed in part by `f1abe02`
+  (WebView2 background networking off, README corrected), one launch connection remains.
+- [x] C9.G gate G3: **G3: PASS, with known limitation F3** (2026-11-29, user decision "Accept,
+  keep switches" after a further investigation, `9437059`). Every item below passes except "No
+  network call", which is accepted: PortSleuth's own code makes no network call, but
+  Microsoft's WebView2 opens one HTTPS connection at launch from its browser process, outside
+  Chromium's network stack, probably its required diagnostic data (not confirmed); Microsoft
+  documents no app-level control. The Chromium switches from `f1abe02` stay, as best-effort:
+  they stop the later connection today but are not supported by Microsoft for production. The
+  README states both. The evidence table is from the run below.
+  - First verdict, kept for the record: **G3: FAIL** (2026-11-29, `5b7b041`): one network
+    connection at launch, made by Microsoft's WebView2 runtime inside PortSleuth's process tree
+    (finding F3); every other item passed.
+
+  Gate run on the rebuilt release (`f1abe02`), Windows 11 x64, unelevated, by Claude Code:
+  installer installed silently, app started from its Start-menu shortcut and driven over a
+  127.0.0.1 debug port with real input events; test servers started and stopped by Claude Code;
+  nothing terminated in this run.
+
+  | Item | Result | Evidence |
+  |---|---|---|
+  | Launches on Windows from the installed build | Pass | NSIS install (1,551,228 bytes) exit 0, no `consent.exe`; Start-menu launch, 20 rows. Windows 10 not tested (approved wording) |
+  | Lists listening TCP ports (G1 PASS) | Pass | G1 cross-check against `netstat` (C2.G); 20 rows in the gate run; TEST_REPORT 1a, I5, F1 |
+  | Associates PIDs where permitted | Pass | PIDs match `netstat` (1a); System and svchost keep their PIDs (F2) |
+  | Names and available metadata; "Unavailable" where blocked | Pass | PID 4 panel in the gate run: User and Started "Unavailable · access denied", Metadata "Partial · access denied", a limitation line per field; svchost (F2) |
+  | Search | Pass | `3001` → one row, Esc → all rows on the installed build (F3); 6a–6c |
+  | Quick filters | Pass | Common dev ports: 3 rows (3000, 5173, 8080), all in the list; Unknown process: 0 rows, count 0; All: 20 rows again |
+  | Refresh | Pass | F5 sent one `scan_listening_ports` request (IPC traffic watched over the debug port) |
+  | Auto-refresh | Pass | Switch on: scans 5,029 and 5,034 ms apart; switch off: no scan in 7 s. Pause while minimised: X3 (dev build) |
+  | Refresh failure keeps data | Pass, mock and automated only | Reducer test "error after success keeps data" and the App banner-over-kept-results test; browser mock (C4.4, C4.5). A real backend failure was never forced |
+  | Details panel shows every field or a limitation | Pass | I6 (all fields), F2 and the gate run (each missing field with its reason) |
+  | Termination: confirmation, identity re-check, protected refusal, results, refresh (G2 PASS) | Pass | G2 (C6.G); C1, 8b, 8c, 11a, 11b, E1b, 12a; F4 on the installed build |
+  | No paid API, account, cloud service or telemetry | Pass | Nothing to sign up for; no plugins; IPC the only `connect-src` (security baseline) |
+  | No network call | **Fail, accepted as known limitation F3** | `git grep -nE 'fetch\(\|https?://\|XMLHttpRequest\|WebSocket\|sendBeacon\|EventSource' -- src` (tests excluded): no hits. `src-tauri` hits are not network code: two comment URLs in `Cargo.toml`, the SVG namespace in `app-mark.svg`, `fetch_table` (reads the Windows TCP table) in `platform/windows/mod.rs`, the schema URL, `devUrl` and the two CSP strings in `tauri.conf.json`, and the CSP assertion in `security_baseline.rs`. No network crate. But WebView2 opens one HTTPS connection at launch (TEST_REPORT F5b) |
+  | README: installation, permissions, limitations, platforms | Pass | Sections Install, Permissions, Known limitations (with the WebView2 connection), Supported platforms |
+  | Benchmarks within budget | Pass | Installed release: first rows in median 409 ms (min 397, max 448, 10 runs; budget 1.5 s). Scan median 8.6 ms, idle CPU 0.03 %, flat memory (C7.3) |
+  | `npm run verify` green | Pass | 387 frontend tests, 111 Rust tests, `check:no-mock` OK, `graph:check` OK |
+  | CI green on main | Pass | `main` at `3bf380c`: success; `chunk/C9-release` at `f1abe02`: success |
+  | Installs, launches and uninstalls cleanly (gate text) | Pass | Silent uninstall exit 0, no `consent.exe`; program, shortcut, uninstall and Run entries removed. Kept by design: the install-path key and WebView2 app data, which the generated `installer.nsi` deletes only when "delete app data" is ticked in the interactive uninstall |
+- [x] C9.4 release: project marked complete and final report sent. The PR, merge, rebuild from
+  `main`, `v0.1.0` tag and GitHub release run only after the user replies "release"; the release
+  URL is recorded afterwards in a `docs(progress)` commit on `main`.
+
+## Project status: PortSleuth v0.1.0 complete
+
+All chunks C0–C9 are done and gates G1, G2 and G3 passed (G3 with known limitation F3). Built
+for Windows 11 x64; Windows 10 and Linux are not verified. What was tested, and where, is in
+`docs/TEST_REPORT.md`.
+
+| Chunk | Planned (h) | Actual (h) |
+|---|---|---|
+| C0 foundation | 1 | 0.6 |
+| CD1 design handoff | 0.5 | not recorded |
+| C1 scaffold | 2 | 2.9 |
+| C2 discovery | 3 | 3.0 |
+| C3 design | 2 | 0.9 |
+| C4 table | 3 | 2.3 |
+| C5 details | 1.5 | 1.2 |
+| C6 terminate | 3 | 1.9 |
+| C7 hardening | 2 | 1.4 |
+| C8 polish | 2 | 1.55 |
+| C9 release (before the release step) | 2 | 1.5 |
+| **Total** | **22** | **17.25** (CD1 not counted) |
+
+Against the 13.5 h overall budget given by the user at C9.4: 17.25 h, 3.75 h (28 %) over. The
+per-chunk estimates above sum to 22 h, so the chunks came in 4.75 h (22 %) under their own plan.
+Wall clock from the first commit (17:51 on 2026-11-28) to this one: about 19 h, including breaks
+and waits for decisions.
 
 ## Decisions
 
@@ -597,6 +681,18 @@ Made during C8:
 | Refresh age type | The age is words, so Inter 400 in secondary text (warn when stale), not 16 px mono 500 | C8.2b |
 | Panel type roles | Field labels in the label role (11.5/500); process name 14/20 at 600 (handoff .ps-procname); long values break after `.`, `:` and `\` | C8.2c |
 | Theme control | System / Dark / Light radio group in the top bar; System at first launch (user decision, over SPEC section 6 and D1's dark default); choice in localStorage `portsleuth.theme`; System follows Windows live; the native title bar is left to Windows (no new Tauri permission) | C8.3 |
+
+Made at the start of C9 (approved 2026-11-29):
+
+| Decision | Value | Where |
+|---|---|---|
+| Licence | MIT | C9.2a |
+| WebView2 install mode | Tauri default `downloadBootstrapper`: the installer fetches WebView2 from Microsoft only when it is missing; stated in the README. The app itself makes no network calls | C9.1 |
+| Gate G3 platform | Windows 11 x64 verified; Windows 10 listed as unverified instead of claimed | C9.G |
+| Release type | Normal "Latest" release, unsigned build stated at the top of the notes | C9.4 |
+| WebView2 network (finding F3) | Window `additionalBrowserArgs` turns off background networking, component updates, domain reliability and pings (wry's default `--disable-features` kept); README states the one launch connection WebView2 still makes. User decision 2026-11-29. At gate G3 the launch connection was accepted as known limitation F3 and the switches kept although Microsoft does not support browser flags in production (README says they are best-effort) | C9.3 fix, C9.G |
+| Installers | NSIS per user (no UAC) is the release installer; MSI also built when it builds cleanly (C9.1 brief). Placeholder template icons replaced by the app mark; macOS and Store icons dropped | C9.1 |
+
 Open (decide when the chunk starts):
 
 - ~~C2.2: IP Helper access through Microsoft's `windows` crate (`GetExtendedTcpTable`, proposed)

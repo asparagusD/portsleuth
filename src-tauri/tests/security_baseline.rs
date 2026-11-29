@@ -171,6 +171,80 @@ fn prototype_is_frozen_and_no_global_tauri() {
 }
 
 #[test]
+fn installer_is_unsigned_per_user_and_has_no_updater() {
+    let bundle = &conf()["bundle"];
+    assert_eq!(bundle["active"], true, "bundling stays on");
+    let targets: Vec<&str> = bundle["targets"]
+        .as_array()
+        .expect("bundle.targets is an explicit list, not \"all\"")
+        .iter()
+        .map(|t| t.as_str().unwrap())
+        .collect();
+    assert!(targets.contains(&"nsis"), "the NSIS installer is built");
+    assert!(
+        targets.iter().all(|t| ["nsis", "msi"].contains(t)),
+        "Windows installers only: {targets:?}"
+    );
+    let windows = &bundle["windows"];
+    // Per-user install: no UAC prompt (constraint 2).
+    assert_eq!(windows["nsis"]["installMode"], "currentUser");
+    // No signing: no certificate, no sign command (SPEC section 10).
+    for key in ["certificateThumbprint", "signCommand", "timestampUrl"] {
+        assert!(
+            windows[key].is_null(),
+            "bundle.windows.{key} must stay unset"
+        );
+    }
+    assert!(
+        bundle["createUpdaterArtifacts"].is_null() && conf()["plugins"].is_null(),
+        "no updater artifacts and no plugin config (constraint 6)"
+    );
+}
+
+#[test]
+fn webview2_background_networking_stays_off() {
+    // Setting additionalBrowserArgs replaces wry's defaults, so they are listed again here.
+    // These switches stop WebView2's periodic background connections (C9.3 finding F3).
+    let conf = conf();
+    let args: Vec<&str> = conf["app"]["windows"][0]["additionalBrowserArgs"]
+        .as_str()
+        .expect("the main window sets additionalBrowserArgs")
+        .split_whitespace()
+        .collect();
+    for required in [
+        "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection",
+        "--disable-background-networking",
+        "--disable-component-update",
+        "--disable-domain-reliability",
+        "--no-pings",
+    ] {
+        assert!(
+            args.contains(&required),
+            "additionalBrowserArgs must keep {required}"
+        );
+    }
+    assert!(
+        !args.iter().any(|a| a.starts_with("--remote-debugging")),
+        "no remote debugging in the shipped config"
+    );
+}
+
+#[test]
+fn app_version_matches_in_every_manifest() {
+    let conf = conf();
+    let version = conf["version"]
+        .as_str()
+        .expect("tauri.conf.json has a version");
+    let package: Value =
+        serde_json::from_str(include_str!("../../package.json")).expect("package.json is JSON");
+    assert_eq!(package["version"], version, "package.json version");
+    assert!(
+        CARGO_TOML.contains(&format!("\nversion = \"{version}\"\n")),
+        "Cargo.toml [package] version must be {version}"
+    );
+}
+
+#[test]
 fn every_registered_command_is_in_the_permission_manifest() {
     // Built with concat! so the repo graph does not read this test as a command registration.
     let marker = concat!("generate_handler", "![");

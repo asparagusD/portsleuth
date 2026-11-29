@@ -16,6 +16,58 @@ newest first. The fix commit hash goes in the entry once it exists.
 
 ## Entries
 
+## 2026-11-29 · C9.3 · PortSleuth's WebView2 processes connect to remote HTTPS addresses
+- Reproduce: start `src-tauri/target/release/portsleuth.exe` normally (no debug port) and poll
+  `Get-NetTCPConnection` every 0.25 s for the processes under it. Four runs of 60–75 s: a
+  `msedgewebview2.exe` child connects to remote port 443 within 1–4 s of launch and again at
+  about 60 s; `portsleuth.exe` itself never connects. Expected: no remote connection
+  (constraint 6).
+- Isolate: not PortSleuth's code. The page's CSP allows only IPC (a fetch to its own origin is
+  blocked, C9.1 I2) and `Cargo.toml` has no network crate. The connections belong to the
+  WebView2 runtime that Tauri hosts.
+- Hypotheses: (1) WebView2's SmartScreen check: unlikely, Tauri already passes
+  `--disable-features=…msSmartScreenProtection`; not tested on its own. (2) Chromium background
+  networking (component updates, domain reliability, pings): partly confirmed, these switches
+  removed the connection at about 60 s. (3) A WebView2 start-up request that those switches do
+  not cover: the launch connection stayed (one run each way). Reverse DNS for `40.99.95.114`
+  gave no name, so the receiver is not identified.
+- Root cause: not confirmed. The WebView2 runtime's own network use, at least partly its
+  background networking.
+- Fix (user decision: switches plus an honest README): the main window's
+  `additionalBrowserArgs` is wry's default `--disable-features=…` list plus
+  `--disable-background-networking --disable-component-update --disable-domain-reliability
+  --no-pings`; the default list is repeated because setting the field replaces it (wry 0.57.2
+  `webview2/mod.rs`). New baseline test `webview2_background_networking_stays_off`. README
+  Privacy and Known limitations now say WebView2 opens one connection at launch. Commit
+  `fix(build): turn off WebView2 background networking`.
+- Verified: rebuilt release, three 90 s normal runs: one connection at +2.6 to +4.1 s, none
+  after (TEST_REPORT F5b); rows, CSP and the ignored dev switches unchanged. The launch
+  connection remains: open, listed as a limitation.
+- Further investigation after gate G3 FAIL (user: "keep investigating"), all unprivileged:
+  - Owner: the WebView2 browser process (direct child of `portsleuth.exe`, parent of the other
+    five WebView2 processes), not the network-service process. Seen at +2.6 to +6.8 s, to
+    `52.98.38.98:443` in three runs.
+  - Not Chromium's network stack: with `--log-net-log` (on Microsoft's WebView2 flags list,
+    default capture mode, diagnostic run only) the log held no URL request at all, only a
+    `wpad` proxy lookup, and never the remote address, while the watcher saw the connection.
+  - The Windows DNS cache held no name for the address, so the name was resolved outside it.
+  - Diagnostic-data level on this PC: `AllowTelemetry=1` (required only). No WebView2 policy.
+    WebView2 runtime 158.0.4370.45.
+  - Microsoft sources: the WebView2 flags page lists no telemetry, background-networking or
+    configuration-service flag, and says production apps should not use browser flags at all
+    ("might be removed or altered at any time"); the four switches in use are Chromium
+    switches, not on that page. Microsoft staff in WebView2Feedback #1059 (2021): WebView2 is
+    "considered a Windows component", its data collection follows the Windows diagnostic
+    setting, and the "developer currently has no control over this".
+  - Hypothesis (not confirmed): the launch connection is WebView2's required diagnostic data,
+    sent by Microsoft code in the browser process. Confirming it needs the TLS server name,
+    which needs an elevated packet capture (`pktmon`); not run, since nothing here elevates.
+  - Stop rule: no documented switch left to test. Reported to the user with options.
+  - Outcome: accepted at gate G3 as known limitation F3, switches kept as best-effort (user
+    decision "Accept, keep switches"); README Privacy names the Windows diagnostic setting.
+- Recognize it next time: remote connections owned by `msedgewebview2.exe` under
+  `portsleuth.exe`, never by `portsleuth.exe` itself.
+
 ## 2026-11-29 · C6.G · Gate G2: an elevated process was terminated by the unelevated app (C6.5 E1)
 - Reproduce: C6.5 E1. Test server started by the user from a Run as administrator window (node PID 2324; `TokenElevation` read: elevated). PortSleuth from `npm run tauri dev` (PID 20348; `TokenElevation`: not elevated). Confirmed Terminate: toast "node.exe terminated", process exited, no `consent.exe` seen in 10 s.
 - Hypotheses: H2 PortSleuth was elevated: refuted (token). H3 the server was not elevated: refuted (token). H1, remaining: Windows grants the terminate right on a same-user elevated process to an unelevated one, likely because process integrity checks block write-type rights and terminate is not one (observed; not confirmed in Microsoft documentation). PortSleuth used no elevation, so constraint 2 holds.

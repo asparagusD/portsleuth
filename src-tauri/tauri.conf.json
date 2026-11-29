@@ -17,7 +17,8 @@
         "width": 1200,
         "height": 760,
         "minWidth": 960,
-        "minHeight": 600
+        "minHeight": 600,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-background-networking --disable-component-update --disable-domain-reliability --no-pings"
       }
     ],
     "security": {
@@ -29,13 +30,20 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
-    "icon": [
-      "icons/32x32.png",
-      "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.icns",
-      "icons/icon.ico"
-    ]
+    "targets": ["nsis", "msi"],
+    "publisher": "PortSleuth",
+    "copyright": "Copyright (c) 2026 PortSleuth contributors",
+    "category": "DeveloperTool",
+    "shortDescription": "Lists listening TCP ports and the processes that own them",
+    "longDescription": "A local Windows utility that lists listening TCP ports and the processes that own them, and ends a process only after explicit confirmation.",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
   }
 }
