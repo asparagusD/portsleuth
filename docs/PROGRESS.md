@@ -268,6 +268,10 @@ scan's one-second precision (sysinfo's own conversion, checked by a test in C6.2
   dropped by a running scan. Design review found two majors, both fixed: focus fell to the page
   after a success, and persistent toasts covered the panel footer. Still open: the
   service-process caution callout (needs a backend tier).
+- **C6.5 as built:** run by Claude Code over WebView2 remote debugging at the user's request;
+  two focus fixes (`d6e46ac`, `03bc38c`). Findings for the user: an unelevated PortSleuth could
+  terminate an elevated process of the same user (no elevation used), so the real
+  access-denied toast is unexercised; PortSleuth's WebView2 child is not protected.
 - **C6.4a** (~200): `useTerminate.ts` and `Toaster.tsx`. **C6.4b** (~180): wiring in App and
   the details panel, rescan after the outcome, auto-refresh, F5 and arrows paused in the dialog.
 - **C6.5** (~110): manual pass (needs you) with `examples/locked_listener.rs` for the denied case.
@@ -277,7 +281,7 @@ scan's one-second precision (sysinfo's own conversion, checked by a test in C6.2
 - [x] C6.2 command
 - [x] C6.3 dialog
 - [x] C6.4 wiring
-- [ ] C6.5 manual pass
+- [x] C6.5 manual pass
 - [ ] C6.G gate G2
 
 ## C7 hardening

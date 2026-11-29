@@ -532,7 +532,7 @@ flowchart LR
 | `docs/DEBUG_LOG.md` | docs | Debug-protocol record: entry template plus one dated entry per investigated failure (cause, fix, tell-tale sign) | — | — |
 | `docs/PROGRESS.md` | docs | Chunk-by-chunk checklist (C0-C9, CD1) with planned/actual time, proposed gate criteria, and the decisions log | — | — |
 | `docs/SPEC.md` | docs | PortSleuth build specification: MVP scope, data model, safety rules for termination, UI states and testing plan | — | — |
-| `docs/TEST_REPORT.md` | docs | Test report: per test the steps, expected and observed results, pass/fail/not tested, who tested and where (dev build, backend, browser mock, automated); C4.6 covers SPEC section 9 tests 1-6 and 10 | — | — |
+| `docs/TEST_REPORT.md` | docs | Test report: per test the steps, expected and observed results, pass/fail/not tested, who tested and where (dev build, backend, browser mock, automated); C4.6 covers SPEC section 9 tests 1-6 and 10; C6.5 covers tests 7, 8, 11 and 12, the protected row, Cancel and an elevated server, with findings (elevated process terminable, WebView2 child unprotected) | — | — |
 | `docs/design/BRIEF.md` | docs | Design brief (verbatim from the user) plus a pointer to the design handoff, which takes precedence | — | — |
 | `docs/design/CRITIQUE-1.md` | docs | Design critique round 1 (C3.4): heuristic scores, specificity verdict, every finding with its fix commit or deferral reason, personas, open questions | — | — |
 | `docs/design/DESIGN.md` | docs | Visual system rules: order of authority, Operate mode, taste-skill dials (density 8, motion 2, variance 2), applied/ignored/overridden skill rules | — | — |

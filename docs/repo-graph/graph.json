@@ -130,7 +130,7 @@
       "path": "docs/TEST_REPORT.md",
       "kind": "file",
       "layer": "docs",
-      "purpose": "Test report: per test the steps, expected and observed results, pass/fail/not tested, who tested and where (dev build, backend, browser mock, automated); C4.6 covers SPEC section 9 tests 1-6 and 10"
+      "purpose": "Test report: per test the steps, expected and observed results, pass/fail/not tested, who tested and where (dev build, backend, browser mock, automated); C4.6 covers SPEC section 9 tests 1-6 and 10; C6.5 covers tests 7, 8, 11 and 12, the protected row, Cancel and an elevated server, with findings (elevated process terminable, WebView2 child unprotected)"
     },
     {
       "path": "docs/design/BRIEF.md",
