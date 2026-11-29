@@ -382,7 +382,40 @@ local debug port only for measurement runs; D5 no RTL or translation (English on
 
 Time: planned 2 h / actual —
 
-- [ ] C8.1 critique 2
+Plan approved 2026-11-29 with D1–D4 as recommended: about 750 lines in about 10 commits, honest
+estimate 2.4 h (20% over the planned 2 h, under the 50% stop rule). D1 build the theme control:
+System / Dark / Light, Dark stays the default, choice kept in `localStorage`, the native title bar
+keeps following the OS (no new Tauri permission); D2 align the mark, stats, column heads and status
+dot on one 16 px left edge (critique #10, changes handoff values); D3 screenshots from the browser
+mock only, never the real window (public repo); D4 top 5 critique fixes, polish only, one commit
+each, the rest deferred with a reason in `CRITIQUE-2.md`.
+
+- **C8.1** (~170 docs + ~150): dual-agent critique of all 9 states at 960×600 and 1920×1080
+  (light forced for inspection), re-score against round 1's 17/28, round-1 leftovers (#8, the
+  125% half-pixel edges, question 3); mock-only `?hold=scan` to capture loading; fixes C8.1a–e.
+- **C8.2** (~180, a/b): a table, summary strip and edges (16 px edge, column rhythm, Last
+  refreshed weight, 960 truncation, 1920 stretch); b details panel grid, spacing, path wrapping.
+- **C8.3** (~200): `useTheme.ts` (+ test, follows `prefers-color-scheme` on System),
+  `ThemeControl.tsx` in the top bar, `data-theme` set in `main.tsx` before first render; all 9
+  states re-checked in light.
+- **C8.4** (~200 + images): polish and `impeccable detect` (code and mock URLs); screenshots of the
+  9 states at 1200×760, dark and light, in `docs/screenshots/` (`impeccable shot` if it writes
+  files, otherwise a dependency-free `scripts/shots.mjs` over headless Edge); 125% scaling and
+  theme checks in the real window; DESIGN.md status refreshed.
+
+- **C8.1 as built:** seven commits (C8.1a–f plus this record). Dual-agent critique of all nine
+  states in the mock and the real window: 28/40 (Good) against round 1's 17/28 on the shell;
+  detector 0 findings in code and the real window, one false positive (`pulsing-dot` while
+  scanning). Fixed: ↓ / Enter from the search to the results (P1), a visible hint beside an inert
+  Terminate… (2.3:1 before), self-contradicting still-exiting and failed toasts, address chips cut
+  mid-value, repeated limitations. The needs-you step ("anything generic or off?") was handed back
+  to Claude Code by the user; it judged the amber Partial wall on real data the one adjustment to
+  make (C8.1f). Deferred with reasons in `design/CRITIQUE-2.md`: the backend termination tier
+  (P1, not polish: Terminate… is offered for PortSleuth's WebView2 child, which the guard always
+  refuses), the 1920 stretch and left edges (C8.2), the blast-radius line, the permission note
+  (C4.5 decision), handoff toast titles. Mock-only `?hold=scan` added to capture state 1.
+
+- [x] C8.1 critique 2
 - [ ] C8.2 type+layout
 - [ ] C8.3 theme (optional)
 - [ ] C8.4 final polish+screenshots
@@ -502,6 +535,13 @@ Made during C7:
 | Status-bar failure | The error's short title only (e.g. "The scan took too long"), never truncated before the warnings; title and message on hover | C7.1b |
 | Light status colours | `--ok`, `--warn`, `--denied`, `--error`/`--danger` in the light theme 2 to 4 points darker in OKLCH lightness (warn chroma 0.098, in gamut), so each tag passes 4.5:1 on its 14% tint over bg, white and the selected row; the dark theme already passed every pair. `design/HANDOFF_SUMMARY.md` keeps the handoff's values as a record | C7.2a |
 
+Made during C8:
+
+| Decision | Value | Where |
+|---|---|---|
+| Inert Terminate… reason | Always-visible hint beside the button (handoff `.ps-details__hint`), also its `aria-describedby`; "Asks for confirmation first." when it is active; the hover tooltip is gone | C8.1b |
+| Toast after a rescan | For still-exiting and failed results, the backend's closing "Refresh to …" sentence is replaced by what the rescan shows for the PID; kept when the rescan failed. Rust messages unchanged | C8.1c |
+| Partial tag in table rows | Neutral outline badge instead of the warn tint (handoff value changed); the details panel keeps the status colour. Decided by Claude Code in C8.1's needs-you step, which the user delegated ("verify instead of me") | C8.1f |
 Open (decide when the chunk starts):
 
 - ~~C2.2: IP Helper access through Microsoft's `windows` crate (`GetExtendedTcpTable`, proposed)
