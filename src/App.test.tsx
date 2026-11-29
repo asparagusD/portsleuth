@@ -13,6 +13,14 @@ vi.mock('./lib/api', () => api);
 
 const PING = { ok: true, platform: 'windows', version: '0.1.0' };
 
+// jsdom has no showModal/close; stand in with the open attribute only.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.setAttribute('open', '');
+};
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  this.removeAttribute('open');
+};
+
 function summaryValue(label: string): string | null {
   const strip = screen.getByRole('region', { name: 'Scan summary' });
   return within(strip).getByText(label).nextElementSibling?.textContent ?? null;
@@ -111,6 +119,33 @@ describe('App shell', () => {
       });
       expect(panel()).toBeNull();
       expect(document.activeElement).toBe(row('Port 5173, node.exe, PID 21036'));
+    });
+
+    it('Terminate… opens the confirmation; Esc there closes only the dialog', async () => {
+      render(<App />);
+      await screen.findByText('Scan complete · 7 sockets · 12 ms');
+      fireEvent.click(row('Port 3000, node.exe, PID 18452'));
+      fireEvent.click(within(panel()!).getByRole('button', { name: 'Terminate…' }));
+      const dialog = screen.getByRole('alertdialog', { name: 'Terminate node.exe?' });
+      expect(
+        within(dialog).getByText('Ports held', { selector: 'dt' }).nextElementSibling?.textContent,
+      ).toBe('3000');
+      // The window-level Esc (close the panel) stays out of the dialog's way.
+      fireEvent.keyDown(within(dialog).getByRole('button', { name: /^Cancel/ }), { key: 'Escape' });
+      expect(panel()).not.toBeNull();
+      fireEvent(dialog, new Event('cancel', { cancelable: true }));
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(panel()).not.toBeNull();
+    });
+
+    it('Terminate in the dialog only closes it until C6.4 wires the command', async () => {
+      render(<App />);
+      await screen.findByText('Scan complete · 7 sockets · 12 ms');
+      fireEvent.click(row('Port 3000, node.exe, PID 18452'));
+      fireEvent.click(within(panel()!).getByRole('button', { name: 'Terminate…' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Terminate node.exe' }));
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(1);
     });
 
     it('Esc in a filled search clears the search first and leaves the panel open', async () => {

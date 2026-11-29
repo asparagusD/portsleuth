@@ -259,6 +259,10 @@ scan's one-second precision (sysinfo's own conversion, checked by a test in C6.2
   moved: the details-panel `termination` tier (C6.3 or C6.4) and the real access-denied test
   (C6.5, `locked_listener`).
 - **C6.3** (~200): `TerminateDialog.tsx`: Cancel focused, Esc cancels, Enter never terminates.
+- **C6.3 as built:** dialog state lives in App (so auto-refresh already pauses while it is open);
+  Terminate… is inert with its reason for a gone port, an exited process, PID 0/4 and an
+  unreadable identity. Still for C6.4: the service-process caution callout (needs the backend
+  tier) and busy state while terminating.
 - **C6.4a** (~200): `useTerminate.ts` and `Toaster.tsx`. **C6.4b** (~180): wiring in App and
   the details panel, rescan after the outcome, auto-refresh, F5 and arrows paused in the dialog.
 - **C6.5** (~110): manual pass (needs you) with `examples/locked_listener.rs` for the denied case.
@@ -266,7 +270,7 @@ scan's one-second precision (sysinfo's own conversion, checked by a test in C6.2
 
 - [x] C6.1 guard
 - [x] C6.2 command
-- [ ] C6.3 dialog
+- [x] C6.3 dialog
 - [ ] C6.4 wiring
 - [ ] C6.5 manual pass
 - [ ] C6.G gate G2

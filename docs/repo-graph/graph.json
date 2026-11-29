@@ -389,7 +389,7 @@
       "path": "src/App.test.tsx",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "App tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel until a row opens, the panel following arrow keys, Esc closing it and refocusing the row, Esc clearing a filled search first, an exited process whose panel Refresh rescans and keeps the panel as gone; local search and filters without rescans, Ctrl+F and Esc, no-match note; Last refreshed age, tooltip and stale colour; Refresh progress with rows kept; F5 without reload; auto-refresh switch and paused note; SPEC section 6 states: skeleton while loading, no ports, no matches by search and by filter, failure with and without earlier results",
+      "purpose": "App tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel until a row opens, the panel following arrow keys, Esc closing it and refocusing the row, Esc clearing a filled search first, an exited process whose panel Refresh rescans and keeps the panel as gone, Terminate… opening the confirmation with Esc closing only the dialog, and confirm only closing it (no rescan); local search and filters without rescans, Ctrl+F and Esc, no-match note; Last refreshed age, tooltip and stale colour; Refresh progress with rows kept; F5 without reload; auto-refresh switch and paused note; SPEC section 6 states: skeleton while loading, no ports, no matches by search and by filter, failure with and without earlier results",
       "externals": [
         "@testing-library/react",
         "vitest"
@@ -399,7 +399,7 @@
       "path": "src/App.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Root component: platform ping, scan state from useScan, Refresh and F5, auto-refresh paused while hidden or a dialog is open, search and quick filters with Ctrl+F, the table, failure banner and empty, no-match, loading or failure state it shows, and the details panel for the opened group (arrows update it, Esc or Close shuts it and refocuses the row; kept open as gone when a refresh no longer finds it)",
+      "purpose": "Root component: platform ping, scan state from useScan, Refresh and F5, auto-refresh paused while hidden or a dialog is open, search and quick filters with Ctrl+F, the table, failure banner and empty, no-match, loading or failure state it shows, and the details panel for the opened group (arrows update it, Esc or Close shuts it and refocuses the row; kept open as gone when a refresh no longer finds it), and the terminate confirmation it opens (name, PID, path, every port the PID holds; Esc belongs to the dialog while it is open; confirm only closes it until C6.4)",
       "externals": [
         "react"
       ]
@@ -424,7 +424,7 @@
       "path": "src/components/AppShell.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Window layout: top bar, main column with an optional details panel slot (312/360 px), status bar",
+      "purpose": "Window layout: top bar, main column with an optional details panel slot (312/360 px), status bar, and a dialog slot for the terminate confirmation",
       "externals": [
         "react"
       ]
@@ -433,7 +433,7 @@
       "path": "src/components/DetailsPanel.test.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Tests the details panel with a mocked api: port and bindings at once with a loading status, full data with mono copyable path and no limitations, Copy then Copied, partial data with 'Unavailable · access denied' and five limitations, PID 4 as 'None · kernel process', a SYSTEM service shaped like the real svchost, no lookup without a PID, the not-running notice with Refresh (inert while scanning), a reused PID never shown as the port owner, a path differing only in case kept as the same process, other failures showing the backend message, the gone-from-scan notice, inert danger Terminate with its tooltip, Close",
+      "purpose": "Tests the details panel with a mocked api: port and bindings at once with a loading status, full data with mono copyable path and no limitations, Copy then Copied, partial data with 'Unavailable · access denied' and five limitations, PID 4 as 'None · kernel process', a SYSTEM service shaped like the real svchost, no lookup without a PID, the not-running notice with Refresh (inert while scanning), a reused PID never shown as the port owner, a path differing only in case kept as the same process, other failures showing the backend message, the gone-from-scan notice, Terminate… opening the confirmation when the identity was read and inert with the right tooltip for an unreadable identity, PID 4 and a port gone from the scan, Close",
       "externals": [
         "@testing-library/react",
         "vitest"
@@ -443,7 +443,7 @@
       "path": "src/components/DetailsPanel.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Details panel: port with Listening / Not running / Not listening tag, bindings with their scope, process name, PID, user, parent PID, start time (local plus age), metadata tag, executable path box with Copy, limitations list; scan data until get_process_details answers, 'Unavailable' with the reason when known; notices for a process no longer running and for a reused PID (fresh details with another start time or path are not shown; both with Refresh), and for a port gone from the latest scan (last data kept); Terminate shown danger-styled but inert with an 'Available in a later step' tooltip",
+      "purpose": "Details panel: port with Listening / Not running / Not listening tag, bindings with their scope, process name, PID, user, parent PID, start time (local plus age), metadata tag, executable path box with Copy, limitations list; scan data until get_process_details answers, 'Unavailable' with the reason when known; notices for a process no longer running and for a reused PID (fresh details with another start time or path are not shown; both with Refresh), and for a port gone from the latest scan (last data kept); danger Terminate… that opens the confirmation, or stays inert with its reason in a tooltip (port gone, process not running, PID 0/4 protected, identity unreadable)",
       "externals": [
         "lucide-react",
         "react"
@@ -489,6 +489,26 @@
       "kind": "file",
       "layer": "ui",
       "purpose": "Table-area states: 10 skeleton rows in the table columns, no listening ports, no matches (names the search or filter, clears both), scan failed with no results (backend reason, Retry), and the failure banner that keeps earlier results; exports ScanButton (inert while a scan runs), also used by the details panel",
+      "externals": [
+        "lucide-react",
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/TerminateDialog.test.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Tests the terminate confirmation: nothing without a target, fields in mono, immediate-termination warning in the description, Unavailable path, Cancel focused with the default ring, Esc cancels, Enter on open and on Terminate never confirms while click and Space do, backdrop versus padding clicks, focus back to the opener, exactly two actions",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/components/TerminateDialog.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Terminate confirmation (alertdialog on the native dialog): process name, PID, path or Unavailable, ports held, warn callout that Windows ends it immediately and unsaved data is lost; danger Terminate <name> and default-focused Cancel with Esc; Enter on Terminate blocked, Esc and backdrop click cancel, focus returns to the opener; two actions only",
       "externals": [
         "lucide-react",
         "react"
@@ -1189,6 +1209,11 @@
     },
     {
       "from": "src/App.tsx",
+      "to": "src/components/TerminateDialog.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
       "to": "src/components/Toolbar.tsx",
       "kind": "import"
     },
@@ -1405,6 +1430,31 @@
     {
       "from": "src/components/TableStates.tsx",
       "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TerminateDialog.test.tsx",
+      "to": "src/components/TerminateDialog.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TerminateDialog.tsx",
+      "to": "src/components/ui/button.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TerminateDialog.tsx",
+      "to": "src/components/ui/dialog.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TerminateDialog.tsx",
+      "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TerminateDialog.tsx",
+      "to": "src/components/ui/kbd.tsx",
       "kind": "import"
     },
     {

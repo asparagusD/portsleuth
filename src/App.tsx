@@ -3,6 +3,7 @@ import { AppShell } from './components/AppShell';
 import { DetailsPanel } from './components/DetailsPanel';
 import { PortTable } from './components/PortTable';
 import { StatusBar, type ScanStatus } from './components/StatusBar';
+import { TerminateDialog, type TerminateTarget } from './components/TerminateDialog';
 import { SummaryStrip } from './components/SummaryStrip';
 import {
   NoMatchState,
@@ -21,6 +22,18 @@ import { useAutoRefresh, useDocumentVisible } from './state/useAutoRefresh';
 import { useScan } from './state/useScan';
 
 const PLATFORM_LABEL = { windows: 'Windows', linux: 'Linux' } as const;
+
+/** The confirmation's subject: the group's process and every port its PID holds right now. */
+function terminateTarget(group: BindingGroup, groups: BindingGroup[]): TerminateTarget {
+  const path = group.process.executablePath;
+  const ports = [...new Set(groups.filter((g) => g.pid === group.pid).map((g) => g.port))];
+  return {
+    name: group.process.processName ?? path?.split('\\').pop() ?? `PID ${group.pid}`,
+    pid: group.pid ?? 0,
+    path,
+    ports: (ports.length > 0 ? ports : [group.port]).sort((a, b) => a - b),
+  };
+}
 
 /** Puts focus back on the selected row, e.g. after the details panel closes. */
 function focusSelectedRow() {
@@ -42,8 +55,9 @@ function App() {
   // Off at every launch, never persisted (Resolution 1).
   const [autoRefresh, setAutoRefresh] = useState(false);
   const visibleWindow = useDocumentVisible();
-  // The terminate dialog arrives in C6; it will set this while open.
-  const dialogOpen = false;
+  // The process the terminate confirmation asks about; null while it is closed.
+  const [confirming, setConfirming] = useState<TerminateTarget | null>(null);
+  const dialogOpen = confirming !== null;
   const autoRefreshPaused = autoRefresh && (!visibleWindow || dialogOpen);
   useAutoRefresh({
     enabled: autoRefresh,
@@ -73,9 +87,10 @@ function App() {
   }, [scan]);
 
   // Esc closes the panel and returns focus to its row. The search handles Esc first (and stops
-  // it) while it has a query or filter to clear; the C6 dialog will do the same.
+  // it) while it has a query or filter to clear. While the terminate dialog is open, Esc is the
+  // dialog's alone: preventing it here would also block the dialog's own cancel.
   useEffect(() => {
-    if (opened === null) return;
+    if (opened === null || dialogOpen) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
@@ -84,7 +99,7 @@ function App() {
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [opened]);
+  }, [opened, dialogOpen]);
 
   useEffect(() => {
     let active = true;
@@ -201,8 +216,17 @@ function App() {
               setOpened(null);
               focusSelectedRow();
             }}
+            onTerminate={() => setConfirming(terminateTarget(liveOpen ?? opened, groups))}
           />
         )
+      }
+      dialog={
+        <TerminateDialog
+          target={confirming}
+          onCancel={() => setConfirming(null)}
+          // C6.4 calls terminate_process here; until then confirming only closes the dialog.
+          onConfirm={() => setConfirming(null)}
+        />
       }
       statusBar={
         <StatusBar
