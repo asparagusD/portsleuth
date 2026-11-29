@@ -202,7 +202,14 @@ export function DetailsPanel({
           </Button>
         </header>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3.5 pb-4">
+        {/* Focusable, so the keyboard can scroll a long panel even when it holds no enabled
+            control (no readable path: Copy is disabled). axe in the real window, C7.2. */}
+        <div
+          role="region"
+          aria-label="Port and process information"
+          tabIndex={0}
+          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3.5 pb-4 focus-visible:-outline-offset-2"
+        >
           {gone && (
             <Notice label="Port no longer listening" title="This port is no longer listening.">
               It was not in the latest scan; the details below are from when it was last seen.

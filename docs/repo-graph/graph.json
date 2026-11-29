@@ -978,6 +978,15 @@
       "purpose": "Entry stylesheet: Tailwind v4, fonts, tokens, theme mapping tokens to utilities and shadcn names, num utility, focus ring, reduced motion"
     },
     {
+      "path": "src/styles/motion.test.ts",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Reduced-motion guard: index.css turns off every animation and transition under prefers-reduced-motion, and animation tokens stay short (only the busy pulse, which has a text twin, is longer)",
+      "externals": [
+        "vitest"
+      ]
+    },
+    {
       "path": "src/styles/tokens.css",
       "kind": "file",
       "layer": "ui",
@@ -2118,6 +2127,16 @@
     },
     {
       "from": "src/styles/contrast.test.ts",
+      "to": "src/styles/tokens.css?raw (unresolved)",
+      "kind": "import"
+    },
+    {
+      "from": "src/styles/motion.test.ts",
+      "to": "src/styles/index.css?raw (unresolved)",
+      "kind": "import"
+    },
+    {
+      "from": "src/styles/motion.test.ts",
       "to": "src/styles/tokens.css?raw (unresolved)",
       "kind": "import"
     },

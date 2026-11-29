@@ -57,6 +57,13 @@ afterEach(() => {
 });
 
 describe('DetailsPanel', () => {
+  it('its scrolling body is a named, focusable region, so the keyboard can scroll it (C7.2)', () => {
+    renderPanel(445, new Promise(() => {}));
+    const body = screen.getByRole('region', { name: 'Port and process information' });
+    expect(body.tabIndex).toBe(0);
+    expect(body.className).toContain('overflow-y-auto');
+  });
+
   it('shows the port and bindings at once, and a loading state for the process', () => {
     renderPanel(3000, new Promise(() => {}));
     expect(screen.getByText('3000').className).toContain('num');

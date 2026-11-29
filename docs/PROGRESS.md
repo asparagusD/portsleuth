@@ -345,9 +345,18 @@ local debug port only for measurement runs; D5 no RTL or translation (English on
   process name widened the terminate dialog past the window (title and Terminate button
   clipped); seven addresses hid the row's "+3" entirely; a long IPv6 address squeezed the
   panel's scope labels to three lines.
+- **C7.2 as built:** four commits by area (C7.2a contrast, b keyboard, c ARIA, d reduced motion
+  and the real-window audit). axe-core 4.14.0 ran in the browser mock (8 states) and in the real
+  WebView2 window over a local debug port (table, panel, dialog; real scan data, colour on);
+  `impeccable detect --cdp` found nothing. Found and fixed: light status colours under 4.5:1 on
+  their tints; focus fell to the page after dismissing a toast; filter buttons named "All6"; an
+  empty rowgroup when the table has no rows; the status bar announced every auto-refresh; the
+  panel's scrolling body unreachable by keyboard when Copy is disabled (real window only).
+  Needs you (CLAUDE.md GUI rule): the Narrator pass in `docs/TEST_REPORT.md`. Ticked now at the
+  C7.2 brief's request, before those results; any failure there reopens C7.2.
 
 - [x] C7.1 errors
-- [ ] C7.2 accessibility
+- [x] C7.2 accessibility
 - [ ] C7.3 performance
 - [ ] C7.4 graph audit
 

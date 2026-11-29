@@ -136,5 +136,6 @@
   "src/components/ui/error-details.tsx": "Collapsed native <details> \"Details\" disclosure that shows raw OS text or codes under an error in mono, wrapping only where needed",
   "src/styles/contrast.test.ts": "WCAG AA contrast test read from tokens.css in both themes: OKLCH to sRGB, tints composited over their surface, 4.5:1 for every text pair the UI draws and 3:1 for focus rings, control borders, icons and status dots",
   "src/components/Toaster.test.tsx": "Tests that a dismissed toast holding focus hands it to the next toast or back to the app, and that a toast without focus leaves focus alone",
-  "src/a11y.test.tsx": "axe-core over the whole app in jsdom (colour excluded): the scanned table, details panel, terminate dialog, failed scan with Details, empty scan and a no-match search must have no violations and no structural ARIA incompletes"
+  "src/a11y.test.tsx": "axe-core over the whole app in jsdom (colour excluded): the scanned table, details panel, terminate dialog, failed scan with Details, empty scan and a no-match search must have no violations and no structural ARIA incompletes",
+  "src/styles/motion.test.ts": "Reduced-motion guard: index.css turns off every animation and transition under prefers-reduced-motion, and animation tokens stay short (only the busy pulse, which has a text twin, is longer)"
 }

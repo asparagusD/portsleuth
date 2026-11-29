@@ -154,3 +154,35 @@ what was observed, not what was intended. Later chunks add rows; the definition-
 | Real "Permission denied" toast | Windows allowed the only safe candidate (F1); other accounts' processes are out of bounds | Open |
 | Service-process caution callout in the dialog | Needs a backend caution tier, not built | Open |
 | SPEC §9 test 9 (restricted metadata) as a recorded row | Seen throughout (Partial rows, panel limitations) but not run as its own test here | C9.3 |
+
+## C7.2: accessibility
+
+- **Date:** 2026-11-29, branch `chunk/C7-hardening`, commits C7.2a–d.
+- **Tools:** axe-core 4.14.0 (WCAG 2.0–2.2 A/AA and best practice); `impeccable detect`;
+  real key events in the browser pane; WebView2 remote debugging on 127.0.0.1 only for the
+  real-window runs.
+
+| ID | Check | Environment | Result |
+|---|---|---|---|
+| A1 | axe: default table, details panel, terminate dialog, success toast | browser mock | 0 violations, 0 incomplete; color-contrast passing |
+| A2 | axe: failed first scan with Details open, banner over kept results with a failure toast, empty scan, no-match search | browser mock | 0 violations; before C7.2c one incomplete (empty rowgroup) on empty, failed and no-match, now 0 |
+| A3 | axe: table (18 rows), details panel, terminate dialog (cancelled; nothing confirmed) | real window, `tauri dev` | Table 0/0, 124 contrast nodes passing; panel: `scrollable-region-focusable` found and fixed (C7.2d), then 0/0; dialog 0/0 |
+| A4 | `impeccable detect --cdp` | real window | No findings |
+| A5 | Contrast of every token pair, both themes (`contrast.test.ts`) | automated | 107 of 107 after the light status colours changed (7 failed before) |
+| A6 | Tab order and visible focus | browser mock | Switch, Refresh, search, 3 filters, 5 sort headers, one grid stop, Close, Copy, Terminate…, toast Dismiss; 2 px outline on each |
+| A7 | Focus after closing the panel, Esc, Cancel, Dismiss | browser mock | Row regains focus each time; Dismiss dropped focus to the page before C7.2b |
+| A8 | Reduced motion | code review and `motion.test.ts` | Global rule removes all animation and transitions; every animated cue has a non-motion twin. Not seen with the OS setting on (no emulation in these tools) |
+
+### Needs you: Narrator pass (Windows built-in screen reader)
+
+Run `npm run tauri dev`, start Narrator with Ctrl+Win+Enter, and note what is read:
+
+1. Tab to the table: a row reads as "Port 3000, node.exe, PID …" and says it is selected or not.
+2. Type `3000` in the search: the count ("1 of N ports") is read after you stop typing.
+3. Tab to Common dev ports: read as "Common dev ports, N", with its pressed state.
+4. Turn auto-refresh on and wait 15 s: no repeated "Scanning…" or "Scan complete".
+5. Enter on a row, then Tab: Close details, the information region, Copy, Terminate… are reached;
+   say whether opening the panel itself was announced (not expected; tell me if it is a problem).
+6. Terminate… on a disposable test server (`node scripts/test-servers.mjs`), then Esc: the dialog
+   title and warning are read, Cancel is focused; Esc closes it and focus is back on Terminate….
+
