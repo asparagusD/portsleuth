@@ -16,6 +16,12 @@ newest first. The fix commit hash goes in the entry once it exists.
 
 ## Entries
 
+## 2026-11-29 · C6.G · Gate G2: an elevated process was terminated by the unelevated app (C6.5 E1)
+- Reproduce: C6.5 E1. Test server started by the user from a Run as administrator window (node PID 2324; `TokenElevation` read: elevated). PortSleuth from `npm run tauri dev` (PID 20348; `TokenElevation`: not elevated). Confirmed Terminate: toast "node.exe terminated", process exited, no `consent.exe` seen in 10 s.
+- Hypotheses: H2 PortSleuth was elevated: refuted (token). H3 the server was not elevated: refuted (token). H1, remaining: Windows grants the terminate right on a same-user elevated process to an unelevated one, likely because process integrity checks block write-type rights and terminate is not one (observed; not confirmed in Microsoft documentation). PortSleuth used no elevation, so constraint 2 holds.
+- Fix: none yet. Not a code defect so far; the gate fails on an expectation. Options put to the user: accept the observed OS behaviour and correct the E1 expectation; or add a guard rule refusing processes more privileged than PortSleuth; or arrange a real denied case with another account's process.
+- Recognize it next time: a test expects "access denied" from a same-user elevated process; check `TokenElevation` on both sides and whether Windows grants the right at all before suspecting the app.
+
 ## 2026-11-29 · C6.5 · Focus fell to the page after an "already exited" result
 - Reproduce: C6.5 real-window pass, test 11: dialog open on the server (PID 17224), server stopped with Ctrl+C, Terminate confirmed; the toast was right, but `document.activeElement` was `BODY`.
 - Root cause: the dialog handed focus back to Terminate… correctly, but when the rescan marked the port gone, the panel rendered a different element for the inert button (a separate branch wrapped in a tooltip), so the focused button was removed. Same family as the success-focus entry below.

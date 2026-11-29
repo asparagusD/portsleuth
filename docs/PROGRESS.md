@@ -282,7 +282,29 @@ scan's one-second precision (sysinfo's own conversion, checked by a test in C6.2
 - [x] C6.3 dialog
 - [x] C6.4 wiring
 - [x] C6.5 manual pass
-- [ ] C6.G gate G2
+- [ ] C6.G gate G2: **G2: FAIL** (2026-11-29): C6.5 test E1 is Fail. An elevated test server
+  was terminated by the unelevated app (tokens read: app not elevated, server elevated; no UAC
+  prompt, no elevation used); the expected permission message did not appear. Not a code
+  defect found so far; resolving it needs a user decision (see DEBUG_LOG). Every other check
+  passed, with evidence:
+  - DenyReason tests: all 5 variants asserted in guard and orchestration tests; `cargo test
+    terminate` 36 of 36, including `a_wrong_start_time_is_refused_and_the_child_keeps_running`
+    and `a_wrong_path_is_refused_and_the_child_keeps_running` (child asserted alive).
+  - `invoke`: every call and the only import of `@tauri-apps/api/core` are in
+    `src/lib/api.ts` (`git grep "invoke("` matches only a comment, since calls are written
+    `invoke<T>(`; the wider search was used).
+  - One UI path: `graph:query src/lib/api.ts` lists `terminate_process`; its only caller is
+    `useTerminate.confirm` (`useTerminate.ts:45`), whose only caller is the dialog's
+    `onConfirm` (`App.tsx:263`).
+  - No shell or Tauri plugin in Cargo.toml, package.json, capabilities or tauri.conf.json (only
+    dev tooling `@vitejs/plugin-react`, `eslint-plugin-react-hooks`); no `Command` in the three
+    termination files (the only `std::process::Command` spawns test children in
+    `#[cfg(all(test, windows))] mod terminate_tests`); security baseline 9 of 9.
+  - One `TerminateProcess` call site (`windows/terminate.rs:70`), reached only after the guard
+    passes on the same handle; the denied path never terminates; no retry loop; no elevation
+    API; single PID per command and per confirm.
+  - C6.5: 7, P1, C1, 8c, 11b, 12a Pass; focus failures in 8a, 8b, 11a fixed (`d6e46ac`,
+    `03bc38c`) and rechecked; 12b finding fixed (`0d9c13e`); **E1 Fail**.
 
 ## C7 hardening
 
