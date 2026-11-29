@@ -224,6 +224,16 @@
       "purpose": "Pins Rust 1.99.1 with clippy and rustfmt for local builds and CI"
     },
     {
+      "path": "scripts/bench-window.mjs",
+      "kind": "file",
+      "layer": "tooling",
+      "purpose": "Benchmark helper for the built app (C7.3): launch to first rows, idle CPU and memory under auto-refresh, read over a 127.0.0.1 WebView2 debug port and summed over the app process tree with fixed PowerShell and taskkill commands",
+      "externals": [
+        "node:child_process",
+        "node:os"
+      ]
+    },
+    {
       "path": "scripts/test-servers.mjs",
       "kind": "file",
       "layer": "tooling",
@@ -822,7 +832,7 @@
       "path": "src/lib/mock/fixtures.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty, a 250-socket large set, and edge (long and unicode names and paths, port 1 and 65535, a 10-digit PID, seven addresses on one row); identity derived as in Rust; default and edge carry the backend limited-process warning word for word; process details per PID with limitation lines worded as in details.rs"
+      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty, a 250-row large set (500 dual-stack sockets), and edge (long and unicode names and paths, port 1 and 65535, a 10-digit PID, seven addresses on one row); identity derived as in Rust; default and edge carry the backend limited-process warning word for word; process details per PID with limitation lines worded as in details.rs"
     },
     {
       "path": "src/lib/sortGroups.test.ts",
@@ -1983,6 +1993,11 @@
     {
       "from": "src/lib/mock/backend.ts",
       "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/mock/fixtures.test.ts",
+      "to": "src/lib/grouping.ts",
       "kind": "import"
     },
     {

@@ -356,10 +356,15 @@ local debug port only for measurement runs; D5 no RTL or translation (English on
   needs-you Narrator list (user request): three more fixes in C7.2e (the row count announced on
   every auto-refresh scan, the panel opening silently, Cancel read as "Cancel Esc"); all six
   checks pass. Narrator's own speech was not captured.
+- **C7.3 as built:** one commit; every budget met, so nothing was optimised (grouping, sorting
+  and filtering were already memoised; no virtualisation). Scan median 8.6 ms release, launch to
+  first rows 429 ms median in the debug build, 250-row filter 12.6 ms median in the development
+  build, idle CPU 0.36 % of one core, memory flat after warm-up. Measured by Claude Code with
+  `scripts/bench-window.mjs`, not by the user. `?fixture=large` is now 250 rows (500 sockets).
 
 - [x] C7.1 errors
 - [x] C7.2 accessibility
-- [ ] C7.3 performance
+- [x] C7.3 performance
 - [ ] C7.4 graph audit
 
 ## C8 polish

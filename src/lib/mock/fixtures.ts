@@ -95,7 +95,8 @@ const DEFAULT_SOCKETS: ListeningSocket[] = [
 /** 250 sockets with unique (port, address) pairs, for performance work. */
 function largeSockets(): ListeningSocket[] {
   const names = ['node.exe', 'python.exe', 'java.exe', 'dotnet.exe', 'postgres.exe'];
-  return Array.from({ length: 250 }, (_, i) => {
+  // 250 rows (C7.3 filter budget): each process on 0.0.0.0 and :: for one port.
+  return Array.from({ length: 500 }, (_, i) => {
     const name = names[i % names.length] ?? 'node.exe';
     return socket({
       localAddress: i % 2 === 0 ? '0.0.0.0' : '::',

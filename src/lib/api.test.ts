@@ -147,11 +147,11 @@ describe('in a plain browser (mock backend)', () => {
     await assertion;
   });
 
-  it('?fixture=large returns 250 sockets', async () => {
+  it('?fixture=large returns 500 sockets (250 rows)', async () => {
     setFixture('large');
     const scan = scanListeningPorts();
     await vi.advanceTimersByTimeAsync(300);
-    expect((await scan).sockets).toHaveLength(250);
+    expect((await scan).sockets).toHaveLength(500);
   });
 
   it('getProcessDetails explains missing fields and rejects PID 0 and unknown PIDs', async () => {

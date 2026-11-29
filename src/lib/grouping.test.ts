@@ -114,9 +114,9 @@ describe('summarize', () => {
 
   it('counts the large and empty fixtures', () => {
     expect(summarize(scanFixture('large').sockets)).toEqual({
-      listeningSockets: 250,
-      uniquePorts: 125,
-      uniqueProcesses: 125,
+      listeningSockets: 500,
+      uniquePorts: 250,
+      uniqueProcesses: 250,
       limitedProcesses: 0,
     });
     expect(summarize([])).toEqual({

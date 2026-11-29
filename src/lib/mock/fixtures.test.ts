@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { groupBindings } from '../grouping';
 import { scanFixture } from './fixtures';
 
 const base = scanFixture('default');
@@ -75,10 +76,11 @@ describe('other fixtures', () => {
     expect(scanFixture('empty').sockets).toEqual([]);
   });
 
-  it('large has 250 sockets with unique (port, address) pairs', () => {
+  it('large has 250 rows (500 dual-stack sockets) for the filter budget (C7.3)', () => {
     const large = scanFixture('large').sockets;
-    expect(large).toHaveLength(250);
-    expect(new Set(large.map((s) => `${s.port} ${s.localAddress}`)).size).toBe(250);
+    expect(large).toHaveLength(500);
+    expect(new Set(large.map((s) => `${s.port} ${s.localAddress}`)).size).toBe(500);
+    expect(groupBindings(large)).toHaveLength(250);
   });
 
   it('edge has the extremes the harden pass checks', () => {
