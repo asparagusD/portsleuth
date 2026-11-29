@@ -219,7 +219,13 @@ built-in browser on `npm run dev`, plus "needs you" checklists for the real wind
 
 ## C5 details
 
-Time: planned 1.5 h / actual —
+Time: planned 1.5 h / actual 1.2 h (74 min wall clock, 05:19–06:33 on 2026-11-29, branch created to
+PR #8 merged, including a pause while the G: drive was full, the real-window checks and about 3 min
+of CI). Under the planned 1.5 h; 23% over the close-out brief's 1.0 h, under the 50% stop rule.
+Five commits instead of three: two fixes found by verification, the start-time wording for denied
+processes (from the C5.2 real-window check) and the reused-PID display (from the close review).
+The real-window checks were run by Claude Code over WebView2 remote debugging instead of a
+needs-you list, at the user's request.
 
 - [x] C5.1 command
 - [x] C5.2 panel
