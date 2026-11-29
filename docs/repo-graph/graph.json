@@ -320,13 +320,13 @@
       "path": "src-tauri/src/commands/terminate_guard.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Pure termination guard (SPEC §5.5, constraint 3): check_termination_allowed(current snapshot, scan-time identity, own PID) refuses PID 0/4, PortSleuth itself, a gone process, a process PortSleuth started (its PID in the snapshot's ancestors; ancestors_of walks parents that started before their child, stopping at a gap, loop or 32 levels), csrss/wininit/winlogon/services/lsass/smss in System32 on any drive (path under X:/Windows/System32, case-insensitive), a changed or unreadable start time or path, and then a process more privileged than PortSleuth or whose privilege cannot be compared; no OS calls; one test per rule"
+      "purpose": "Pure termination guard (SPEC §5.5, constraint 3): check_termination_allowed(current snapshot, scan-time identity, own PID) refuses PID 0/4, PortSleuth itself, a gone process, a process PortSleuth started (its PID in the snapshot's ancestors; ancestors_of walks parents that started before their child, stopping at a gap, loop or 32 levels), csrss/wininit/winlogon/services/lsass/smss in System32 on any drive (path under X:/Windows/System32, case-insensitive), a changed or unreadable start time or path, and then a process more privileged than PortSleuth or whose privilege cannot be compared; no OS calls; one test per rule; termination_tier gives the details panel's tier (allowed, caution for service accounts or the Windows directory, protected, portsleuth_process, more_privileged, privilege_unknown, unverifiable) from the same rules"
     },
     {
       "path": "src-tauri/src/details.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Process details for one PID (SPEC §5.4): refuses PID 0, ProcessNotFound when gone, fills fields, status and identity, and builds one plain-language limitation line per missing field (denied handle, kernel PID 4, not reported); fake-adapter tests"
+      "purpose": "Process details for one PID (SPEC §5.4): refuses PID 0, ProcessNotFound when gone, fills fields, status and identity, and builds one plain-language limitation line per missing field (denied handle, kernel PID 4, not reported); fake-adapter tests; termination tier from termination_tier on the adapter's read-only termination_snapshot, the user and PortSleuth's PID"
     },
     {
       "path": "src-tauri/src/errors.rs",
@@ -357,7 +357,7 @@
       "path": "src-tauri/src/models.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "IPC data types (camelCase on the wire): PingResponse, ListeningSocket, ScanResult (with durationMs), ProcessDetails (with limitations), OperationResult (success, outcome, message, optional detail left out when None) with the Outcome enum, MetadataStatus and ProcessIdentity (Deserialize, from_parts); tests pin exact JSON keys and enum strings"
+      "purpose": "IPC data types (camelCase on the wire): PingResponse, ListeningSocket, ScanResult (with durationMs), ProcessDetails (with limitations), OperationResult (success, outcome, message, optional detail left out when None) with the Outcome enum, MetadataStatus and ProcessIdentity (Deserialize, from_parts); tests pin exact JSON keys and enum strings; ProcessDetails.termination with the TerminationTier enum"
     },
     {
       "path": "src-tauri/src/platform/linux.rs",
@@ -369,7 +369,7 @@
       "path": "src-tauri/src/platform/mod.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Platform adapter entry: PlatformAdapter trait (platform, list_listeners, process_metadata), ProcessTerminator trait with TerminateOutcome (terminated, still exiting, refused, access denied, failed), RawListener, ProcessFacts with normalization, and the Windows or Linux module compiled as current/CurrentAdapter"
+      "purpose": "Platform adapter entry: PlatformAdapter trait (platform, list_listeners, process_metadata), ProcessTerminator trait with TerminateOutcome (terminated, still exiting, refused, access denied, failed), RawListener, ProcessFacts with normalization, and the Windows or Linux module compiled as current/CurrentAdapter; PlatformAdapter::termination_snapshot (read-only, default None) for the details tier"
     },
     {
       "path": "src-tauri/src/platform/windows/metadata.rs",
@@ -387,7 +387,7 @@
       "path": "src-tauri/src/platform/windows/terminate.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Windows termination: one handle (terminate, limited query, synchronize) reads start time (sysinfo conversion), exe path, the ancestor chain (sysinfo parent PIDs and start times) and whether its token integrity level is above PortSleuth's, runs the guard, calls TerminateProcess and waits up to 2 s for exit; gone, access denied (query-only handle picks the message) and other errors reported, never retried or elevated"
+      "purpose": "Windows termination: one handle (terminate, limited query, synchronize) reads start time (sysinfo conversion), exe path, the ancestor chain (sysinfo parent PIDs and start times) and whether its token integrity level is above PortSleuth's, runs the guard, calls TerminateProcess and waits up to 2 s for exit; gone, access denied (query-only handle picks the message) and other errors reported, never retried or elevated; read_snapshot reads the same snapshot with a query-only handle (no terminate right) for the details tier, the parent chain alone when Windows denies the handle"
     },
     {
       "path": "src-tauri/src/scan.rs",
@@ -1195,6 +1195,11 @@
     {
       "from": "src-tauri/src/commands/terminate_guard.rs",
       "to": "src-tauri/src/models.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/details.rs",
+      "to": "src-tauri/src/commands/terminate_guard.rs",
       "kind": "use"
     },
     {

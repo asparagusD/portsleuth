@@ -100,4 +100,11 @@ pub trait PlatformAdapter {
     /// Facts for each PID asked for. A PID missing from the map was not found (no such
     /// process, or it exited before it could be read).
     fn process_metadata(&self, pids: &[u32]) -> HashMap<u32, ProcessFacts>;
+    /// The process as the terminate guard would read it now, for the details panel's tier.
+    /// Read-only: it never terminates. None when the process is not running; without OS
+    /// support (the default) nothing can be read, so the panel offers no Terminate.
+    fn termination_snapshot(&self, pid: u32) -> Option<ProcessSnapshot> {
+        let _ = pid;
+        None
+    }
 }

@@ -121,6 +121,23 @@ fn denied(
     }
 }
 
+/// The process as `terminate` would see it, read with a query-only handle (no terminate
+/// right is requested), for the details panel's tier. When Windows refuses even that handle,
+/// only the parent chain can be read; the identity then stays unreadable.
+pub fn read_snapshot(pid: u32) -> Option<ProcessSnapshot> {
+    match open(pid, PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE) {
+        Open::Handle(handle) => snapshot(pid, &handle),
+        Open::Gone => None,
+        Open::Denied | Open::Failed(_) => Some(ProcessSnapshot {
+            pid,
+            start_time: None,
+            exe_path: None,
+            ancestors: ancestors(pid),
+            more_privileged: None,
+        }),
+    }
+}
+
 /// The process as the handle shows it now; `None` once it has exited (a handle can outlive
 /// the process it names).
 fn snapshot(pid: u32, handle: &Handle) -> Option<ProcessSnapshot> {

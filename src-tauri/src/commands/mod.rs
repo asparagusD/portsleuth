@@ -22,13 +22,13 @@ pub async fn scan_listening_ports() -> Result<ScanResult, AppError> {
         })?
 }
 
-/// Reads one process for the details panel (SPEC §5.4): fields, metadata status, identity and
-/// a plain-language line per missing field. PID 0 is refused; a gone process is
-/// `ProcessNotFound`. Read-only, and off the main thread like the scan.
+/// Reads one process for the details panel (SPEC §5.4): fields, metadata status, identity,
+/// a plain-language line per missing field and the termination tier. PID 0 is refused; a gone
+/// process is `ProcessNotFound`. Read-only, and off the main thread like the scan.
 #[tauri::command]
 pub async fn get_process_details(pid: u32) -> Result<ProcessDetails, AppError> {
     tauri::async_runtime::spawn_blocking(move || {
-        details::process_details(&platform::CurrentAdapter, pid)
+        details::process_details(&platform::CurrentAdapter, pid, std::process::id())
     })
     .await
     .map_err(|e| AppError::Internal {
@@ -105,7 +105,7 @@ mod window_tests {
 #[cfg(all(test, windows))]
 mod tests {
     use super::{get_process_details, ping, scan_listening_ports};
-    use crate::models::{MetadataStatus, Platform};
+    use crate::models::{MetadataStatus, Platform, TerminationTier};
     use std::net::TcpListener;
 
     #[test]
@@ -156,6 +156,28 @@ mod tests {
         assert_eq!(d.limitations, Vec::<String>::new());
         let identity = d.process_identity.expect("identity");
         assert_eq!(Some(&identity.start_time), d.start_time.as_ref());
+        // The real Windows read: the panel never offers to terminate PortSleuth itself.
+        assert_eq!(d.termination, TerminationTier::PortsleuthProcess);
+    }
+
+    #[test]
+    fn details_command_protects_a_process_portsleuth_started() {
+        // A process this test starts is PortSleuth's child here, so it is protected, just as
+        // PortSleuth's own WebView2 child is in the app.
+        let mut child = std::process::Command::new("node")
+            .args(["-e", "setTimeout(()=>{},60000)"])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .expect("node is on PATH");
+        let d = tauri::async_runtime::block_on(get_process_details(child.id()));
+        let _ = child.kill();
+        let _ = child.wait();
+        assert_eq!(
+            d.expect("details").termination,
+            TerminationTier::PortsleuthProcess
+        );
     }
 
     #[test]

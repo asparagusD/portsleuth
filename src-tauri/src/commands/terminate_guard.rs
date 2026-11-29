@@ -2,7 +2,7 @@
 //! from what the OS reports about the process right now and the identity captured at scan
 //! time. No OS calls happen here; the caller reads the process and acts on the answer.
 
-use crate::models::ProcessIdentity;
+use crate::models::{ProcessIdentity, TerminationTier};
 
 /// The process as read right before terminating. `None` fields could not be read.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -115,6 +115,70 @@ pub fn check_termination_allowed(
         Some(true) => Err(DenyReason::MorePrivileged),
         None => Err(DenyReason::PrivilegeUnknown),
     }
+}
+
+/// The details panel's tier for `pid`, from the same rules as `check_termination_allowed`
+/// applied to the process as read now (`current`, None when it is not running) and its user.
+/// What can be known without an identity (PID 0/4, PortSleuth and its children, a critical
+/// path) is reported first; otherwise an unreadable identity is `Unverifiable`. Only a hint:
+/// the guard runs again on a held handle right before any terminate.
+pub fn termination_tier(
+    pid: u32,
+    current: Option<&ProcessSnapshot>,
+    user: Option<&str>,
+    self_pid: u32,
+) -> TerminationTier {
+    let identity = current.and_then(|c| {
+        Some(ProcessIdentity {
+            pid,
+            start_time: c.start_time.clone()?,
+            exe_path: c.exe_path.clone()?,
+        })
+    });
+    let Some(expected) = identity else {
+        return if pid == 0 || pid == 4 {
+            TerminationTier::Protected
+        } else if pid == self_pid || current.is_some_and(|c| c.ancestors.contains(&self_pid)) {
+            TerminationTier::PortsleuthProcess
+        } else if current
+            .and_then(|c| c.exe_path.as_deref())
+            .is_some_and(is_critical)
+        {
+            TerminationTier::Protected
+        } else {
+            TerminationTier::Unverifiable
+        };
+    };
+    match check_termination_allowed(current.cloned(), &expected, self_pid) {
+        Ok(()) if is_caution(&expected.exe_path, user) => TerminationTier::Caution,
+        Ok(()) => TerminationTier::Allowed,
+        Err(DenyReason::SystemProcess | DenyReason::CriticalProcess) => TerminationTier::Protected,
+        Err(DenyReason::SelfProtection) => TerminationTier::PortsleuthProcess,
+        Err(DenyReason::MorePrivileged) => TerminationTier::MorePrivileged,
+        Err(DenyReason::PrivilegeUnknown) => TerminationTier::PrivilegeUnknown,
+        // The identity was built from this very snapshot, so neither can happen.
+        Err(DenyReason::AlreadyExited | DenyReason::IdentityChanged) => {
+            TerminationTier::Unverifiable
+        }
+    }
+}
+
+/// Service accounts whose processes get the dialog's service warning (Resolution 6).
+const SERVICE_ACCOUNTS: [&str; 3] = ["system", "local service", "network service"];
+
+/// A service account's process (with or without the "NT AUTHORITY\" prefix) or one under any
+/// drive's `\Windows\` directory, compared without case.
+fn is_caution(exe_path: &str, user: Option<&str>) -> bool {
+    let service = user.is_some_and(|u| {
+        let name = u.rsplit('\\').next().unwrap_or(u).to_lowercase();
+        SERVICE_ACCOUNTS.contains(&name.as_str())
+    });
+    let path = exe_path.to_lowercase();
+    let path = path.strip_prefix(r"\\?\").unwrap_or(&path);
+    let mut chars = path.chars();
+    let in_windows = chars.next().is_some_and(|c| c.is_ascii_alphabetic())
+        && chars.as_str().starts_with(r":\windows\");
+    service || in_windows
 }
 
 /// True for a critical name anywhere under `<drive>:\Windows\System32`, compared without case.
@@ -415,6 +479,102 @@ mod tests {
             check(snapshot(18456, NODE), &identity(18452, NODE)),
             Err(DenyReason::IdentityChanged)
         );
+    }
+
+    fn tier(pid: u32, current: Option<ProcessSnapshot>, user: Option<&str>) -> TerminationTier {
+        termination_tier(pid, current.as_ref(), user, ME)
+    }
+
+    #[test]
+    fn the_tier_follows_the_guard_for_readable_processes() {
+        assert_eq!(
+            tier(18452, snapshot(18452, NODE), Some("dev")),
+            TerminationTier::Allowed
+        );
+        let lsass = r"C:\Windows\System32\lsass.exe";
+        assert_eq!(
+            tier(812, snapshot(812, lsass), None),
+            TerminationTier::Protected
+        );
+        let webview =
+            r"C:\Program Files (x86)\Microsoft\EdgeWebView\Application\msedgewebview2.exe";
+        let mut child = snapshot(8116, webview).unwrap();
+        child.ancestors = vec![ME];
+        assert_eq!(
+            tier(8116, Some(child), Some("dev")),
+            TerminationTier::PortsleuthProcess
+        );
+        let mut elevated = snapshot(2324, NODE).unwrap();
+        elevated.more_privileged = Some(true);
+        assert_eq!(
+            tier(2324, Some(elevated.clone()), Some("dev")),
+            TerminationTier::MorePrivileged
+        );
+        elevated.more_privileged = None;
+        assert_eq!(
+            tier(2324, Some(elevated), Some("dev")),
+            TerminationTier::PrivilegeUnknown
+        );
+    }
+
+    #[test]
+    fn what_is_known_without_an_identity_comes_before_unverifiable() {
+        let unreadable = |ancestors: Vec<u32>| ProcessSnapshot {
+            pid: 8116,
+            start_time: None,
+            exe_path: None,
+            ancestors,
+            more_privileged: None,
+        };
+        assert_eq!(tier(4, None, None), TerminationTier::Protected);
+        assert_eq!(
+            tier(ME, Some(unreadable(vec![])), None),
+            TerminationTier::PortsleuthProcess
+        );
+        assert_eq!(
+            tier(8116, Some(unreadable(vec![9120, ME])), None),
+            TerminationTier::PortsleuthProcess
+        );
+        assert_eq!(
+            tier(8116, Some(unreadable(vec![9120])), None),
+            TerminationTier::Unverifiable
+        );
+        // A path without a start time: a critical one is still known to be protected.
+        let mut path_only = unreadable(vec![]);
+        path_only.exe_path = Some(r"C:\Windows\System32\csrss.exe".to_owned());
+        assert_eq!(
+            tier(8116, Some(path_only), None),
+            TerminationTier::Protected
+        );
+        assert_eq!(tier(8116, None, None), TerminationTier::Unverifiable);
+    }
+
+    #[test]
+    fn service_accounts_and_the_windows_directory_get_the_caution_tier() {
+        let svchost = r"C:\Windows\System32\svchost.exe";
+        assert_eq!(
+            tier(1772, snapshot(1772, svchost), Some("dev")),
+            TerminationTier::Caution
+        );
+        for user in [
+            "SYSTEM",
+            r"NT AUTHORITY\LOCAL SERVICE",
+            r"nt authority\network service",
+        ] {
+            assert_eq!(
+                tier(18452, snapshot(18452, NODE), Some(user)),
+                TerminationTier::Caution,
+                "{user}"
+            );
+        }
+        // Not the Windows directory: a lookalike folder or another drive's tools.
+        for exe in [r"C:\WindowsApps\x.exe", r"D:\tools\Windows\x.exe"] {
+            assert_eq!(
+                tier(9100, snapshot(9100, exe), Some("dev")),
+                TerminationTier::Allowed,
+                "{exe}"
+            );
+        }
     }
 
     #[test]
