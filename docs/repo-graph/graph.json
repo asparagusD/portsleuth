@@ -521,10 +521,24 @@
       ]
     },
     {
+      "path": "src/components/Toaster.test.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Tests that a dismissed toast holding focus hands it to the next toast or back to the app, and that a toast without focus leaves focus alone",
+      "externals": [
+        "@testing-library/react",
+        "react",
+        "vitest"
+      ]
+    },
+    {
       "path": "src/components/Toaster.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Toast stack: bottom right above the status bar, moved beside the details panel while it is open so persistent failures never cover it; newest on top; success as status, other results as alert, each dismissable"
+      "purpose": "Toast stack: bottom right, beside the details panel while open, newest on top; success as status, others as alert; a toast that holds focus when it goes passes focus to the next toast or back to the selected row",
+      "externals": [
+        "react"
+      ]
     },
     {
       "path": "src/components/Toolbar.test.tsx",
@@ -1584,6 +1598,16 @@
     {
       "from": "src/components/TerminateDialog.tsx",
       "to": "src/lib/terminateToast.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/Toaster.test.tsx",
+      "to": "src/components/Toaster.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/Toaster.test.tsx",
+      "to": "src/state/useToasts.ts",
       "kind": "import"
     },
     {

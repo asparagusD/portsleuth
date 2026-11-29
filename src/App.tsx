@@ -269,6 +269,7 @@ function App() {
             toasts={toasts.toasts}
             besidePanel={opened !== null}
             onDismiss={toasts.dismiss}
+            onFocusLost={focusSelectedRow}
           />
         </>
       }

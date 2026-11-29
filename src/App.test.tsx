@@ -228,6 +228,21 @@ describe('App shell', () => {
       expect(body.textContent).not.toContain('0x8007');
     });
 
+    it('dismissing the last toast from the keyboard puts focus back on the row (C7.2)', async () => {
+      api.terminateProcess.mockResolvedValue({
+        success: false,
+        outcome: 'protected',
+        message: 'node.exe (PID 18452) is a protected Windows process.',
+      });
+      await confirmTerminate();
+      const alert = await within(toasts()).findByRole('alert');
+      const dismiss = within(alert).getByRole('button', { name: 'Dismiss' });
+      dismiss.focus();
+      fireEvent.click(dismiss);
+      expect(within(toasts()).queryByRole('alert')).toBeNull();
+      expect(document.activeElement).toBe(row('Port 3000, node.exe, PID 18452'));
+    });
+
     it('an internal error while terminating: the result is unknown, and the toast says so', async () => {
       api.terminateProcess.mockRejectedValue({
         kind: 'internal',
