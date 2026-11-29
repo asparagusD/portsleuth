@@ -850,10 +850,19 @@
       "purpose": "Pure sorting of binding groups by port, address, process, PID or user; missing values last; ties keep port then PID; header toggle helper"
     },
     {
+      "path": "src/lib/terminateToast.test.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Tests terminateToast after a terminate: still-exiting and failed toasts say what the rescan shows for the PID instead of asking for a refresh, and keep the advice when the rescan failed",
+      "externals": [
+        "vitest"
+      ]
+    },
+    {
       "path": "src/lib/terminateToast.ts",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "TerminateTarget and ToastContent types, and the pure terminate-result toast: title and tone per outcome, the backend message as the body for refusals, the raw Windows detail for failures, \"Terminate result unknown\" for an internal error, \"PID N has ended\" plus only the ports the rescan shows free on success, and whether the list refreshed"
+      "purpose": "TerminateTarget and ToastContent types, and the pure terminate-result toast: title and tone per outcome, the backend message as the body for refusals, the raw Windows detail for failures, \"Terminate result unknown\" for an internal error, \"PID N has ended\" plus only the ports the rescan shows free on success, and whether the list refreshed; for still-exiting and failed results the backend's closing \"Refresh to ...\" advice is replaced by what the rescan shows for the PID (still listening on which ports, or gone)"
     },
     {
       "path": "src/lib/types.ts",
@@ -2135,6 +2144,21 @@
     {
       "from": "src/lib/sortGroups.ts",
       "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/terminateToast.test.ts",
+      "to": "src/lib/mock/fixtures.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/terminateToast.test.ts",
+      "to": "src/lib/terminateToast.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/terminateToast.test.ts",
+      "to": "src/lib/types.ts",
       "kind": "import"
     },
     {
