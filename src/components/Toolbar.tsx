@@ -81,7 +81,10 @@ export function Toolbar({
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             onKeyDown={onKeyDown}
-            className="pr-[58px] pl-[30px] [&::-webkit-search-cancel-button]:appearance-none"
+            // At 960 px with the panel open the placeholder ends "…" instead of a cut word under
+            // the keycap; Chromium's placeholder inherits text-overflow from the input (critique
+            // round 2, C8.4a).
+            className="pr-[58px] pl-[30px] text-ellipsis [&::-webkit-search-cancel-button]:appearance-none"
           />
           <Kbd aria-hidden="true" className="pointer-events-none absolute right-1.5">
             {filled ? 'Esc' : 'Ctrl F'}
