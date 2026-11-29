@@ -498,9 +498,17 @@ uninstalls cleanly. The test report separates what was tested from what is unver
   request. Finding F3: PortSleuth's WebView2 processes connect to remote HTTPS addresses on
   their own, which contradicted the README's privacy wording; fixed in part by `f1abe02`
   (WebView2 background networking off, README corrected), one launch connection remains.
-- [ ] C9.G gate G3: **G3: FAIL** (2026-11-29): one network connection at launch, made by
-  Microsoft's WebView2 runtime inside PortSleuth's process tree (finding F3). Every other item
-  passes. Waiting for the user to accept it as a known limitation or ask for more work.
+- [x] C9.G gate G3: **G3: PASS, with known limitation F3** (2026-11-29, user decision "Accept,
+  keep switches" after a further investigation, `9437059`). Every item below passes except "No
+  network call", which is accepted: PortSleuth's own code makes no network call, but
+  Microsoft's WebView2 opens one HTTPS connection at launch from its browser process, outside
+  Chromium's network stack, probably its required diagnostic data (not confirmed); Microsoft
+  documents no app-level control. The Chromium switches from `f1abe02` stay, as best-effort:
+  they stop the later connection today but are not supported by Microsoft for production. The
+  README states both. The evidence table is from the run below.
+  - First verdict, kept for the record: **G3: FAIL** (2026-11-29, `5b7b041`): one network
+    connection at launch, made by Microsoft's WebView2 runtime inside PortSleuth's process tree
+    (finding F3); every other item passed.
 
   Gate run on the rebuilt release (`f1abe02`), Windows 11 x64, unelevated, by Claude Code:
   installer installed silently, app started from its Start-menu shortcut and driven over a
@@ -521,7 +529,7 @@ uninstalls cleanly. The test report separates what was tested from what is unver
   | Details panel shows every field or a limitation | Pass | I6 (all fields), F2 and the gate run (each missing field with its reason) |
   | Termination: confirmation, identity re-check, protected refusal, results, refresh (G2 PASS) | Pass | G2 (C6.G); C1, 8b, 8c, 11a, 11b, E1b, 12a; F4 on the installed build |
   | No paid API, account, cloud service or telemetry | Pass | Nothing to sign up for; no plugins; IPC the only `connect-src` (security baseline) |
-  | No network call | **Fail** | `git grep -nE 'fetch\(\|https?://\|XMLHttpRequest\|WebSocket\|sendBeacon\|EventSource' -- src` (tests excluded): no hits. `src-tauri` hits are not network code: two comment URLs in `Cargo.toml`, the SVG namespace in `app-mark.svg`, `fetch_table` (reads the Windows TCP table) in `platform/windows/mod.rs`, the schema URL, `devUrl` and the two CSP strings in `tauri.conf.json`, and the CSP assertion in `security_baseline.rs`. No network crate. But WebView2 opens one HTTPS connection at launch (TEST_REPORT F5b) |
+  | No network call | **Fail, accepted as known limitation F3** | `git grep -nE 'fetch\(\|https?://\|XMLHttpRequest\|WebSocket\|sendBeacon\|EventSource' -- src` (tests excluded): no hits. `src-tauri` hits are not network code: two comment URLs in `Cargo.toml`, the SVG namespace in `app-mark.svg`, `fetch_table` (reads the Windows TCP table) in `platform/windows/mod.rs`, the schema URL, `devUrl` and the two CSP strings in `tauri.conf.json`, and the CSP assertion in `security_baseline.rs`. No network crate. But WebView2 opens one HTTPS connection at launch (TEST_REPORT F5b) |
   | README: installation, permissions, limitations, platforms | Pass | Sections Install, Permissions, Known limitations (with the WebView2 connection), Supported platforms |
   | Benchmarks within budget | Pass | Installed release: first rows in median 409 ms (min 397, max 448, 10 runs; budget 1.5 s). Scan median 8.6 ms, idle CPU 0.03 %, flat memory (C7.3) |
   | `npm run verify` green | Pass | 387 frontend tests, 111 Rust tests, `check:no-mock` OK, `graph:check` OK |
@@ -653,7 +661,7 @@ Made at the start of C9 (approved 2026-11-29):
 | WebView2 install mode | Tauri default `downloadBootstrapper`: the installer fetches WebView2 from Microsoft only when it is missing; stated in the README. The app itself makes no network calls | C9.1 |
 | Gate G3 platform | Windows 11 x64 verified; Windows 10 listed as unverified instead of claimed | C9.G |
 | Release type | Normal "Latest" release, unsigned build stated at the top of the notes | C9.4 |
-| WebView2 network (finding F3) | Window `additionalBrowserArgs` turns off background networking, component updates, domain reliability and pings (wry's default `--disable-features` kept); README states the one launch connection WebView2 still makes. User decision 2026-11-29 | C9.3 fix |
+| WebView2 network (finding F3) | Window `additionalBrowserArgs` turns off background networking, component updates, domain reliability and pings (wry's default `--disable-features` kept); README states the one launch connection WebView2 still makes. User decision 2026-11-29. At gate G3 the launch connection was accepted as known limitation F3 and the switches kept although Microsoft does not support browser flags in production (README says they are best-effort) | C9.3 fix, C9.G |
 | Installers | NSIS per user (no UAC) is the release installer; MSI also built when it builds cleanly (C9.1 brief). Placeholder template icons replaced by the app mark; macOS and Store icons dropped | C9.1 |
 
 Open (decide when the chunk starts):

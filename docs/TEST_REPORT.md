@@ -335,7 +335,7 @@ after the dialog closed, absent in three repeat runs.
   network connections". **Handled** (user decision): the switches are now the main window's
   `additionalBrowserArgs`, guarded by a security-baseline test, and the README says that
   PortSleuth's own code makes no connections but WebView2 opens one at launch (F5b). The
-  launch connection remains and is listed as a known limitation. Details in
-  `docs/DEBUG_LOG.md`.
+  launch connection remains: accepted at gate G3 as known limitation F3 (user decision), with
+  the switches kept as best-effort. Details in `docs/DEBUG_LOG.md`.
 - **F6:** whether the leftovers are removed by the interactive uninstall's "delete app data"
   option was not checked.

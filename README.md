@@ -136,11 +136,18 @@ your theme choice, in the app's local storage.
 
 The window itself is drawn by Microsoft Edge WebView2, a Windows component that PortSleuth
 does not control. In testing, a WebView2 process started by PortSleuth opened one HTTPS
-connection to a remote address within a few seconds of launch. Who receives it and what it
-sends have not been identified. PortSleuth turns off WebView2's background networking,
-component updates, reporting and pings, which stopped a second connection that otherwise
-followed about a minute later. PortSleuth's own page is not allowed to connect anywhere but
-its backend.
+connection to a remote address within a few seconds of launch. It comes from Microsoft's own
+code inside WebView2, not from the web page; who receives it and what it sends have not been
+identified. Microsoft says that apps hosting WebView2 may send diagnostic data to Microsoft,
+and that WebView2's data collection follows the Windows setting under **Settings > Privacy &
+security > Diagnostics & feedback**, which apps cannot change. The connection still happened
+with that setting at "required" data only.
+
+PortSleuth also asks WebView2 not to use background networking, component updates, reporting
+or pings. In testing this stopped a second connection that otherwise followed about a minute
+later. These are Chromium switches that Microsoft does not support for production apps, so a
+WebView2 update could make them stop working. PortSleuth's own page is not allowed to connect
+anywhere but its backend.
 
 ## Known limitations
 
@@ -156,7 +163,7 @@ its backend.
 - The Windows title bar follows the Windows theme, not the theme chosen in PortSleuth.
 - The installer is unsigned, so SmartScreen may warn about it (see Install).
 - Microsoft's WebView2 component opens one HTTPS connection at startup that PortSleuth cannot
-  turn off (see Privacy).
+  turn off, and the switches that stop its later connections are best-effort (see Privacy).
 
 What was tested, where and how is recorded in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
 

@@ -63,6 +63,8 @@ newest first. The fix commit hash goes in the entry once it exists.
     sent by Microsoft code in the browser process. Confirming it needs the TLS server name,
     which needs an elevated packet capture (`pktmon`); not run, since nothing here elevates.
   - Stop rule: no documented switch left to test. Reported to the user with options.
+  - Outcome: accepted at gate G3 as known limitation F3, switches kept as best-effort (user
+    decision "Accept, keep switches"); README Privacy names the Windows diagnostic setting.
 - Recognize it next time: remote connections owned by `msedgewebview2.exe` under
   `portsleuth.exe`, never by `portsleuth.exe` itself.
 
