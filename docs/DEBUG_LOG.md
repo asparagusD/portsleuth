@@ -15,6 +15,12 @@ newest first. The fix commit hash goes in the entry once it exists.
 
 ## Entries
 
+## 2026-11-29 · C5.2 · Copy path reported "Copy failed" in the real window
+- Reproduce: `npm run tauri dev` with WebView2 remote debugging (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9223`, this run only); the details panel's Copy, clicked through the DevTools Protocol, showed "Copy failed" and the Windows clipboard was unchanged.
+- Root cause: not an app fault. `navigator.clipboard.writeText` threw `NotAllowedError: Document is not focused`: the window was being driven in the background. In the same page `clipboard-write` was "granted" and `isSecureContext` true, which refuted the other two hypotheses (WebView2 or Tauri refusing the permission; CSP or insecure context).
+- Fix: none needed. With DevTools focus emulation on, Copy showed "Copied" and `Get-Clipboard` returned the displayed path exactly. A user's click focuses the window first.
+- Recognize it next time: automation of the real window must focus it (or emulate focus) before testing clipboard actions.
+
 ## 2026-11-29 · C4.6 · Auto-refresh kept scanning while the window was minimised
 - Reproduce: in `npm run tauri dev`, with a `visibilitychange` listener pasted into the WebView2 console, minimising and restoring PortSleuth printed nothing; `document.visibilityState` stayed "visible", so `useDocumentVisible` never paused auto-refresh (C4.4 tested this in jsdom only).
 - Root cause: WebView2 under Tauri does not report a minimised window to the page as hidden. Hypotheses: (1) no event fires on minimise — confirmed by the console check; (2) the event fires but the "paused" note was simply unseeable while minimised — refuted by the same check.

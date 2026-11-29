@@ -7,6 +7,7 @@ const api = vi.hoisted(() => ({
   ping: vi.fn(),
   scanListeningPorts: vi.fn(),
   isMainWindowMinimized: vi.fn().mockResolvedValue(false),
+  getProcessDetails: vi.fn(),
 }));
 vi.mock('./lib/api', () => api);
 
@@ -82,6 +83,48 @@ describe('App shell', () => {
     api.scanListeningPorts.mockReturnValue(new Promise(() => {}));
     render(<App />);
     expect(screen.queryByRole('complementary', { name: 'Port details' })).toBeNull();
+  });
+
+  describe('details panel', () => {
+    beforeEach(() => {
+      api.ping.mockResolvedValue(PING);
+      api.scanListeningPorts.mockReset().mockResolvedValue(scanFixture('default'));
+      api.getProcessDetails.mockReset().mockReturnValue(new Promise(() => {}));
+    });
+
+    const panel = () => screen.queryByRole('complementary', { name: 'Port details' });
+    const row = (label: string) => screen.getByRole('row', { name: label });
+
+    it('opens on a row click, follows ↑ / ↓, and Esc closes it and refocuses the row', async () => {
+      render(<App />);
+      await screen.findByText('Scan complete · 7 sockets · 12 ms');
+      fireEvent.click(row('Port 3000, node.exe, PID 18452'));
+      expect(within(panel()!).getByText('3000')).toBeTruthy();
+      expect(api.getProcessDetails).toHaveBeenLastCalledWith(18452);
+
+      fireEvent.keyDown(row('Port 3000, node.exe, PID 18452'), { key: 'ArrowDown' });
+      expect(within(panel()!).getByText('5173')).toBeTruthy();
+      expect(api.getProcessDetails).toHaveBeenLastCalledWith(21036);
+
+      fireEvent.keyDown(within(panel()!).getByRole('button', { name: 'Close details' }), {
+        key: 'Escape',
+      });
+      expect(panel()).toBeNull();
+      expect(document.activeElement).toBe(row('Port 5173, node.exe, PID 21036'));
+    });
+
+    it('Esc in a filled search clears the search first and leaves the panel open', async () => {
+      render(<App />);
+      await screen.findByText('Scan complete · 7 sockets · 12 ms');
+      fireEvent.keyDown(row('Port 8080, java.exe, PID 14388'), { key: 'Enter' });
+      const search = screen.getByRole('searchbox', { name: 'Search ports' });
+      fireEvent.change(search, { target: { value: 'java' } });
+      fireEvent.keyDown(search, { key: 'Escape' });
+      expect((search as HTMLInputElement).value).toBe('');
+      expect(panel()).not.toBeNull();
+      fireEvent.keyDown(search, { key: 'Escape' });
+      expect(panel()).toBeNull();
+    });
   });
 
   describe('search and quick filters', () => {

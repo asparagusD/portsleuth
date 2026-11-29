@@ -117,7 +117,7 @@ export function PortTable({
   groups: BindingGroup[];
   selectedKey: string | null;
   onSelect: (key: string) => void;
-  /** Enter or click; the details panel arrives in C5. */
+  /** Enter or click: opens the details panel. */
   onOpen: (key: string) => void;
   /** Shown below the column head when there are no rows: loading, empty, no-match or failure. */
   empty?: ReactNode;

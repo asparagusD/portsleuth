@@ -29,8 +29,11 @@ function Stat({
   );
 }
 
-/** Re-renders this stat once a second; no rescans, nothing else re-renders. */
-function useNow(intervalMs: number): number {
+/**
+ * A local clock that re-renders only its caller every `intervalMs`; no rescans. Also used by
+ * the details panel for the start time's age.
+ */
+export function useNow(intervalMs: number): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), intervalMs);

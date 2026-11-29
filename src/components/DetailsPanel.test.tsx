@@ -1,0 +1,138 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { formatStarted } from '../lib/details';
+import { groupBindings } from '../lib/grouping';
+import { detailsFixture, scanFixture } from '../lib/mock/fixtures';
+import type { ProcessDetails } from '../lib/types';
+import { DetailsPanel } from './DetailsPanel';
+
+const api = vi.hoisted(() => ({ getProcessDetails: vi.fn() }));
+vi.mock('../lib/api', () => api);
+
+const GROUPS = groupBindings(scanFixture('default').sockets);
+const group = (port: number) => GROUPS.find((g) => g.port === port)!;
+const details = (pid: number) => detailsFixture('default', pid)!;
+const NOW = Date.parse('2026-11-29T12:00:00Z');
+
+// The value cell that follows a label in the key-value list.
+function field(label: string): HTMLElement {
+  return screen.getByText(label, { selector: 'dt' }).nextElementSibling as HTMLElement;
+}
+
+function renderPanel(port: number, answer: Promise<ProcessDetails>) {
+  api.getProcessDetails.mockReturnValue(answer);
+  const onClose = vi.fn();
+  render(<DetailsPanel group={group(port)} onClose={onClose} now={NOW} />);
+  return { onClose };
+}
+
+beforeEach(() => {
+  api.getProcessDetails.mockReset();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('DetailsPanel', () => {
+  it('shows the port and bindings at once, and a loading state for the process', () => {
+    renderPanel(3000, new Promise(() => {}));
+    expect(screen.getByText('3000').className).toContain('num');
+    const bindings = screen.getByRole('list', { name: 'Bindings' });
+    expect(
+      within(bindings)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['0.0.0.0All interfaces', '::All interfaces']);
+    expect(screen.getByRole('status').textContent).toBe('Loading process details…');
+    expect(api.getProcessDetails).toHaveBeenCalledWith(18452);
+  });
+
+  it('full data: every field, a copyable mono path and no limitations', async () => {
+    renderPanel(3000, Promise.resolve(details(18452)));
+    expect(await screen.findByRole('heading', { name: 'node.exe' })).toBeTruthy();
+    expect(field('PID').textContent).toBe('18452');
+    expect(field('User').textContent).toBe('MOCKHOST\\dev');
+    expect(field('Parent PID').textContent).toBe('9120');
+    const started = formatStarted('2026-11-28T09:14:03Z', NOW)!;
+    expect(field('Started').textContent).toBe(`${started.when} · ${started.age}`);
+    expect(field('Metadata').textContent).toBe('Complete');
+    const path = screen.getByText('C:\\Program Files\\nodejs\\node.exe');
+    expect(path.className).toContain('num');
+    expect(screen.queryByRole('list', { name: 'Limitations' })).toBeNull();
+    expect(screen.queryByText(/Unavailable/)).toBeNull();
+  });
+
+  it('copies the path and confirms it for a moment', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    renderPanel(3000, Promise.resolve(details(18452)));
+    const copy = await screen.findByRole('button', { name: 'Copy path' });
+    await act(async () => {
+      fireEvent.click(copy);
+    });
+    expect(writeText).toHaveBeenCalledWith('C:\\Program Files\\nodejs\\node.exe');
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeTruthy();
+  });
+
+  it('partial data: "Unavailable" with the reason, and every limitation listed', async () => {
+    renderPanel(5432, Promise.resolve(details(3120)));
+    const limits = await screen.findByRole('list', { name: 'Limitations' });
+    expect(within(limits).getAllByRole('listitem')).toHaveLength(5);
+    expect(within(limits).getAllByRole('listitem')[1]!.textContent).toMatch(
+      /^Executable path unavailable: Windows denied access/,
+    );
+    expect(screen.getByRole('heading', { name: 'Unknown process' })).toBeTruthy();
+    expect(field('User').textContent).toBe('Unavailable · access denied');
+    expect(field('Parent PID').textContent).toBe('Unavailable');
+    expect(field('Started').textContent).toBe('Unavailable');
+    expect(field('Metadata').textContent).toBe('Partial · access denied');
+    expect(screen.getByText('Unavailable · access denied', { selector: 'p' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copy path' })).toHaveProperty('disabled', true);
+  });
+
+  it('the kernel has no executable file: "None · kernel process"', async () => {
+    renderPanel(445, Promise.resolve(details(4)));
+    expect(await screen.findByText('None · kernel process')).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Limitations' }).textContent).toMatch(
+      /PID 4 is the Windows kernel/,
+    );
+  });
+
+  it('a socket without a PID is not looked up and says why', () => {
+    renderPanel(9229, new Promise(() => {}));
+    expect(api.getProcessDetails).not.toHaveBeenCalled();
+    expect(field('PID').textContent).toBe('Unavailable');
+    expect(screen.getByRole('list', { name: 'Limitations' }).textContent).toMatch(
+      /did not report which process owns this socket/,
+    );
+  });
+
+  it('a failed lookup shows the backend reason and keeps the scan data', async () => {
+    renderPanel(
+      8080,
+      Promise.reject({
+        kind: 'process_not_found',
+        message: 'No process with PID 14388 is running. It may have exited since the last scan.',
+      }),
+    );
+    expect(await screen.findByText(/No process with PID 14388 is running/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'java.exe' })).toBeTruthy();
+  });
+
+  it('Terminate is present, danger-styled and inert, with its tooltip', async () => {
+    renderPanel(3000, Promise.resolve(details(18452)));
+    const terminate = screen.getByRole('button', { name: 'Terminate…' });
+    expect(terminate.getAttribute('aria-disabled')).toBe('true');
+    expect(terminate.className).toContain('text-destructive');
+    fireEvent.click(terminate);
+    fireEvent.focus(terminate);
+    expect((await screen.findByRole('tooltip')).textContent).toBe('Available in a later step');
+  });
+
+  it('the close button calls onClose', () => {
+    const { onClose } = renderPanel(3000, new Promise(() => {}));
+    fireEvent.click(screen.getByRole('button', { name: 'Close details' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});

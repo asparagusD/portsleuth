@@ -1,0 +1,273 @@
+// Details panel (SPEC §5.4, handoff .ps-details): the open binding group's port and bindings at
+// once, then the process as get_process_details reads it now. A missing field says
+// "Unavailable" (with the reason when known) and the Limitations list explains each one in
+// full; nothing is guessed. Terminate is shown but inert until C6.
+import { Check, Copy, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { bindingScope, formatStarted } from '../lib/details';
+import type { BindingGroup } from '../lib/grouping';
+import type { MetadataStatus } from '../lib/types';
+import { cn } from '../lib/utils';
+import { useProcessDetails } from '../state/useProcessDetails';
+import { unknownReason } from './PortTable';
+import { useNow } from './SummaryStrip';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import { iconProps } from './ui/icon';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
+
+const KERNEL_PID = 4;
+const COPIED_MS = 1500;
+
+const METADATA: Record<MetadataStatus, ReactNode> = {
+  available: <Badge variant="ok">Complete</Badge>,
+  partial: <Badge variant="warn">Partial</Badge>,
+  permission_denied: <Badge variant="warn">Partial · access denied</Badge>,
+  unknown: <Badge>Unknown</Badge>,
+};
+
+function Missing({ text = 'Unavailable' }: { text?: string }) {
+  return <span className="text-fg-3">{text}</span>;
+}
+
+function Section({ label, children }: { label: string; children: (id: string) => ReactNode }) {
+  const id = useId();
+  return (
+    <section className="flex flex-col gap-1.5">
+      <h3 id={id} className="text-[11.5px] leading-4 font-medium text-fg-3">
+        {label}
+      </h3>
+      {children(id)}
+    </section>
+  );
+}
+
+function SkeletonLine({ className }: { className?: string }) {
+  return <span className={cn('block h-2.5 animate-pulse rounded-sm bg-fg/11', className)} />;
+}
+
+function CopyPath({ path }: { path: string | null }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  async function copy() {
+    if (path === null) return;
+    try {
+      await navigator.clipboard.writeText(path);
+      setState('copied');
+    } catch {
+      setState('failed');
+    }
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setState('idle'), COPIED_MS);
+  }
+
+  const label = { idle: 'Copy path', copied: 'Copied', failed: 'Copy failed' }[state];
+  return (
+    <Button
+      variant="ghost"
+      aria-label={label}
+      disabled={path === null}
+      onClick={() => void copy()}
+      className="px-2"
+    >
+      {state === 'copied' ? <Check {...iconProps} /> : <Copy {...iconProps} />}
+      {{ idle: 'Copy', copied: 'Copied', failed: 'Failed' }[state]}
+    </Button>
+  );
+}
+
+export function DetailsPanel({
+  group,
+  onClose,
+  now: fixedNow,
+}: {
+  group: BindingGroup;
+  onClose: () => void;
+  /** Fixed clock for the start time's relative age (tests); otherwise a minute clock. */
+  now?: number;
+}) {
+  const clock = useNow(60_000);
+  const now = fixedNow ?? clock;
+  const state = useProcessDetails(group.pid);
+  const loading = state.status === 'loading';
+  // The live answer wins for every field; until then (or if it fails) the scan's own values.
+  const p = state.status === 'ready' ? state.details : group.process;
+  const limitations =
+    state.status === 'ready'
+      ? state.details.limitations
+      : state.status === 'none'
+        ? [unknownReason(group)]
+        : [];
+  const denied = p.metadataStatus === 'permission_denied';
+  // Only the path and the user need a process handle, so only they can be "access denied".
+  const missingHandleField = denied ? 'Unavailable · access denied' : 'Unavailable';
+  const started = p.startTime === null ? null : formatStarted(p.startTime, now);
+
+  return (
+    <TooltipProvider>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <header className="flex shrink-0 items-start gap-2.5 border-b border-line py-3.5 pr-2.5 pl-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="num text-[20px] leading-7 font-medium">{group.port}</h2>
+            <p className="mt-0.5 flex items-center gap-2 text-xs text-fg-2">
+              <Badge variant="ok" dot>
+                Listening
+              </Badge>
+              TCP
+            </p>
+          </div>
+          <Button variant="ghost" size="icon" aria-label="Close details" onClick={onClose}>
+            <X {...iconProps} />
+          </Button>
+        </header>
+
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3.5 pb-4">
+          <Section label="Bindings">
+            {(id) => (
+              // Subgrid rows share one chip column, so the scope labels line up.
+              <ul
+                aria-labelledby={id}
+                className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-2 gap-y-1"
+              >
+                {group.addresses.map((a) => (
+                  <li
+                    key={a}
+                    className="col-span-2 grid grid-cols-subgrid items-center text-xs text-fg-2"
+                  >
+                    <span className="num inline-flex h-5 items-center justify-self-start rounded-sm border border-line bg-inset px-1.5 text-[11.5px]">
+                      {a}
+                    </span>
+                    {bindingScope(a)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+
+          {loading ? (
+            <div aria-busy="true" className="flex flex-col gap-3">
+              <p role="status" className="sr-only">
+                Loading process details…
+              </p>
+              <SkeletonLine className="h-3.5 w-36" />
+              {[0, 1, 2, 3, 4].map((i) => (
+                <span key={i} className="grid grid-cols-[92px_minmax(0,1fr)] gap-x-3">
+                  <SkeletonLine className="w-14" />
+                  <SkeletonLine className={i % 2 ? 'w-24' : 'w-40'} />
+                </span>
+              ))}
+            </div>
+          ) : (
+            <>
+              <section className="flex flex-col gap-2.5">
+                {state.status === 'error' && (
+                  <p className="text-xs leading-[18px] text-fg-2">{state.error.message}</p>
+                )}
+                <h3
+                  className={cn(
+                    'text-sm font-semibold break-words',
+                    p.processName === null && 'font-medium text-fg-2',
+                  )}
+                >
+                  {p.processName ?? 'Unknown process'}
+                </h3>
+                <dl className="grid grid-cols-[92px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[12.5px]">
+                  <dt className="text-xs leading-5 text-fg-3">PID</dt>
+                  <dd className="min-w-0">
+                    {group.pid === null ? <Missing /> : <span className="num">{group.pid}</span>}
+                  </dd>
+                  <dt className="text-xs leading-5 text-fg-3">User</dt>
+                  <dd className="min-w-0 break-words">
+                    {p.user ?? <Missing text={missingHandleField} />}
+                  </dd>
+                  <dt className="text-xs leading-5 text-fg-3">Parent PID</dt>
+                  <dd className="min-w-0">
+                    {p.parentPid === null ? (
+                      <Missing />
+                    ) : (
+                      <span className="num">{p.parentPid}</span>
+                    )}
+                  </dd>
+                  <dt className="text-xs leading-5 text-fg-3">Started</dt>
+                  <dd className="min-w-0">
+                    {started === null ? (
+                      <Missing />
+                    ) : (
+                      <>
+                        {/* Two unbreakable halves with one wrap point between them, so a
+                            narrow panel moves the age to the next line whole. */}
+                        <span className="num whitespace-nowrap">{started.when}</span>{' '}
+                        <span className="whitespace-nowrap text-fg-3">· {started.age}</span>
+                      </>
+                    )}
+                  </dd>
+                  <dt className="text-xs leading-5 text-fg-3">Metadata</dt>
+                  <dd className="flex min-w-0 items-center">{METADATA[p.metadataStatus]}</dd>
+                </dl>
+              </section>
+
+              <Section label="Executable path">
+                {() => (
+                  <div className="flex items-start gap-1.5 rounded-md border border-line bg-inset py-1.5 pr-1.5 pl-2">
+                    {p.executablePath !== null ? (
+                      <p className="num min-w-0 flex-1 pt-1 text-[11.5px] leading-[18px] [overflow-wrap:anywhere]">
+                        {p.executablePath}
+                      </p>
+                    ) : (
+                      <p
+                        className={cn(
+                          'min-w-0 flex-1 pt-1 text-xs leading-[18px]',
+                          group.pid === KERNEL_PID ? 'text-fg-2' : 'text-fg-3',
+                        )}
+                      >
+                        {group.pid === KERNEL_PID ? 'None · kernel process' : missingHandleField}
+                      </p>
+                    )}
+                    <CopyPath path={p.executablePath} />
+                  </div>
+                )}
+              </Section>
+
+              {limitations.length > 0 && (
+                <Section label="Limitations">
+                  {(id) => (
+                    <ul
+                      aria-labelledby={id}
+                      className="flex list-disc flex-col gap-1 pl-4 text-xs leading-[18px] text-fg-2"
+                    >
+                      {limitations.map((l) => (
+                        <li key={l}>{l}</li>
+                      ))}
+                    </ul>
+                  )}
+                </Section>
+              )}
+            </>
+          )}
+        </div>
+
+        <footer className="flex shrink-0 items-center gap-3 border-t border-line px-4 py-3">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              {/* aria-disabled rather than disabled, so it stays focusable and its tooltip
+                  is reachable by keyboard. It has no action until C6. */}
+              <Button
+                variant="danger"
+                aria-disabled="true"
+                onClick={(e) => e.preventDefault()}
+                className="cursor-not-allowed opacity-45 hover:bg-transparent"
+              >
+                Terminate…
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top" align="start">
+              Available in a later step
+            </TooltipContent>
+          </Tooltip>
+        </footer>
+      </div>
+    </TooltipProvider>
+  );
+}

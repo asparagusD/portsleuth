@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { AppShell } from './components/AppShell';
+import { DetailsPanel } from './components/DetailsPanel';
 import { PortTable } from './components/PortTable';
 import { StatusBar, type ScanStatus } from './components/StatusBar';
 import { SummaryStrip } from './components/SummaryStrip';
@@ -20,12 +21,19 @@ import { useScan } from './state/useScan';
 
 const PLATFORM_LABEL = { windows: 'Windows', linux: 'Linux' } as const;
 
+/** Puts focus back on the selected row, e.g. after the details panel closes. */
+function focusSelectedRow() {
+  document.querySelector<HTMLElement>('[role="grid"] [role="row"][aria-selected="true"]')?.focus();
+}
+
 // Window root: one ping at launch for the platform badge; scan state comes from useScan (C4.1),
 // which scans at launch and keeps the last results when a later scan fails.
 function App() {
   const { state, isScanning, groups, summary, scan } = useScan();
   const [platform, setPlatform] = useState<string | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // The group shown in the details panel; null while it is closed.
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<QuickFilter>('all');
   const searchRef = useRef<HTMLInputElement>(null);
@@ -62,6 +70,20 @@ function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [scan]);
 
+  // Esc closes the panel and returns focus to its row. The search handles Esc first (and stops
+  // it) while it has a query or filter to clear; the C6 dialog will do the same.
+  useEffect(() => {
+    if (openKey === null) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.preventDefault();
+      setOpenKey(null);
+      focusSelectedRow();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [openKey]);
+
   useEffect(() => {
     let active = true;
     ping().then(
@@ -82,6 +104,8 @@ function App() {
     [result, groups, query],
   );
   // A selected row hidden by the filter is not shown as selected; it is again once visible.
+  // The panel keeps showing its group while a filter hides the row.
+  const openGroup = groups.find((g) => g.key === openKey) ?? null;
   const shownSelection = visible.some((g) => g.key === selectedKey) ? selectedKey : null;
   // The status bar reports the latest attempt; kept results stay in the strip and table.
   const status: ScanStatus =
@@ -148,15 +172,31 @@ function App() {
           <PortTable
             groups={visible}
             selectedKey={shownSelection}
-            onSelect={setSelectedKey}
-            // C5 opens the details panel here; until then opening only selects.
-            onOpen={setSelectedKey}
+            onSelect={(key) => {
+              setSelectedKey(key);
+              // While the panel is open, moving the selection updates it in place.
+              if (openKey !== null) setOpenKey(key);
+            }}
+            onOpen={(key) => {
+              setSelectedKey(key);
+              setOpenKey(key);
+            }}
             busy={result === null && state.phase !== 'error'}
             empty={tableState()}
           />
         </>
       }
-      details={null}
+      details={
+        openGroup && (
+          <DetailsPanel
+            group={openGroup}
+            onClose={() => {
+              setOpenKey(null);
+              focusSelectedRow();
+            }}
+          />
+        )
+      }
       statusBar={
         <StatusBar
           status={status}

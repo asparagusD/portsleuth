@@ -222,7 +222,7 @@ built-in browser on `npm run dev`, plus "needs you" checklists for the real wind
 Time: planned 1.5 h / actual —
 
 - [x] C5.1 command
-- [ ] C5.2 panel
+- [x] C5.2 panel
 - [ ] C5.3 edge cases
 
 ## C6 terminate
