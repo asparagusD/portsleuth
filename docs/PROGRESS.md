@@ -382,10 +382,84 @@ local debug port only for measurement runs; D5 no RTL or translation (English on
 
 Time: planned 2 h / actual —
 
-- [ ] C8.1 critique 2
-- [ ] C8.2 type+layout
-- [ ] C8.3 theme (optional)
-- [ ] C8.4 final polish+screenshots
+Plan approved 2026-11-29 with D1–D4 as recommended: about 750 lines in about 10 commits, honest
+estimate 2.4 h (20% over the planned 2 h, under the 50% stop rule). D1 build the theme control:
+System / Dark / Light, Dark stays the default, choice kept in `localStorage`, the native title bar
+keeps following the OS (no new Tauri permission); D2 align the mark, stats, column heads and status
+dot on one 16 px left edge (critique #10, changes handoff values); D3 screenshots from the browser
+mock only, never the real window (public repo); D4 top 5 critique fixes, polish only, one commit
+each, the rest deferred with a reason in `CRITIQUE-2.md`.
+
+- **C8.1** (~170 docs + ~150): dual-agent critique of all 9 states at 960×600 and 1920×1080
+  (light forced for inspection), re-score against round 1's 17/28, round-1 leftovers (#8, the
+  125% half-pixel edges, question 3); mock-only `?hold=scan` to capture loading; fixes C8.1a–e.
+- **C8.2** (~180, a/b): a table, summary strip and edges (16 px edge, column rhythm, Last
+  refreshed weight, 960 truncation, 1920 stretch); b details panel grid, spacing, path wrapping.
+- **C8.3** (~200): `useTheme.ts` (+ test, follows `prefers-color-scheme` on System),
+  `ThemeControl.tsx` in the top bar, `data-theme` set in `main.tsx` before first render; all 9
+  states re-checked in light.
+- **C8.4** (~200 + images): polish and `impeccable detect` (code and mock URLs); screenshots of the
+  9 states at 1200×760, dark and light, in `docs/screenshots/` (`impeccable shot` if it writes
+  files, otherwise a dependency-free `scripts/shots.mjs` over headless Edge); 125% scaling and
+  theme checks in the real window; DESIGN.md status refreshed.
+
+- **C8.1 as built:** seven commits (C8.1a–f plus this record). Dual-agent critique of all nine
+  states in the mock and the real window: 28/40 (Good) against round 1's 17/28 on the shell;
+  detector 0 findings in code and the real window, one false positive (`pulsing-dot` while
+  scanning). Fixed: ↓ / Enter from the search to the results (P1), a visible hint beside an inert
+  Terminate… (2.3:1 before), self-contradicting still-exiting and failed toasts, address chips cut
+  mid-value, repeated limitations. The needs-you step ("anything generic or off?") was handed back
+  to Claude Code by the user; it judged the amber Partial wall on real data the one adjustment to
+  make (C8.1f). Deferred with reasons in `design/CRITIQUE-2.md`: the backend termination tier
+  (P1, not polish: Terminate… is offered for PortSleuth's WebView2 child, which the guard always
+  refuses; since done as C8.5), the 1920 stretch and left edges (C8.2), the blast-radius line, the permission note
+  (C4.5 decision), handoff toast titles. Mock-only `?hold=scan` added to capture state 1.
+
+- [x] C8.1 critique 2
+- **C8.2 as built:** three commits by area, measured in the browser mock at 960x600 and
+  1920x1080 (type and layout detector scans: no findings). C8.2a table: Port right-aligned like
+  PID in a 56 px column; Address, Process and User capped (280 / 480 / 240 px) with the chevron
+  column taking the rest, so at 1920 the process starts at x 384 (was 663) and the PID ends at
+  952 (was about 1373). C8.2b summary strip: the refresh age in Inter 400 secondary text so the
+  counts lead; one 16 px left edge for the bars (D2) and inset dividers, so bar contents sit on
+  whole pixels (Refresh y 8, was 7.5). C8.2c details panel: field labels use the label role
+  (11.5/500, were 11/400), the process name the handoff's 14/600 (was 12), and long values wrap
+  after separators instead of mid-token. Not checked at real 125% scaling.
+
+- [x] C8.2 type+layout
+- **C8.3 as built:** one commit. The user chose to add the theme control and to default to
+  System (the brief's choice; D1 and SPEC section 6 said dark by default, so this is a user
+  decision over the spec, recorded below). `useTheme` keeps the choice in localStorage behind
+  try/catch (System when storage fails or holds anything else) and follows
+  `prefers-color-scheme` live on System; `main.tsx` applies it before the first render, and a
+  CSS fallback gives a light-OS page the light ground before any script runs. axe in the
+  browser mock with the OS emulated light: 0 violations in all nine states (loading, results,
+  empty, no match, partial panel, failure with and without kept results, dialog with the
+  caution callout, success and denied toasts); no token values changed. Not checked in the real
+  window; the native title bar follows Windows, not the in-app choice.
+
+- [x] C8.3 theme (optional)
+- **C8.4 as built:** three commits. Polish pass over every state in the browser mock (960x600
+  and 1920x1080, dark and light): C8.4a ends a cut search placeholder with "…", C8.4b tints the
+  dark shadows. The vendored `impeccable detect` (not `npx`, which would download a package)
+  found `overused-font` on `src/` (Inter, kept by the C3.2 decision) and, in URL scans,
+  `flat-type-hierarchy` (advisory) and `pulsing-dot` (false positive while scanning), all
+  justified in `design/CRITIQUE-2.md`. Six screenshots of the mock in `docs/screenshots/`,
+  captured by Claude Code with headless Edge over the DevTools protocol from a scratch script
+  (the user's choice; Python Playwright is not installed).
+
+- [x] C8.4 final polish+screenshots
+- [x] C8.5 termination tier (critique 2 finding 6)
+
+- **C8.5 as built** (added at the user's request, not in the approved plan; two commits, a Rust
+  and b UI): `ProcessDetails.termination` from a pure `termination_tier` that reuses the guard's
+  rules on a read-only snapshot (query-only handle, no terminate right) plus the user, and a
+  caution tier for service accounts or the Windows directory (Resolution 6). The panel's hint
+  now follows it: PortSleuth's WebView2 child reads "PortSleuth started this process", denied
+  processes such as svchost and lsass "Windows won't let PortSleuth read this process", and a
+  caution process gets the dialog's service warning. The guard still runs again on a held
+  handle before any terminate. Checked in the real window (read-only, no dialog opened) for
+  node.exe, the WebView2 child, svchost, lsass and System.
 
 ## C9 release
 
@@ -411,7 +485,7 @@ Defaults from the C0 opener:
 | Process metadata | `sysinfo` crate | kept |
 | Termination | `TerminateProcess`, no auto-escalation | kept |
 | Auto-refresh | Off by default; 5 s when on | kept |
-| Theme | Dark by default | kept |
+| Theme | Dark by default | **changed**: System by default with a System / Dark / Light control, by user decision on 2026-11-29 (C8.3); supersedes D1's "Dark stays the default" |
 | Fonts | Bundled locally | kept |
 | Installer | Unsigned NSIS | kept |
 | GitHub repo | "portsleuth", private | **changed**: public (`asparagusD/portsleuth`), by user decision on 2026-11-28 |
@@ -502,6 +576,19 @@ Made during C7:
 | Status-bar failure | The error's short title only (e.g. "The scan took too long"), never truncated before the warnings; title and message on hover | C7.1b |
 | Light status colours | `--ok`, `--warn`, `--denied`, `--error`/`--danger` in the light theme 2 to 4 points darker in OKLCH lightness (warn chroma 0.098, in gamut), so each tag passes 4.5:1 on its 14% tint over bg, white and the selected row; the dark theme already passed every pair. `design/HANDOFF_SUMMARY.md` keeps the handoff's values as a record | C7.2a |
 
+Made during C8:
+
+| Decision | Value | Where |
+|---|---|---|
+| Inert Terminate… reason | Always-visible hint beside the button (handoff `.ps-details__hint`), also its `aria-describedby`; "Asks for confirmation first." when it is active; the hover tooltip is gone | C8.1b |
+| Toast after a rescan | For still-exiting and failed results, the backend's closing "Refresh to …" sentence is replaced by what the rescan shows for the PID; kept when the rescan failed. Rust messages unchanged | C8.1c |
+| Partial tag in table rows | Neutral outline badge instead of the warn tint (handoff value changed); the details panel keeps the status colour. Decided by Claude Code in C8.1's needs-you step, which the user delegated ("verify instead of me") | C8.1f |
+| Service-process callout | "This is a Windows or service process. Other programs may depend on it." in the denied tint; Resolution 6's "Windows will probably refuse without administrator rights" is left out as a guess (the guard already refuses more privileged processes) | C8.5b |
+| Table numeric columns | Port right-aligned like PID, in a 56 px column (52 narrow); Address, Process and User capped at 280 / 480 / 240 px, the chevron column takes the rest (handoff grid changed) | C8.2a |
+| Bar dividers and edge | Top and status bars use inset 1 px lines instead of borders, so their 44 / 28 px are all content; every left edge at 16 px (D2) | C8.2b |
+| Refresh age type | The age is words, so Inter 400 in secondary text (warn when stale), not 16 px mono 500 | C8.2b |
+| Panel type roles | Field labels in the label role (11.5/500); process name 14/20 at 600 (handoff .ps-procname); long values break after `.`, `:` and `\` | C8.2c |
+| Theme control | System / Dark / Light radio group in the top bar; System at first launch (user decision, over SPEC section 6 and D1's dark default); choice in localStorage `portsleuth.theme`; System follows Windows live; the native title bar is left to Windows (no new Tauri permission) | C8.3 |
 Open (decide when the chunk starts):
 
 - ~~C2.2: IP Helper access through Microsoft's `windows` crate (`GetExtendedTcpTable`, proposed)

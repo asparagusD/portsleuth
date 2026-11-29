@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatStarted } from '../lib/details';
 import { groupBindings } from '../lib/grouping';
@@ -17,6 +17,11 @@ const NOW = Date.parse('2026-11-29T12:00:00Z');
 // The value cell that follows a label in the key-value list.
 function field(label: string): HTMLElement {
   return screen.getByText(label, { selector: 'dt' }).nextElementSibling as HTMLElement;
+}
+
+/** The text an element's aria-describedby points at. */
+function hintOf(el: HTMLElement): string | null {
+  return document.getElementById(el.getAttribute('aria-describedby') ?? '')?.textContent ?? null;
 }
 
 function renderPanel(
@@ -107,13 +112,20 @@ describe('DetailsPanel', () => {
     expect(screen.getByRole('button', { name: 'Copied' })).toBeTruthy();
   });
 
-  it('partial data: "Unavailable" with the reason, and every limitation listed', async () => {
+  it('partial data: "Unavailable" with the reason, and every limitation listed by reason', async () => {
     renderPanel(5432, Promise.resolve(details(3120)));
     const limits = await screen.findByRole('list', { name: 'Limitations' });
-    expect(within(limits).getAllByRole('listitem')).toHaveLength(5);
-    expect(within(limits).getAllByRole('listitem')[1]!.textContent).toMatch(
-      /^Executable path unavailable: Windows denied access/,
-    );
+    // Five missing fields, two reasons: each reason once, naming its fields.
+    expect(
+      within(limits)
+        .getAllByRole('listitem')
+        .map((l) => l.textContent),
+    ).toEqual([
+      'Process name and parent PID unavailable: Windows did not report it for this process.',
+      expect.stringMatching(
+        /^Executable path, user and start time unavailable: Windows denied access/,
+      ),
+    ]);
     expect(screen.getByRole('heading', { name: 'Unknown process' })).toBeTruthy();
     expect(field('User').textContent).toBe('Unavailable · access denied');
     expect(field('Parent PID').textContent).toBe('Unavailable');
@@ -241,6 +253,7 @@ describe('DetailsPanel', () => {
         'User unavailable: Windows denied access because the process runs under another account or with higher privileges than PortSleuth. PortSleuth does not request administrator rights.',
         'Start time unavailable: Windows denied access because the process runs under another account or with higher privileges than PortSleuth. PortSleuth does not request administrator rights.',
       ],
+      termination: 'unverifiable',
     };
     renderPanel(5432, Promise.resolve(svchost));
     expect(await screen.findByRole('heading', { name: 'svchost.exe' })).toBeTruthy();
@@ -250,10 +263,9 @@ describe('DetailsPanel', () => {
     const limits = within(screen.getByRole('list', { name: 'Limitations' })).getAllByRole(
       'listitem',
     );
+    // One entry for the shared reason, not the same sentence three times (critique round 2).
     expect(limits.map((l) => l.textContent?.split(':')[0])).toEqual([
-      'Executable path unavailable',
-      'User unavailable',
-      'Start time unavailable',
+      'Executable path, user and start time unavailable',
     ]);
   });
 
@@ -262,32 +274,85 @@ describe('DetailsPanel', () => {
     const terminate = screen.getByRole('button', { name: 'Terminate…' });
     expect(terminate.hasAttribute('aria-disabled')).toBe(false);
     expect(terminate.className).toContain('text-destructive');
+    expect(hintOf(terminate)).toBe('Asks for confirmation first.');
     fireEvent.click(terminate);
     expect(onTerminate).toHaveBeenCalledOnce();
   });
 
   it.each([
-    [5432, "Can't verify this process's identity, so PortSleuth won't terminate it."],
+    ['portsleuth_process', 'PortSleuth started this process, so it never ends it.'],
+    ['protected', 'Protected Windows process. PortSleuth never ends it.'],
+    ['more_privileged', /^Runs with higher privileges than PortSleuth/],
+    ['privilege_unknown', /^Can't confirm this process runs without higher privileges/],
+    ['unverifiable', "Can't verify this process's identity, so PortSleuth won't terminate it."],
+  ] as const)(
+    'the backend tier %s makes Terminate… inert with its own hint (critique round 2)',
+    async (termination, hint) => {
+      // A readable scan row (identity present) that the guard would still refuse, like
+      // PortSleuth's own WebView2 child.
+      const { onTerminate } = renderPanel(
+        3000,
+        Promise.resolve({ ...details(18452), termination }),
+      );
+      const terminate = screen.getByRole('button', { name: 'Terminate…' });
+      await waitFor(() => expect(terminate.getAttribute('aria-disabled')).toBe('true'));
+      expect(hintOf(terminate)).toMatch(hint);
+      fireEvent.click(terminate);
+      expect(onTerminate).not.toHaveBeenCalled();
+    },
+  );
+
+  it('a caution tier keeps Terminate… and asks the dialog for the service warning', async () => {
+    const { onTerminate } = renderPanel(
+      3000,
+      Promise.resolve({ ...details(18452), termination: 'caution' }),
+    );
+    await screen.findByText('Complete');
+    const terminate = screen.getByRole('button', { name: 'Terminate…' });
+    expect(terminate.hasAttribute('aria-disabled')).toBe(false);
+    fireEvent.click(terminate);
+    expect(onTerminate).toHaveBeenCalledWith(true);
+  });
+
+  it.each([
+    [5432, "Windows won't let PortSleuth read this process, so PortSleuth won't terminate it."],
     [445, 'Protected Windows process. PortSleuth never ends it.'],
-  ])('Terminate… is inert for port %i, with the reason in its tooltip', async (port, hint) => {
+  ])('Terminate… is inert for port %i, with the reason shown beside it', (port, hint) => {
     const { onTerminate } = renderPanel(port, new Promise(() => {}));
     const terminate = screen.getByRole('button', { name: 'Terminate…' });
     expect(terminate.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(terminate);
     expect(onTerminate).not.toHaveBeenCalled();
-    fireEvent.focus(terminate);
-    expect((await screen.findByRole('tooltip')).textContent).toBe(hint);
+    // Visible without hover or focus, and the button's description.
+    expect(screen.getByText(hint)).toBeTruthy();
+    expect(hintOf(terminate)).toBe(hint);
   });
 
-  it('Terminate… is inert once the port is gone from the scan', async () => {
+  it('Terminate… is inert once the port is gone from the scan', () => {
     const { onTerminate } = renderPanel(3000, new Promise(() => {}), { gone: true });
     const terminate = screen.getByRole('button', { name: 'Terminate…' });
     fireEvent.click(terminate);
     expect(onTerminate).not.toHaveBeenCalled();
-    fireEvent.focus(terminate);
-    expect((await screen.findByRole('tooltip')).textContent).toBe(
+    expect(hintOf(terminate)).toBe(
       'This port is no longer listening. Refresh to see what holds it now.',
     );
+  });
+
+  it('long values wrap after their separators; labels use the label role (C8.2c)', async () => {
+    renderPanel(
+      3000,
+      Promise.resolve({
+        ...details(18452),
+        processName: 'Ferrisbridge.ServiceHost.exe',
+        user: 'MOCKHOST\\a.long.name',
+      }),
+    );
+    const name = await screen.findByRole('heading', { name: 'Ferrisbridge.ServiceHost.exe' });
+    expect(name.className).toContain('text-lg');
+    expect(name.querySelectorAll('wbr')).toHaveLength(2);
+    expect(field('User').textContent).toBe('MOCKHOST\\a.long.name');
+    expect(field('User').querySelectorAll('wbr')).toHaveLength(3);
+    expect(screen.getByText('User', { selector: 'dt' }).className).toContain('text-[11.5px]');
   });
 
   it('the close button calls onClose', () => {

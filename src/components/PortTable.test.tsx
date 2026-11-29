@@ -37,6 +37,11 @@ describe('PortTable', () => {
     expect(within(row3000).getByText('MOCKHOST\\dev')).toBeTruthy();
     // Ports, PIDs and addresses use the mono data type.
     expect(within(row3000).getByText('3000').className).toContain('num');
+    // Numeric columns are right-aligned, so digits line up by place value (C8.2a).
+    expect(within(row3000).getByText('3000').className).toContain('text-right');
+    expect(
+      screen.getByRole('button', { name: 'Port' }).closest('[role=columnheader]')!.className,
+    ).toContain('justify-end');
     expect(within(row3000).getByText('18452').className).toContain('num');
     expect(within(row3000).getByText('::').className).toContain('num');
   });
@@ -46,7 +51,10 @@ describe('PortTable', () => {
     const denied = bodyRows()[3]!; // 5432: PID known, access denied
     const label = within(denied).getByText('Unknown process');
     expect(label.getAttribute('title')).toMatch(/did not let PortSleuth read this process/);
-    expect(within(denied).getByText('Partial')).toBeTruthy();
+    // A calm neutral tag, not a warning colour (critique round 2, PRODUCT.md principle 4).
+    const partial = within(denied).getByText('Partial');
+    expect(partial.className).toContain('border-line-strong');
+    expect(partial.className).not.toContain('text-warn');
     expect(within(denied).getByText('Unavailable')).toBeTruthy(); // user
     const noPid = bodyRows()[5]!; // 9229: no owning PID reported
     expect(within(noPid).getByText('Unknown process').getAttribute('title')).toMatch(
@@ -139,5 +147,40 @@ describe('PortTable', () => {
     expect(more.parentElement!.getAttribute('title')).toBe(
       '0.0.0.0, ::, 127.0.0.1, ::1, 192.168.1.20, 10.0.0.5',
     );
+  });
+
+  it('hides a chip that would be cut and counts it in +N (critique round 2)', () => {
+    // jsdom has no layout: each chip is 60 px wide and the cell 140 px, so two chips fit only
+    // without "+N" (60 + 4 + 60 = 124) and one fits with it (60 + 4 + 34 = 98).
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private cb: () => void) {}
+        observe() {
+          this.cb();
+        }
+        disconnect() {}
+      },
+    );
+    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(60);
+    const cell = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(140);
+    try {
+      const two = groupBindings(
+        ['192.168.0.10', '192.168.0.11', '10.0.0.5'].map((localAddress) => ({
+          ...scanFixture('default').sockets[0]!,
+          localAddress,
+        })),
+      );
+      render(<PortTable groups={two} selectedKey={null} onSelect={() => {}} onOpen={() => {}} />);
+      expect(screen.getByText('+2').getAttribute('title')).toBe('192.168.0.11, 10.0.0.5');
+      const hidden = screen.getByText('192.168.0.11');
+      expect(hidden.className).toContain('invisible');
+      expect(hidden.getAttribute('aria-hidden')).toBe('true');
+      expect(screen.getByText('192.168.0.10').className).not.toContain('invisible');
+    } finally {
+      width.mockRestore();
+      cell.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 });

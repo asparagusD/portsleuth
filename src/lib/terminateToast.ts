@@ -14,6 +14,8 @@ export interface TerminateTarget {
   ports: number[];
   /** Captured at scan time; sent back to terminate_process unchanged. */
   identity: ProcessIdentity;
+  /** The details' tier was "caution": the dialog adds the service-process warning. */
+  caution?: boolean;
 }
 
 export type ToastTone = 'ok' | 'info' | 'warn' | 'denied';
@@ -31,6 +33,30 @@ function listPorts(ports: number[]): string {
   if (ports.length === 1) return `Port ${ports[0]} is free.`;
   const head = ports.slice(0, -1).join(', ');
   return `Ports ${head} and ${ports[ports.length - 1]} are free.`;
+}
+
+function portList(ports: number[]): string {
+  if (ports.length === 1) return `port ${ports[0]}`;
+  return `ports ${ports.slice(0, -1).join(', ')} and ${ports[ports.length - 1]}`;
+}
+
+/** What the rescan shows for the PID, in place of the backend's "Refresh to …" advice. */
+function rescanShows(pid: number, fresh: ScanResult): string {
+  const ports = [...new Set(fresh.sockets.filter((s) => s.pid === pid).map((s) => s.port))];
+  return ports.length === 0
+    ? `The refreshed list no longer shows PID ${pid}.`
+    : `The refreshed list still shows PID ${pid} listening on ${portList(ports.sort((a, b) => a - b))}.`;
+}
+
+/**
+ * The backend's message for an outcome whose answer is in the rescan. Its closing advice to
+ * refresh is already done, so after a rescan it is replaced by what that rescan saw (critique
+ * round 2: "Refresh to check again. The list has been refreshed.").
+ */
+function withRescan(message: string, pid: number, fresh: ScanResult | null): string {
+  if (!fresh) return `${asSentence(message)} The list could not be refreshed.`;
+  const kept = asSentence(message).replace(/\s*Refresh to [^.]*\.$/, '');
+  return `${kept} ${rescanShows(pid, fresh)}`;
 }
 
 /**
@@ -81,12 +107,16 @@ export function terminateToast(
     case 'protected':
       return { tone: 'denied', title: 'Protected process', body: because };
     case 'still_exiting':
-      return { tone: 'warn', title: `${name} is still exiting`, body: because };
+      return {
+        tone: 'warn',
+        title: `${name} is still exiting`,
+        body: withRescan(result.message, pid, fresh),
+      };
     case 'failed':
       return {
         tone: 'denied',
         title: `PortSleuth did not end ${name}`,
-        body: because,
+        body: withRescan(result.message, pid, fresh),
         ...(result.detail ? { detail: result.detail } : {}),
       };
   }

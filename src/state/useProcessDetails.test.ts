@@ -20,6 +20,7 @@ const details = (pid: number, name: string): ProcessDetails => ({
   metadataStatus: 'partial',
   processIdentity: null,
   limitations: [],
+  termination: 'unverifiable',
 });
 
 function setup(pid: number | null, refreshKey = 'scan-1', frozen = false) {

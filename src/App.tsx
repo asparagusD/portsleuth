@@ -23,6 +23,7 @@ import type { BindingGroup } from './lib/grouping';
 import type { TerminateTarget } from './lib/terminateToast';
 import { useAutoRefresh, useDocumentVisible } from './state/useAutoRefresh';
 import { useScan } from './state/useScan';
+import { useTheme } from './state/useTheme';
 import { useTerminate } from './state/useTerminate';
 import { useToasts } from './state/useToasts';
 
@@ -74,6 +75,7 @@ function App() {
   // Off at every launch, never persisted (Resolution 1).
   const [autoRefresh, setAutoRefresh] = useState(false);
   const visibleWindow = useDocumentVisible();
+  const [theme, setTheme] = useTheme();
   const toasts = useToasts();
   // Bumped after the rescan that follows a confirmed exit: focus then goes to the table, whose
   // terminated rows are already gone (focusing earlier lands on a row the rescan removes, and
@@ -167,6 +169,17 @@ function App() {
         ? { kind: 'done', sockets: result.sockets.length, durationMs: result.durationMs }
         : { kind: 'scanning' };
 
+  // ↓ or Enter in the search: select and focus the first row in the table's sort order. Enter
+  // also opens it when it is the only match; focus stays on the row, as with Enter on a row.
+  function enterResults(open: boolean) {
+    const first = document.querySelector<HTMLElement>('[role="grid"] [data-row="0"]');
+    const group = groups.find((g) => g.key === first?.dataset.key);
+    if (!first || !group) return;
+    setSelectedKey(group.key);
+    if (opened !== null || (open && visible.length === 1)) setOpened(group);
+    first.focus();
+  }
+
   function clearSearch() {
     setQuery('');
     setFilter('all');
@@ -205,6 +218,8 @@ function App() {
           onAutoRefreshChange={setAutoRefresh}
           refreshing={isScanning}
           onRefresh={() => void scan()}
+          theme={theme}
+          onThemeChange={setTheme}
         />
       }
       main={
@@ -218,6 +233,7 @@ function App() {
             onQueryChange={setQuery}
             onFilterChange={setFilter}
             onClear={clearSearch}
+            onEnterResults={enterResults}
             searchRef={searchRef}
           />
           {banner}
@@ -256,9 +272,9 @@ function App() {
               setOpened(null);
               focusSelectedRow();
             }}
-            onTerminate={() => {
+            onTerminate={(caution) => {
               const target = terminateTarget(liveOpen ?? opened, groups);
-              if (target) terminate.open(target);
+              if (target) terminate.open({ ...target, caution });
             }}
           />
         )

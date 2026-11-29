@@ -65,7 +65,7 @@ Confirmed C3.1: **safe and honest**, then fast, focused and local.
   `permission_denied`, `unknown`), process identity, protected process (CLAUDE.md, Shared
   concepts).
 - Linux comes later behind the Rust platform adapter; macOS is out of scope.
-- Undecided: theme switching control (light theme is optional, C8.3).
+- Theme: System (follows Windows), Dark or Light from a control in the top bar; System at first launch; the choice is kept on this computer (C8.3).
 
 ## Brand Commitments
 

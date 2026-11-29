@@ -92,6 +92,26 @@ describe('TerminateDialog', () => {
     expect(cancelButton().getAttribute('aria-keyshortcuts')).toBe('Escape');
   });
 
+  it('adds the service-process warning only for a caution process, and Cancel stays default', () => {
+    renderDialog();
+    expect(screen.queryByText('This is a Windows or service process.')).toBeNull();
+  });
+
+  it('a caution process: second callout, announced with the first; Cancel still focused', () => {
+    renderDialog({ ...NODE, caution: true });
+    const dialog = screen.getByRole('alertdialog');
+    expect(within(dialog).getByText('This is a Windows or service process.')).toBeTruthy();
+    const described = dialog
+      .getAttribute('aria-describedby')!
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent ?? '');
+    expect(described).toEqual([
+      expect.stringMatching(/^Unsaved data will be lost/),
+      'This is a Windows or service process. Other programs may depend on it.',
+    ]);
+    expect(document.activeElement).toBe(cancelButton());
+  });
+
   it('describes the dialog with its warning', () => {
     renderDialog();
     const dialog = screen.getByRole('alertdialog', { name: 'Terminate node.exe?' });

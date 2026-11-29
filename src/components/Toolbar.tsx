@@ -23,6 +23,7 @@ export function Toolbar({
   onQueryChange,
   onFilterChange,
   onClear,
+  onEnterResults,
   searchRef,
 }: {
   query: string;
@@ -35,6 +36,8 @@ export function Toolbar({
   onFilterChange: (filter: QuickFilter) => void;
   /** Esc in the search: clear the query and the quick filter. */
   onClear: () => void;
+  /** ↓ or Enter in the search: move to the first row; `open` is true for Enter. */
+  onEnterResults?: (open: boolean) => void;
   searchRef?: Ref<HTMLInputElement>;
 }) {
   const filled = query !== '';
@@ -48,6 +51,13 @@ export function Toolbar({
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    // SHAPE §2's primary path: Ctrl+F, type ":3000", ↓ or Enter, without tabbing through the
+    // filters and sort headers (critique round 2).
+    if ((e.key === 'ArrowDown' || e.key === 'Enter') && onEnterResults) {
+      e.preventDefault();
+      onEnterResults(e.key === 'Enter');
+      return;
+    }
     if (e.key !== 'Escape' || (!filled && filter === 'all')) return;
     // Handled here, so a later Esc handler (closing the details panel, C5) does not also run.
     e.preventDefault();
@@ -71,7 +81,10 @@ export function Toolbar({
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             onKeyDown={onKeyDown}
-            className="pr-[58px] pl-[30px] [&::-webkit-search-cancel-button]:appearance-none"
+            // At 960 px with the panel open the placeholder ends "…" instead of a cut word under
+            // the keycap; Chromium's placeholder inherits text-overflow from the input (critique
+            // round 2, C8.4a).
+            className="pr-[58px] pl-[30px] text-ellipsis [&::-webkit-search-cancel-button]:appearance-none"
           />
           <Kbd aria-hidden="true" className="pointer-events-none absolute right-1.5">
             {filled ? 'Esc' : 'Ctrl F'}

@@ -44,6 +44,10 @@ impl PlatformAdapter for WindowsAdapter {
     fn process_metadata(&self, pids: &[u32]) -> HashMap<u32, ProcessFacts> {
         metadata::process_metadata(pids)
     }
+
+    fn termination_snapshot(&self, pid: u32) -> Option<ProcessSnapshot> {
+        terminate::read_snapshot(pid)
+    }
 }
 
 impl ProcessTerminator for WindowsAdapter {

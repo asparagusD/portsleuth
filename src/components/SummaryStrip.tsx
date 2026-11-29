@@ -29,6 +29,11 @@ function Stat({
   );
 }
 
+// The age is words ("2 min ago"), not a count: interface type at regular weight in secondary
+// text, so the three counts lead the strip (critique round 1 question 2, round 2: the heaviest
+// value was the least important). Tabular figures keep it from jittering as it ticks.
+const AGE = 'font-sans font-normal tabular-nums text-fg-2';
+
 /**
  * A local clock that re-renders only its caller every `intervalMs`; no rescans. Also used by
  * the details panel for the start time's age.
@@ -51,7 +56,7 @@ function LastRefreshed({ scannedAt }: { scannedAt: string }) {
       label="Last refreshed"
       value={formatAge(elapsed)}
       title={`Last refreshed ${date} at ${formatClock(scannedAt)}`}
-      className={cn(isStale(elapsed) && 'text-warn')}
+      className={cn(AGE, isStale(elapsed) && 'text-warn')}
     />
   );
 }

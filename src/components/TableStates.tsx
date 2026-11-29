@@ -32,7 +32,7 @@ export function SkeletonRows() {
         const wide = WIDE[i % WIDE.length]!;
         return (
           <div key={i} className={cn(COLUMNS, 'h-9 border-b border-line/60')}>
-            <Bar className="w-9" />
+            <Bar className="ml-auto w-9" />
             <Bar className={wide} />
             <Bar className={wide} />
             <Bar className="ml-auto w-9" />

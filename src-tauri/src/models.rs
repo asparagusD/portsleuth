@@ -143,6 +143,30 @@ pub struct ProcessDetails {
     pub process_identity: Option<ProcessIdentity>,
     /// One plain-language line per field that could not be read, in panel order.
     pub limitations: Vec<String>,
+    /// Whether the panel offers Terminate…, from the guard's own rules on the process as read
+    /// now. Only a hint: `terminate_process` checks everything again right before acting.
+    pub termination: TerminationTier,
+}
+
+/// What the details panel may offer (Resolution 6 tiers, refined by the guard's refusals).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TerminationTier {
+    /// The guard would allow it.
+    Allowed,
+    /// Allowed, but a service account's process or one under the Windows directory: the dialog
+    /// adds the service-process warning.
+    Caution,
+    /// PID 0/4 or a critical System32 process.
+    Protected,
+    /// PortSleuth itself or a process it started (its WebView2 child, for example).
+    PortsleuthProcess,
+    /// Runs at a higher Windows integrity level than PortSleuth.
+    MorePrivileged,
+    /// PortSleuth could not compare the process's privileges with its own.
+    PrivilegeUnknown,
+    /// The start time or path cannot be read, so the identity cannot be confirmed.
+    Unverifiable,
 }
 
 /// What a terminate request ended in, for the UI to pick its toast without reading the text.
@@ -289,14 +313,40 @@ mod tests {
             metadata_status: MetadataStatus::Partial,
             process_identity: None,
             limitations: vec!["User unavailable: denied.".to_owned()],
+            termination: TerminationTier::Protected,
         };
         assert_eq!(
             serde_json::to_string(&details).unwrap(),
             concat!(
                 r#"{"pid":4,"processName":"System","executablePath":null,"user":null,"#,
                 r#""parentPid":0,"startTime":null,"metadataStatus":"partial","#,
-                r#""processIdentity":null,"limitations":["User unavailable: denied."]}"#
+                r#""processIdentity":null,"limitations":["User unavailable: denied."],"#,
+                r#""termination":"protected"}"#
             )
+        );
+        let tiers: Vec<String> = [
+            TerminationTier::Allowed,
+            TerminationTier::Caution,
+            TerminationTier::Protected,
+            TerminationTier::PortsleuthProcess,
+            TerminationTier::MorePrivileged,
+            TerminationTier::PrivilegeUnknown,
+            TerminationTier::Unverifiable,
+        ]
+        .iter()
+        .map(|t| serde_json::to_string(t).unwrap())
+        .collect();
+        assert_eq!(
+            tiers,
+            [
+                r#""allowed""#,
+                r#""caution""#,
+                r#""protected""#,
+                r#""portsleuth_process""#,
+                r#""more_privileged""#,
+                r#""privilege_unknown""#,
+                r#""unverifiable""#
+            ]
         );
         let op = OperationResult {
             success: false,

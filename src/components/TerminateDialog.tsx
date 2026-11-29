@@ -38,6 +38,7 @@ export function TerminateDialog({ target, ...props }: { target: TerminateTarget 
 
 function OpenDialog({ target, busy, onCancel, onConfirm }: { target: TerminateTarget } & Props) {
   const warningId = useId();
+  const cautionId = useId();
   const content = useRef<HTMLDListElement>(null);
   // Read during the first render, before the dialog moves focus to Cancel.
   const [opener] = useState(() =>
@@ -62,7 +63,7 @@ function OpenDialog({ target, busy, onCancel, onConfirm }: { target: TerminateTa
       open
       role="alertdialog"
       title={`Terminate ${name}?`}
-      aria-describedby={warningId}
+      aria-describedby={target.caution ? `${warningId} ${cautionId}` : warningId}
       aria-busy={busy}
       tabIndex={-1}
       onClose={() => {
@@ -97,6 +98,23 @@ function OpenDialog({ target, busy, onCancel, onConfirm }: { target: TerminateTa
           <span>Windows ends the process immediately; it can't save its work first.</span>
         </p>
       </div>
+
+      {/* Resolution 6's second callout, for a service account's process or one under the
+          Windows directory (backend tier "caution"). Its "Windows will probably refuse"
+          sentence is left out: the guard already refuses more privileged processes, and the
+          rest would be a guess. */}
+      {target.caution && (
+        <div
+          id={cautionId}
+          className="flex gap-2.5 rounded-md border border-denied/40 bg-denied/9 px-3 py-2.5 text-[12.5px] leading-[18px]"
+        >
+          <TriangleAlert {...iconProps} className="mt-0.5 shrink-0 text-denied" />
+          <p>
+            <strong className="font-semibold">This is a Windows or service process.</strong>{' '}
+            <span>Other programs may depend on it.</span>
+          </p>
+        </div>
+      )}
 
       <p role="status" className="sr-only">
         {busy ? `Terminating ${name}…` : ''}

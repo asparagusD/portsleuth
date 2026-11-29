@@ -4,11 +4,11 @@
 // full; nothing is guessed. A process that has exited and a port gone from the latest scan
 // each get a plain notice. Terminate… opens the confirmation, or stays inert with the reason.
 import { Check, Copy, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { bindingScope, formatStarted } from '../lib/details';
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { bindingScope, formatStarted, groupLimitations } from '../lib/details';
 import { describeError } from '../lib/errors';
 import type { BindingGroup } from '../lib/grouping';
-import type { MetadataStatus, ProcessDetails } from '../lib/types';
+import type { MetadataStatus, ProcessDetails, TerminationTier } from '../lib/types';
 import { cn } from '../lib/utils';
 import { useProcessDetails } from '../state/useProcessDetails';
 import { unknownReason } from './PortTable';
@@ -18,9 +18,21 @@ import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { ErrorDetails } from './ui/error-details';
 import { iconProps } from './ui/icon';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 
 const KERNEL_PID = 4;
+
+/** The inert hint per backend tier; null where Terminate… opens the confirmation. */
+const TIER_HINT: Record<TerminationTier, string | null> = {
+  allowed: null,
+  caution: null,
+  protected: 'Protected Windows process. PortSleuth never ends it.',
+  portsleuth_process: 'PortSleuth started this process, so it never ends it.',
+  more_privileged:
+    "Runs with higher privileges than PortSleuth (for example as administrator), so PortSleuth won't terminate it.",
+  privilege_unknown:
+    "Can't confirm this process runs without higher privileges, so PortSleuth won't terminate it.",
+  unverifiable: "Can't verify this process's identity, so PortSleuth won't terminate it.",
+};
 const COPIED_MS = 1500;
 
 const METADATA: Record<MetadataStatus, ReactNode> = {
@@ -29,6 +41,26 @@ const METADATA: Record<MetadataStatus, ReactNode> = {
   permission_denied: <Badge variant="warn">Partial · access denied</Badge>,
   unknown: <Badge>Unknown</Badge>,
 };
+
+/**
+ * Long values (IPv6 addresses, dotted process names, DOMAIN\user) get break opportunities right
+ * after their separators, so a narrow panel wraps between groups ("fe80::a4c3:1bff:" then
+ * "fe2e:9d17") instead of inside one. `overflow-wrap: anywhere` stays as the fallback.
+ */
+function breakable(text: string): ReactNode {
+  const parts = text.split(/(?<=[.:\\])/);
+  return parts.length === 1
+    ? text
+    : parts.map((part, i) => (
+        <Fragment key={i}>
+          {part}
+          {i < parts.length - 1 && <wbr />}
+        </Fragment>
+      ));
+}
+
+/** The label role (DESIGN.md rule 1), on the line height of the value beside it. */
+const DT = 'text-[11.5px] leading-5 font-medium text-fg-3';
 
 function Missing({ text = 'Unavailable' }: { text?: string }) {
   return <span className="text-fg-3">{text}</span>;
@@ -140,8 +172,8 @@ export function DetailsPanel({
   busy: boolean;
   onRefresh: () => void;
   onClose: () => void;
-  /** Opens the terminate confirmation for this group's process. */
-  onTerminate: () => void;
+  /** Opens the terminate confirmation; `caution` adds the service-process warning. */
+  onTerminate: (caution: boolean) => void;
   /** Fixed clock for the start time's relative age (tests); otherwise a minute clock. */
   now?: number;
 }) {
@@ -159,26 +191,39 @@ export function DetailsPanel({
   // The live answer wins for every field; until then (or if it fails) the scan's own values.
   const p = fresh ?? group.process;
   const limitations =
-    fresh !== null ? fresh.limitations : state.status === 'none' ? [unknownReason(group)] : [];
+    fresh !== null
+      ? groupLimitations(fresh.limitations)
+      : state.status === 'none'
+        ? [unknownReason(group)]
+        : [];
   const denied = p.metadataStatus === 'permission_denied';
   // The path, user and start time are read through a process handle, so only they can be
   // "access denied" (details.rs limitations).
   const missingHandleField = denied ? 'Unavailable · access denied' : 'Unavailable';
   const started = p.startTime === null ? null : formatStarted(p.startTime, now);
   // Why Terminate… is inert, or null when it opens the confirmation. The backend re-checks
-  // everything; this only avoids offering what it would refuse (Resolution 6 hints).
+  // everything; this only avoids offering what it would refuse (Resolution 6 hints). Once the
+  // details arrive, their tier (the guard's own rules) decides; until then, the scan's data.
+  const unverifiable = denied
+    ? "Windows won't let PortSleuth read this process, so PortSleuth won't terminate it."
+    : "Can't verify this process's identity, so PortSleuth won't terminate it.";
   const blocked = gone
     ? 'This port is no longer listening. Refresh to see what holds it now.'
     : notRunning || reused
       ? 'This process is no longer running.'
       : group.pid === 0 || group.pid === KERNEL_PID
-        ? 'Protected Windows process. PortSleuth never ends it.'
-        : group.process.processIdentity === null
-          ? "Can't verify this process's identity, so PortSleuth won't terminate it."
-          : null;
+        ? TIER_HINT.protected
+        : fresh !== null
+          ? fresh.termination === 'unverifiable'
+            ? unverifiable
+            : TIER_HINT[fresh.termination]
+          : group.process.processIdentity === null
+            ? unverifiable
+            : null;
+  const hintId = useId();
 
   return (
-    <TooltipProvider>
+    <>
       <div className="flex min-h-0 flex-1 flex-col">
         <header className="flex shrink-0 items-start gap-2.5 border-b border-line py-3.5 pr-2.5 pl-4">
           <div className="min-w-0 flex-1">
@@ -256,7 +301,7 @@ export function DetailsPanel({
                     className="col-span-2 grid grid-cols-subgrid items-center text-xs text-fg-2"
                   >
                     <span className="num max-w-full justify-self-start rounded-sm border border-line bg-inset px-1.5 py-0.5 text-[11.5px] leading-4 [overflow-wrap:anywhere]">
-                      {a}
+                      {breakable(a)}
                     </span>
                     {bindingScope(a)}
                   </li>
@@ -297,22 +342,23 @@ export function DetailsPanel({
                 )}
                 <h3
                   className={cn(
-                    'text-sm font-semibold break-words',
+                    // The handoff's .ps-procname: 14/20 at 600, the panel's second level after the port.
+                    'text-lg font-semibold [overflow-wrap:anywhere]',
                     p.processName === null && 'font-medium text-fg-2',
                   )}
                 >
-                  {p.processName ?? 'Unknown process'}
+                  {p.processName === null ? 'Unknown process' : breakable(p.processName)}
                 </h3>
                 <dl className="grid grid-cols-[92px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[12.5px]">
-                  <dt className="text-xs leading-5 text-fg-3">PID</dt>
+                  <dt className={DT}>PID</dt>
                   <dd className="min-w-0">
                     {group.pid === null ? <Missing /> : <span className="num">{group.pid}</span>}
                   </dd>
-                  <dt className="text-xs leading-5 text-fg-3">User</dt>
+                  <dt className={DT}>User</dt>
                   <dd className="min-w-0 break-words">
-                    {p.user ?? <Missing text={missingHandleField} />}
+                    {p.user === null ? <Missing text={missingHandleField} /> : breakable(p.user)}
                   </dd>
-                  <dt className="text-xs leading-5 text-fg-3">Parent PID</dt>
+                  <dt className={DT}>Parent PID</dt>
                   <dd className="min-w-0">
                     {p.parentPid === null ? (
                       <Missing />
@@ -320,7 +366,7 @@ export function DetailsPanel({
                       <span className="num">{p.parentPid}</span>
                     )}
                   </dd>
-                  <dt className="text-xs leading-5 text-fg-3">Started</dt>
+                  <dt className={DT}>Started</dt>
                   <dd className="min-w-0">
                     {started === null ? (
                       <Missing text={missingHandleField} />
@@ -333,7 +379,7 @@ export function DetailsPanel({
                       </>
                     )}
                   </dd>
-                  <dt className="text-xs leading-5 text-fg-3">Metadata</dt>
+                  <dt className={DT}>Metadata</dt>
                   <dd className="flex min-w-0 items-center">{METADATA[p.metadataStatus]}</dd>
                 </dl>
               </section>
@@ -380,29 +426,29 @@ export function DetailsPanel({
 
         <footer className="flex shrink-0 items-center gap-3 border-t border-line px-4 py-3">
           {/* One element in both states, so focus survives a refresh that makes it inert
-              (C6.5). aria-disabled rather than disabled, so it stays focusable and its tooltip
-              is reachable by keyboard. */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="danger"
-                aria-disabled={blocked === null ? undefined : 'true'}
-                onClick={(e) => (blocked === null ? onTerminate() : e.preventDefault())}
-                className={cn(
-                  blocked !== null && 'cursor-not-allowed opacity-45 hover:bg-transparent',
-                )}
-              >
-                Terminate…
-              </Button>
-            </TooltipTrigger>
-            {blocked !== null && (
-              <TooltipContent side="top" align="start">
-                {blocked}
-              </TooltipContent>
+              (C6.5). aria-disabled rather than disabled, so it stays focusable and announces
+              its reason. */}
+          <Button
+            variant="danger"
+            aria-disabled={blocked === null ? undefined : 'true'}
+            aria-describedby={hintId}
+            onClick={(e) =>
+              blocked === null ? onTerminate(fresh?.termination === 'caution') : e.preventDefault()
+            }
+            className={cn(
+              'shrink-0',
+              blocked !== null && 'cursor-not-allowed opacity-45 hover:bg-transparent',
             )}
-          </Tooltip>
+          >
+            Terminate…
+          </Button>
+          {/* Always visible (handoff .ps-details__hint): an inert button says why without a
+              hover, and an active one says what happens next (critique round 2). */}
+          <p id={hintId} className="min-w-0 text-[11.5px] leading-4 text-pretty text-fg-3">
+            {blocked ?? 'Asks for confirmation first.'}
+          </p>
         </footer>
       </div>
-    </TooltipProvider>
+    </>
   );
 }

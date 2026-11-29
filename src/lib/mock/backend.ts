@@ -7,7 +7,7 @@
 // ?error=timeout|busy|internal|ipc picks the scan error (default: scan_failed with an OS code).
 // ?terminate=denied|exited|changed|protected|still|failed forces that
 // terminate outcome; without it, a fixture process whose identity matches is "terminated"
-// (it stays in later scans: the mock keeps no state).
+// (it stays in later scans: the mock keeps no state). ?hold=scan keeps the first scan loading.
 import type {
   AppError,
   OperationResult,
@@ -90,6 +90,10 @@ function nowStamp(): string {
 }
 
 export async function scanListeningPorts(): Promise<ScanResult> {
+  // ?hold=scan never answers, so the initial loading state can be inspected and captured.
+  if (new URLSearchParams(window.location.search).get('hold') === 'scan') {
+    return new Promise<ScanResult>(() => {});
+  }
   await delay();
   const fixture = currentFixture();
   scansAnswered += 1;

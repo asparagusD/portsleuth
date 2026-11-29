@@ -23,6 +23,8 @@ describe('Toolbar', () => {
   it('has the Resolution 7 placeholder and a Ctrl F keycap while empty', () => {
     setup();
     expect(search().getAttribute('placeholder')).toBe('Search port, process, PID or address');
+    // A narrow search ends the placeholder with "…", not a cut word (C8.4a).
+    expect(search().className).toContain('text-ellipsis');
     expect(search().getAttribute('aria-keyshortcuts')).toBe('Control+F');
     expect(screen.getByText('Ctrl F')).toBeTruthy();
   });

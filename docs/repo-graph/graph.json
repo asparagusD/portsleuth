@@ -151,6 +151,12 @@
       "purpose": "Design critique round 1 (C3.4): heuristic scores, specificity verdict, every finding with its fix commit or deferral reason, personas, open questions"
     },
     {
+      "path": "docs/design/CRITIQUE-2.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Design critique round 2 (C8.1) plus the C8.4 final polish notes, detector justifications and screenshot index: dual-agent review of all nine states in the mock and the real window, heuristic scores (28/40), detector and browser measurements, twelve ranked findings with fix commits (C8.1a-f) or deferral reasons, personas, round 1 follow-ups, open questions"
+    },
+    {
       "path": "docs/design/DESIGN.md",
       "kind": "file",
       "layer": "docs",
@@ -185,6 +191,13 @@
       "kind": "file",
       "layer": "docs",
       "purpose": "Hand-written one-line purpose for every file (or vendored folder via /** keys); input to the repo graph tools"
+    },
+    {
+      "path": "docs/screenshots/**",
+      "kind": "group",
+      "layer": "docs",
+      "purpose": "Six PNG screenshots of the browser mock (dark, 1200x760; results, details panel, terminate dialog, empty, error, partial metadata) for the README and the C8.4 record; mock data only, never the real window (decision D3)",
+      "fileCount": 6
     },
     {
       "path": "eslint.config.js",
@@ -314,13 +327,13 @@
       "path": "src-tauri/src/commands/terminate_guard.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Pure termination guard (SPEC §5.5, constraint 3): check_termination_allowed(current snapshot, scan-time identity, own PID) refuses PID 0/4, PortSleuth itself, a gone process, a process PortSleuth started (its PID in the snapshot's ancestors; ancestors_of walks parents that started before their child, stopping at a gap, loop or 32 levels), csrss/wininit/winlogon/services/lsass/smss in System32 on any drive (path under X:/Windows/System32, case-insensitive), a changed or unreadable start time or path, and then a process more privileged than PortSleuth or whose privilege cannot be compared; no OS calls; one test per rule"
+      "purpose": "Pure termination guard (SPEC §5.5, constraint 3): check_termination_allowed(current snapshot, scan-time identity, own PID) refuses PID 0/4, PortSleuth itself, a gone process, a process PortSleuth started (its PID in the snapshot's ancestors; ancestors_of walks parents that started before their child, stopping at a gap, loop or 32 levels), csrss/wininit/winlogon/services/lsass/smss in System32 on any drive (path under X:/Windows/System32, case-insensitive), a changed or unreadable start time or path, and then a process more privileged than PortSleuth or whose privilege cannot be compared; no OS calls; one test per rule; termination_tier gives the details panel's tier (allowed, caution for service accounts or the Windows directory, protected, portsleuth_process, more_privileged, privilege_unknown, unverifiable) from the same rules"
     },
     {
       "path": "src-tauri/src/details.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Process details for one PID (SPEC §5.4): refuses PID 0, ProcessNotFound when gone, fills fields, status and identity, and builds one plain-language limitation line per missing field (denied handle, kernel PID 4, not reported); fake-adapter tests"
+      "purpose": "Process details for one PID (SPEC §5.4): refuses PID 0, ProcessNotFound when gone, fills fields, status and identity, and builds one plain-language limitation line per missing field (denied handle, kernel PID 4, not reported); fake-adapter tests; termination tier from termination_tier on the adapter's read-only termination_snapshot, the user and PortSleuth's PID"
     },
     {
       "path": "src-tauri/src/errors.rs",
@@ -351,7 +364,7 @@
       "path": "src-tauri/src/models.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "IPC data types (camelCase on the wire): PingResponse, ListeningSocket, ScanResult (with durationMs), ProcessDetails (with limitations), OperationResult (success, outcome, message, optional detail left out when None) with the Outcome enum, MetadataStatus and ProcessIdentity (Deserialize, from_parts); tests pin exact JSON keys and enum strings"
+      "purpose": "IPC data types (camelCase on the wire): PingResponse, ListeningSocket, ScanResult (with durationMs), ProcessDetails (with limitations), OperationResult (success, outcome, message, optional detail left out when None) with the Outcome enum, MetadataStatus and ProcessIdentity (Deserialize, from_parts); tests pin exact JSON keys and enum strings; ProcessDetails.termination with the TerminationTier enum"
     },
     {
       "path": "src-tauri/src/platform/linux.rs",
@@ -363,7 +376,7 @@
       "path": "src-tauri/src/platform/mod.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Platform adapter entry: PlatformAdapter trait (platform, list_listeners, process_metadata), ProcessTerminator trait with TerminateOutcome (terminated, still exiting, refused, access denied, failed), RawListener, ProcessFacts with normalization, and the Windows or Linux module compiled as current/CurrentAdapter"
+      "purpose": "Platform adapter entry: PlatformAdapter trait (platform, list_listeners, process_metadata), ProcessTerminator trait with TerminateOutcome (terminated, still exiting, refused, access denied, failed), RawListener, ProcessFacts with normalization, and the Windows or Linux module compiled as current/CurrentAdapter; PlatformAdapter::termination_snapshot (read-only, default None) for the details tier"
     },
     {
       "path": "src-tauri/src/platform/windows/metadata.rs",
@@ -381,7 +394,7 @@
       "path": "src-tauri/src/platform/windows/terminate.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Windows termination: one handle (terminate, limited query, synchronize) reads start time (sysinfo conversion), exe path, the ancestor chain (sysinfo parent PIDs and start times) and whether its token integrity level is above PortSleuth's, runs the guard, calls TerminateProcess and waits up to 2 s for exit; gone, access denied (query-only handle picks the message) and other errors reported, never retried or elevated"
+      "purpose": "Windows termination: one handle (terminate, limited query, synchronize) reads start time (sysinfo conversion), exe path, the ancestor chain (sysinfo parent PIDs and start times) and whether its token integrity level is above PortSleuth's, runs the guard, calls TerminateProcess and waits up to 2 s for exit; gone, access denied (query-only handle picks the message) and other errors reported, never retried or elevated; read_snapshot reads the same snapshot with a query-only handle (no terminate right) for the details tier, the parent chain alone when Windows denies the handle"
     },
     {
       "path": "src-tauri/src/scan.rs",
@@ -415,7 +428,7 @@
       "path": "src/App.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Root component: platform ping, scan state from useScan with failures worded by describeError, Refresh and F5, auto-refresh paused while hidden, minimised or a dialog is open, search and quick filters with Ctrl+F, the table, failure banner and empty, no-match, loading or failure state it shows, an sr-only status announcing when the details panel opens, and the details panel for the opened group (arrows update it, Esc or Close shuts it and refocuses the row; kept open as gone when a refresh no longer finds it), and terminating through useTerminate (confirmation with name, PID, path, ports held and the scan identity; Esc and F5 belong to the dialog while it is open; on success the panel closes and focus returns to the table after the rescan) with result toasts beside the panel that hand focus back to the selected row",
+      "purpose": "Root component: platform ping, scan state from useScan with failures worded by describeError, Refresh and F5, auto-refresh paused while hidden, minimised or a dialog is open, search and quick filters with Ctrl+F, the table, failure banner and empty, no-match, loading or failure state it shows, an sr-only status announcing when the details panel opens, and the details panel for the opened group (arrows update it, Esc or Close shuts it and refocuses the row; kept open as gone when a refresh no longer finds it), and terminating through useTerminate (confirmation with name, PID, path, ports held and the scan identity; Esc and F5 belong to the dialog while it is open; on success the panel closes and focus returns to the table after the rescan) with result toasts beside the panel that hand focus back to the selected row; owns the theme choice (useTheme) for the top bar",
       "externals": [
         "react"
       ]
@@ -470,7 +483,7 @@
       "path": "src/components/DetailsPanel.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Details panel: port with Listening / Not running / Not listening tag, bindings with their scope, process name, PID, user, parent PID, start time (local plus age), metadata tag, executable path box with Copy, limitations list, in a focusable keyboard-scrollable region; skeleton while get_process_details loads, 'Unavailable' with the reason when known; any other lookup failure as a describeError line (raw text behind a collapsed Details) above the scan's values; notices for a process no longer running and for a reused PID (fresh details with another start time or path are not shown; both with Refresh), and for a port gone from the latest scan (last data kept); danger Terminate… (one element in both states, so focus survives a refresh) that opens the confirmation, or stays inert with its reason in a tooltip (port gone, process not running, PID 0/4 protected, identity unreadable)",
+      "purpose": "Details panel: port with Listening / Not running / Not listening tag, bindings with their scope, process name, PID, user, parent PID, start time (local plus age), metadata tag, executable path box with Copy, limitations list grouped by reason, in a focusable keyboard-scrollable region; skeleton while get_process_details loads, 'Unavailable' with the reason when known; any other lookup failure as a describeError line (raw text behind a collapsed Details) above the scan's values; notices for a process no longer running and for a reused PID (fresh details with another start time or path are not shown; both with Refresh), and for a port gone from the latest scan (last data kept); danger Terminate… (one element in both states, so focus survives a refresh) that opens the confirmation, or stays inert; a hint beside it is always visible and is its description: 'Asks for confirmation first.' or why it is inert (port gone, process not running, PID 0/4 protected, identity unreadable); once details load, the backend termination tier decides whether Terminate… is inert and its hint, and a caution tier is passed to the dialog",
       "externals": [
         "lucide-react",
         "react"
@@ -490,7 +503,7 @@
       "path": "src/components/PortTable.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Ports table: ARIA grid of binding groups (port, address chips, process with Unknown/Partial labels and reasons, PID, user, chevron), sortable headers with aria-sort, roving focus with arrows, Home, End and Enter, User column 8 px further from PID and hidden at 700 px container width; reserved scrollbar gutter keeps head and rows aligned; empty slot rendered outside the grid",
+      "purpose": "Ports table: ARIA grid of binding groups (port, address chips: up to four whole chips that fit, measured with a ResizeObserver, and \"+N\" for the rest; process with Unknown/Partial labels and reasons, PID, user, chevron), sortable headers with aria-sort, roving focus with arrows, Home, End and Enter, rows carry data-key for the search's arrow-down handoff, User column 8 px further from PID and hidden at 700 px container width; reserved scrollbar gutter keeps head and rows aligned; empty slot rendered outside the grid",
       "externals": [
         "lucide-react",
         "react"
@@ -535,7 +548,28 @@
       "path": "src/components/TerminateDialog.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Terminate confirmation (alertdialog on the native dialog): process name, PID, path or Unavailable, ports held, warn callout that Windows ends it immediately and unsaved data is lost; danger Terminate <name> and default-focused Cancel with Esc; Enter on Terminate blocked, Esc and backdrop click cancel, focus returns to the opener if it is still on the page; busy: both buttons disabled, Terminating… progress and a status line, focus held on the dialog, no dismissal; two actions only",
+      "purpose": "Terminate confirmation (alertdialog on the native dialog): process name, PID, path or Unavailable, ports held, warn callout that Windows ends it immediately and unsaved data is lost; danger Terminate <name> and default-focused Cancel with Esc; Enter on Terminate blocked, Esc and backdrop click cancel, focus returns to the opener if it is still on the page; busy: both buttons disabled, Terminating… progress and a status line, focus held on the dialog, no dismissal; two actions only; a second service-process callout (denied tint) when the target is marked caution",
+      "externals": [
+        "lucide-react",
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/ThemeControl.test.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Tests ThemeControl: one named radio group with System checked as the only tab stop, click selects, arrows move focus and selection and wrap",
+      "externals": [
+        "@testing-library/react",
+        "react",
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/components/ThemeControl.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Top-bar theme control: System / Dark / Light as a named radio group of Lucide icon buttons with labels and tooltips, one tab stop, arrows move and select with wrap-around",
       "externals": [
         "lucide-react",
         "react"
@@ -585,7 +619,7 @@
       "path": "src/components/TopBar.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Top bar: mark, PortSleuth name, platform badge, Auto-refresh switch with '5 s' while on, and Refresh with F5 keycap that shows in-place progress while a scan runs",
+      "purpose": "Top bar: mark, PortSleuth name, platform badge, Auto-refresh switch with '5 s' while on, and Refresh with F5 keycap that shows in-place progress while a scan runs; the theme control before Auto-refresh",
       "externals": [
         "lucide-react"
       ]
@@ -686,7 +720,7 @@
       "path": "src/components/ui/tooltip.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "shadcn tooltip (Radix) restyled: raised ground, 11 px text, fade, 500 ms provider delay, no arrow",
+      "purpose": "shadcn tooltip (Radix) restyled: raised ground, 11 px text, fade, 500 ms provider delay, no arrow; shown only in the token preview",
       "externals": [
         "@radix-ui/react-tooltip",
         "react"
@@ -757,7 +791,7 @@
       "path": "src/lib/details.test.ts",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "Tests bindingScope (wildcard, loopback, single address) and formatStarted (Today, Yesterday, full local date, relative age, unreadable value is null) using local-time dates",
+      "purpose": "Tests bindingScope (wildcard, loopback, single address) and formatStarted (Today, Yesterday, full local date, relative age, unreadable value is null) using local-time dates, and groupLimitations (one entry per shared reason naming every field, other text kept)",
       "externals": [
         "vitest"
       ]
@@ -766,7 +800,7 @@
       "path": "src/lib/details.ts",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "Pure details-panel helpers: bindingScope (All interfaces, Loopback only, This address only) and formatStarted (local day and time plus relative age, null when unreadable)"
+      "purpose": "Pure details-panel helpers: bindingScope (All interfaces, Loopback only, This address only) formatStarted (local day and time plus relative age, null when unreadable) and groupLimitations (backend \"<Field> unavailable: <reason>\" lines merged into one per reason)"
     },
     {
       "path": "src/lib/errors.test.ts",
@@ -817,7 +851,7 @@
       "path": "src/lib/mock/backend.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping, scan, process details and terminate with a 300 ms delay, scans stamped with the current time; ?fixture= picks the scenario, flaky fails every scan after the first, edge has extreme values, ?error=timeout|busy|internal|ipc picks the scan error (Rust wording and detail); details reject PID 0 and unknown PIDs like Rust; terminate answers with the Rust outcomes and messages, ?terminate=denied|exited|changed|protected|still|failed forces one; minimised answered from page visibility"
+      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping, scan, process details and terminate with a 300 ms delay, scans stamped with the current time; ?fixture= picks the scenario, flaky fails every scan after the first, edge has extreme values, ?error=timeout|busy|internal|ipc picks the scan error (Rust wording and detail); details reject PID 0 and unknown PIDs like Rust; terminate answers with the Rust outcomes and messages, ?terminate=denied|exited|changed|protected|still|failed forces one; minimised answered from page visibility; ?hold=scan leaves the first scan unanswered so the loading state can be inspected"
     },
     {
       "path": "src/lib/mock/fixtures.test.ts",
@@ -832,7 +866,7 @@
       "path": "src/lib/mock/fixtures.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty, a 250-row large set (500 dual-stack sockets), and edge (long and unicode names and paths, port 1 and 65535, a 10-digit PID, seven addresses on one row); identity derived as in Rust; default and edge carry the backend limited-process warning word for word; process details per PID with limitation lines worded as in details.rs"
+      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty, a 250-row large set (500 dual-stack sockets), and edge (long and unicode names and paths, port 1 and 65535, a 10-digit PID, seven addresses on one row); identity derived as in Rust; default and edge carry the backend limited-process warning word for word; process details per PID with limitation lines worded as in details.rs; details carry a termination tier from the fixture fields, ?tier= forces one"
     },
     {
       "path": "src/lib/sortGroups.test.ts",
@@ -850,16 +884,25 @@
       "purpose": "Pure sorting of binding groups by port, address, process, PID or user; missing values last; ties keep port then PID; header toggle helper"
     },
     {
+      "path": "src/lib/terminateToast.test.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Tests terminateToast after a terminate: still-exiting and failed toasts say what the rescan shows for the PID instead of asking for a refresh, and keep the advice when the rescan failed",
+      "externals": [
+        "vitest"
+      ]
+    },
+    {
       "path": "src/lib/terminateToast.ts",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "TerminateTarget and ToastContent types, and the pure terminate-result toast: title and tone per outcome, the backend message as the body for refusals, the raw Windows detail for failures, \"Terminate result unknown\" for an internal error, \"PID N has ended\" plus only the ports the rescan shows free on success, and whether the list refreshed"
+      "purpose": "TerminateTarget and ToastContent types, and the pure terminate-result toast: title and tone per outcome, the backend message as the body for refusals, the raw Windows detail for failures, \"Terminate result unknown\" for an internal error, \"PID N has ended\" plus only the ports the rescan shows free on success, and whether the list refreshed; for still-exiting and failed results the backend's closing \"Refresh to ...\" advice is replaced by what the rescan shows for the PID (still listening on which ports, or gone)"
     },
     {
       "path": "src/lib/types.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "IPC contract types mirroring models.rs and errors.rs: PingResponse, ListeningSocket, ScanResult (with durationMs), ProcessDetails (with limitations), OperationResult with TerminateOutcome and an optional raw detail, MetadataStatus, ProcessIdentity, AppErrorKind (incl. timeout, scan_busy, invalid_pid, process_not_found, internal and the frontend-only ipc) and AppError with an optional raw detail"
+      "purpose": "IPC contract types mirroring models.rs and errors.rs: PingResponse, ListeningSocket, ScanResult (with durationMs), ProcessDetails (with limitations), OperationResult with TerminateOutcome and an optional raw detail, MetadataStatus, ProcessIdentity, AppErrorKind (incl. timeout, scan_busy, invalid_pid, process_not_found, internal and the frontend-only ipc) and AppError with an optional raw detail; ProcessDetails.termination and TerminationTier"
     },
     {
       "path": "src/lib/utils.ts",
@@ -875,7 +918,7 @@
       "path": "src/main.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "React entry: imports the entry stylesheet and mounts App into #root in StrictMode, or the dev-only token preview for ?preview=token-preview",
+      "purpose": "React entry: imports the entry stylesheet and mounts App into #root in StrictMode, or the dev-only token preview for ?preview=token-preview; applies the saved or system theme before the first render",
       "externals": [
         "react",
         "react-dom/client"
@@ -943,6 +986,25 @@
       "kind": "file",
       "layer": "state",
       "purpose": "Confirmed-termination flow: open and cancel the confirmation, one terminate_process(pid, scan identity) per confirm guarded by a ref, busy while in flight, then close, onTerminated on a confirmed exit, rescan, a result toast, then onRescanned after a confirmed exit (focus moves only once the terminated rows are gone); never retries",
+      "externals": [
+        "react"
+      ]
+    },
+    {
+      "path": "src/state/useTheme.test.ts",
+      "kind": "file",
+      "layer": "state",
+      "purpose": "Tests useTheme: System default follows a stubbed prefers-color-scheme live, an explicit choice is saved and read back on a later launch and stops following, unknown or unreadable storage falls back to System, an unsavable choice still applies, System resolves to dark without matchMedia",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/state/useTheme.ts",
+      "kind": "file",
+      "layer": "state",
+      "purpose": "Theme choice (System / Dark / Light): readThemeChoice from localStorage behind try/catch (System when storage fails or holds anything else), applyTheme writes the resolved theme to <html data-theme>, useTheme saves the choice and follows prefers-color-scheme live while on System",
       "externals": [
         "react"
       ]
@@ -1180,6 +1242,11 @@
     {
       "from": "src-tauri/src/commands/terminate_guard.rs",
       "to": "src-tauri/src/models.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/details.rs",
+      "to": "src-tauri/src/commands/terminate_guard.rs",
       "kind": "use"
     },
     {
@@ -1504,6 +1571,11 @@
     },
     {
       "from": "src/App.tsx",
+      "to": "src/state/useTheme.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
       "to": "src/state/useToasts.ts",
       "kind": "import"
     },
@@ -1580,11 +1652,6 @@
     {
       "from": "src/components/DetailsPanel.tsx",
       "to": "src/components/ui/icon.ts",
-      "kind": "import"
-    },
-    {
-      "from": "src/components/DetailsPanel.tsx",
-      "to": "src/components/ui/tooltip.tsx",
       "kind": "import"
     },
     {
@@ -1748,6 +1815,31 @@
       "kind": "import"
     },
     {
+      "from": "src/components/ThemeControl.test.tsx",
+      "to": "src/components/ThemeControl.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ThemeControl.test.tsx",
+      "to": "src/state/useTheme.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ThemeControl.tsx",
+      "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ThemeControl.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ThemeControl.tsx",
+      "to": "src/state/useTheme.ts",
+      "kind": "import"
+    },
+    {
       "from": "src/components/Toaster.test.tsx",
       "to": "src/components/Toaster.tsx",
       "kind": "import"
@@ -1809,6 +1901,11 @@
     },
     {
       "from": "src/components/TopBar.tsx",
+      "to": "src/components/ThemeControl.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TopBar.tsx",
       "to": "src/components/ui/badge.tsx",
       "kind": "import"
     },
@@ -1835,6 +1932,11 @@
     {
       "from": "src/components/TopBar.tsx",
       "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TopBar.tsx",
+      "to": "src/state/useTheme.ts",
       "kind": "import"
     },
     {
@@ -2143,6 +2245,21 @@
       "kind": "import"
     },
     {
+      "from": "src/lib/terminateToast.test.ts",
+      "to": "src/lib/mock/fixtures.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/terminateToast.test.ts",
+      "to": "src/lib/terminateToast.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/terminateToast.test.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
       "from": "src/lib/terminateToast.ts",
       "to": "src/lib/errors.ts",
       "kind": "import"
@@ -2160,6 +2277,11 @@
     {
       "from": "src/main.tsx",
       "to": "src/dev/TokenPreview.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/main.tsx",
+      "to": "src/state/useTheme.ts",
       "kind": "import"
     },
     {
@@ -2235,6 +2357,11 @@
     {
       "from": "src/state/useTerminate.ts",
       "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useTheme.test.ts",
+      "to": "src/state/useTheme.ts",
       "kind": "import"
     },
     {
