@@ -37,6 +37,11 @@ describe('PortTable', () => {
     expect(within(row3000).getByText('MOCKHOST\\dev')).toBeTruthy();
     // Ports, PIDs and addresses use the mono data type.
     expect(within(row3000).getByText('3000').className).toContain('num');
+    // Numeric columns are right-aligned, so digits line up by place value (C8.2a).
+    expect(within(row3000).getByText('3000').className).toContain('text-right');
+    expect(
+      screen.getByRole('button', { name: 'Port' }).closest('[role=columnheader]')!.className,
+    ).toContain('justify-end');
     expect(within(row3000).getByText('18452').className).toContain('num');
     expect(within(row3000).getByText('::').className).toContain('num');
   });

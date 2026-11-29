@@ -19,8 +19,12 @@ import { iconProps } from './ui/icon';
 // Handoff grid; at ≤ 700 px of main width (the 960 window with the panel open) the User column
 // hides and the columns tighten. Tailwind's @max-[N] means width < N, hence 701. Head, body
 // and skeleton all reserve the scrollbar gutter, so columns line up with or without a scrollbar.
+// C8.2a: Port is right-aligned like PID, so digits line up by place value, in a column only as
+// wide as five digits and its sort arrow. Address, Process and User grow only to a cap and the
+// chevron column takes the rest, so on a wide window a row still reads as one unit (critique
+// round 2: at 1920 px the process started 647 px right of the port).
 export const COLUMNS =
-  'grid grid-cols-[76px_minmax(170px,1.2fr)_minmax(180px,1.4fr)_72px_minmax(140px,1fr)_28px] items-center gap-x-4 px-4 @max-[701px]:grid-cols-[64px_minmax(140px,1fr)_minmax(150px,1.2fr)_60px_20px] @max-[701px]:gap-x-3.5';
+  'grid grid-cols-[56px_minmax(170px,280px)_minmax(180px,480px)_72px_minmax(140px,240px)_minmax(28px,1fr)] items-center gap-x-4 px-4 @max-[701px]:grid-cols-[52px_minmax(140px,1fr)_minmax(150px,1.2fr)_60px_20px] @max-[701px]:gap-x-3.5';
 const HIDE_NARROW = '@max-[701px]:hidden';
 // Critique #7 (approved): 8 px on top of the 16 px column gap, so right-aligned PIDs and
 // left-aligned users no longer read as one value.
@@ -136,7 +140,7 @@ function ProcessCell({ g }: { g: BindingGroup }) {
 }
 
 const HEADERS: { column: SortColumn | null; label: string; className?: string }[] = [
-  { column: 'port', label: 'Port' },
+  { column: 'port', label: 'Port', className: 'justify-end' },
   { column: 'address', label: 'Address' },
   { column: 'process', label: 'Process' },
   { column: 'pid', label: 'PID', className: 'justify-end' },
@@ -271,7 +275,7 @@ export function PortTable({
                   selected && 'bg-selected hover:bg-selected',
                 )}
               >
-                <span role="gridcell" className="num text-md font-medium">
+                <span role="gridcell" className="num text-right text-md font-medium">
                   {g.port}
                 </span>
                 <span role="gridcell" className="min-w-0">
