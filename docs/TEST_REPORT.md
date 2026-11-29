@@ -1,8 +1,81 @@
 # Test report
 
 Results of the manual and automated test passes against `docs/SPEC.md` §9. Each row records
-what was observed, not what was intended. Later chunks add rows; the definition-of-done pass
-(C9.3) builds on this file.
+what was observed, not what was intended. The final summary below rolls every SPEC §9 manual
+test and every definition-of-done item up from the passes that follow it; row IDs (1a, C1, I5,
+F2 …) point to those passes.
+
+## Final summary (C9.3)
+
+- **Platform:** Windows 11 x64 only, PortSleuth unelevated. Windows 10 was not tested.
+- **Statuses:** *Tested-Pass*, *Tested-Fail* or *Not tested*, for the test as SPEC §9 words it.
+  The "Where" column says which build showed it:
+  - *installed*: the release build installed with the NSIS installer (C9.1, C9.3);
+  - *dev build*: `npm run tauri dev`, the real Rust backend in a WebView2 window;
+  - *backend*: `src-tauri/examples/scan_json.rs`, the same scan as the app, compared with
+    `netstat -ano`;
+  - *browser mock*: `npm run dev` with sample data, no real backend;
+  - *automated*: `npm run verify` (387 Vitest tests, 110 Rust tests on the C9.2a commit).
+- **Who:** "User" means the user looked and reported; "Claude" means Claude Code ran it, in
+  the window with real input events where it says so.
+
+### SPEC §9 manual tests
+
+| # | Test | Status | Tested by | Where | What was observed |
+|---|---|---|---|---|---|
+| 1 | Dev server on 3000 detected | Tested-Pass | User, Claude | backend, dev build, installed | Socket and PID match `netstat` (1a); row seen by the user (1b); row in the installed app (I5) |
+| 2 | Two servers on different ports both appear | Tested-Pass | User, Claude | backend, dev build, installed | One process on 3000 and 8080 (2a, 2b); two separate processes: F1 |
+| 3 | Stopped server disappears after refresh | Tested-Pass | User, Claude | backend, dev build | 31 → 28 sockets, none on the test ports (3a); rows gone after F5 (3b) |
+| 4 | Service on 127.0.0.1 shows that address | Tested-Pass | User, Claude | backend, dev build, installed | `127.0.0.1` (4); panel "127.0.0.1 Loopback only" (I6) |
+| 5 | IPv6 listener | Tested-Pass | User, Claude | backend, dev build | `::1` on 5173 (5) |
+| 6 | Search by port, PID, name, address | Tested-Pass | User, Claude | dev build, browser mock, automated, installed | User: "It works" (6b); every field in the mock (6a); 15 filter tests (6c); installed: F3 |
+| 7 | Process details | Tested-Pass | Claude | dev build, installed | Name, PID, user, parent PID, start time, path, Metadata Complete (7, I6) |
+| 8 | Terminate a disposable test server after confirmation | Tested-Pass | Claude | dev build, installed | Exit, toast, rows gone, no UAC (8b, 8c); installed: F4 |
+| 9 | Restricted metadata gives graceful partial results | Tested-Pass | Claude | dev build, installed | Panel limitation lines for svchost, lsass and System read in the dev build (C8.5, not as a recorded row); recorded on the installed build: F2 |
+| 10 | No development server listening: empty state | Tested-Pass | User, Claude | dev build, browser mock, automated | Common dev ports filter empty with its note (10a). The true "No listening ports" screen only in the mock and automated tests (10b, 10c): Windows services always listen |
+| 11 | Process exits between scan and termination | Tested-Pass | Claude | dev build | "already exited" toast, nothing else ended (11a, 11b) |
+| 12 | PortSleuth cannot terminate itself | Tested-Pass | Claude | automated, dev build | Refused before any OS call (12a); no PortSleuth row in a normal run (12b); its WebView2 child refused by a real-process test and shown with "PortSleuth started this process" in the dev build (C8.5) |
+
+### Definition of done (SPEC §9)
+
+| Item | Status | Tested by | Where | Evidence |
+|---|---|---|---|---|
+| The app launches on the target OS | Tested-Pass | Claude, User | installed, dev build | Start-menu launch of the installed build (I5); Windows 11 only |
+| It lists listening TCP ports | Tested-Pass | Claude, User | backend, dev build, installed | 1a (matches `netstat`), 1b, 2a, 2b, I5 |
+| It associates ports with PIDs where permissions allow | Tested-Pass | Claude | backend, installed | PIDs match `netstat` (1a); restricted processes still show their PID (F2) |
+| It displays process names and available metadata | Tested-Pass | Claude | dev build, installed | 7, I6; "Unavailable" with a reason where Windows refuses (F2) |
+| Search works | Tested-Pass | User, Claude | dev build, browser mock, automated, installed | 6a, 6b, 6c, F3 |
+| Refresh works and handles errors safely | Tested-Pass | User, Claude | dev build, installed; errors: browser mock and automated only | Refresh: 3b, I5. Scan failures with and without kept results: mock and App tests only (C4.4, C4.5, C7.1); no real backend failure was forced |
+| Process details are visible | Tested-Pass | Claude | dev build, installed | 7, I6 |
+| Termination requires explicit confirmation | Tested-Pass | Claude | dev build, installed, automated | Dialog with Cancel focused, Esc cancels (C1, I7); "cancel never calls the backend" App test |
+| Termination is validated and reports success/failure | Tested-Pass | Claude | dev build, installed, automated | Success (8b, F4), already exited (11a), more privileged refused (E1b), self refused (12a). "Access denied" only in automated tests |
+| No paid API, account, cloud service or hosted backend | Tested-Pass | Claude | automated, installed | Nothing to sign up for or pay; no plugins and IPC as the only `connect-src` (security baseline tests); a fetch blocked by the CSP in the release exe (I2); no network crate in `Cargo.toml`. **But see finding F3:** PortSleuth's WebView2 processes connect to remote HTTPS addresses on their own (F5) |
+| The README explains installation, permissions, limitations and supported OSes | Tested-Pass | Claude | review | `README.md` sections Install, Permissions, Known limitations, Supported platforms (C9.2) |
+
+### Remains unverified
+
+1. Windows 10: nothing was run on it.
+2. The SmartScreen warning: a local build has no Mark of the Web; only a copy downloaded from
+   the release can show it.
+3. The real "Permission denied" result of a terminate: Windows let the unelevated app end
+   every candidate that PortSleuth does not protect (finding F1); automated tests only.
+4. The true "No listening ports" screen and the scan-failure states: browser mock and
+   automated tests only.
+5. The service-process caution callout inside the terminate dialog: seen in the browser mock
+   (axe pass, C8.3) only; in the real window the hint was read without opening the dialog.
+6. Refusing PortSleuth's own WebView2 child from the window: real-process automated test only;
+   confirming it in the window would aim at a process that is not a test server.
+7. Ctrl+F not opening WebView2's own find bar (X1): not reported.
+8. Reduced motion with the Windows setting on, and Narrator's actual speech: checked in code
+   and at the UI Automation layer only (A8, N1–N6).
+9. The light theme in the real window: checked in the browser mock only (C8.3).
+10. Filter speed with 250 rows: browser mock only; the real app never has that many.
+11. The MSI installer: built, not installed.
+12. Running PortSleuth as administrator: not tested.
+13. Linux: not built.
+14. The interactive uninstall from Settings, including its "delete app data" option: only the
+    silent uninstall was run (F6).
+15. Who receives the WebView2 connections (finding F3) and what they carry: not identified.
 
 ## C4.6: core scan, search and refresh flow
 
@@ -225,3 +298,38 @@ after the dialog closed, absent in three repeat runs.
 | SmartScreen warning | A locally built installer has no Mark of the Web, so SmartScreen does not run; it can only be seen on a downloaded copy | After the release (C9.4) |
 | Interactive (non-silent) install and uninstall | The silent install covers the same per-user steps; uninstall is part of the gate | C9.G |
 | MSI install | Built only; its WiX source sets `InstallScope="perMachine"`, so installing it needs administrator rights (not run). NSIS is the release installer | Not planned |
+
+## C9.3: final checks on the installed build
+
+- **Date:** 2026-11-29, branch `chunk/C9-release`; the C9.1 installer (release build).
+- **Platform:** Windows 11 x64, unelevated.
+- **Run by Claude Code** at the user's request instead of the needs-you checklist: started
+  through the Start-menu shortcut with WebView2 remote debugging on 127.0.0.1 only, real mouse
+  and key events. Test servers, both started and stopped by Claude Code: process A
+  (`scripts/test-servers.mjs`, ports 3000, 8080, 5173) and process B (a one-line Node server on
+  `127.0.0.1:3001`). Only process B was terminated, after the driver checked that the dialog
+  named `node.exe` with B's PID and port 3001.
+
+| ID | Test | Expected | Actual | Result |
+|---|---|---|---|---|
+| F1 | Two separate servers (SPEC §9 test 2) | Rows for both processes | After F5, 21 rows, among them "Port 3000, node.exe" with A's PID and "Port 3001, node.exe" with B's PID | Pass |
+| F2 | Restricted metadata (test 9) | Partial results with reasons, no guesses | **System (445, PID 4):** Metadata "Partial · access denied"; User and Started "Unavailable · access denied"; Parent PID "Unavailable"; Executable path "None · kernel process"; a limitation line per field; Terminate… inert with "Protected Windows process. PortSleuth never ends it." **svchost.exe (135):** PID and parent PID shown; path, user and start time "Unavailable · access denied" with one limitation line saying Windows denied access and PortSleuth does not request administrator rights; Terminate… inert with "Windows won't let PortSleuth read this process, so PortSleuth won't terminate it." | Pass |
+| F3 | Search in the release build (test 6) | One row for `3001`; Esc restores all | Ctrl+F focused the search; `3001` left only "Port 3001, node.exe"; Esc brought back all 21 rows | Pass |
+| F4 | Terminate after confirmation in the release build (test 8) | Process B ends; toast; A untouched | Dialog "Terminate node.exe?", B's PID, path, "Ports held 3001", warning. After Terminate node.exe: toast "node.exe terminated / PID … has ended. Port 3001 is free. The list has been refreshed."; 3001 row gone; 3000 row kept; process B exited, process A still running | Pass |
+| F5 | Network activity of PortSleuth's process tree | No remote connection (constraint 6) | Watcher on `Get-NetTCPConnection` for `portsleuth.exe` and its descendants, every 0.25–1 s. In four normal runs of the release exe (no debug port, 60–75 s each), a `msedgewebview2.exe` child opened HTTPS connections to remote addresses within 1–4 s of launch and again at about 60 s (`40.104.122.162`, `40.99.95.114`, `150.171.22.17`, `150.171.28.11`, port 443). `portsleuth.exe` itself opened none. During the F1–F4 run only the debug port's own loopback connections were seen | **Fail** (finding F3) |
+| F6 | Uninstall | No UAC; program, shortcut and uninstall entry removed | Silent `uninstall.exe /S`: exit 0, `consent.exe` never seen; install folder, Start-menu shortcut and the HKCU uninstall entry removed. Left behind: `HKCU\Software\PortSleuth\PortSleuth` (the install folder path) and the WebView2 data folder `%LOCALAPPDATA%\dev.portsleuth.app` (48.7 MiB, created 2026-11-28 by dev runs, which share the identifier; a silent uninstall keeps app data) | Pass, with leftovers |
+
+### Findings
+
+- **F3 (F5): the WebView2 runtime makes network connections that PortSleuth does not.** The
+  page cannot connect anywhere (CSP, I2) and the Rust code has no network crate, so the
+  connections come from Microsoft's WebView2 runtime itself. Reverse DNS gave no name for
+  `40.99.95.114`, so the receiver is not confirmed. Passing
+  `--disable-background-networking --disable-component-update --disable-domain-reliability
+  --no-pings` (with Tauri's default `--disable-features` list) through
+  `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` removed the connection at about 60 s but not the one
+  at launch (one run each way). This contradicts constraint 6 and the README's "makes no
+  network connections" as written; how to handle it was put to the user. Details in
+  `docs/DEBUG_LOG.md`.
+- **F6:** whether the leftovers are removed by the interactive uninstall's "delete app data"
+  option was not checked.

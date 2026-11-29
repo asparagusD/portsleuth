@@ -16,6 +16,30 @@ newest first. The fix commit hash goes in the entry once it exists.
 
 ## Entries
 
+## 2026-11-29 · C9.3 · PortSleuth's WebView2 processes connect to remote HTTPS addresses
+- Reproduce: start `src-tauri/target/release/portsleuth.exe` normally (no debug port) and poll
+  `Get-NetTCPConnection` every 0.25 s for the processes under it. Four runs of 60–75 s: a
+  `msedgewebview2.exe` child connects to remote port 443 within 1–4 s of launch and again at
+  about 60 s; `portsleuth.exe` itself never connects. Expected: no remote connection
+  (constraint 6).
+- Isolate: not PortSleuth's code. The page's CSP allows only IPC (a fetch to its own origin is
+  blocked, C9.1 I2) and `Cargo.toml` has no network crate. The connections belong to the
+  WebView2 runtime that Tauri hosts.
+- Hypotheses: (1) WebView2's SmartScreen check: unlikely, Tauri already passes
+  `--disable-features=…msSmartScreenProtection`; not tested on its own. (2) Chromium background
+  networking (component updates, domain reliability, pings): partly confirmed, these switches
+  removed the connection at about 60 s. (3) A WebView2 start-up request that those switches do
+  not cover: the launch connection stayed (one run each way). Reverse DNS for `40.99.95.114`
+  gave no name, so the receiver is not identified.
+- Root cause: not confirmed. The WebView2 runtime's own network use, at least partly its
+  background networking.
+- Fix: none yet. Options put to the user: change the README's privacy wording and the
+  limitation, and/or set those switches as `additionalBrowserArgs` on the window (removes the
+  60 s connection only, needs a rebuild and a new security-baseline rule). No switch was added
+  without evidence that it exists and works.
+- Recognize it next time: remote connections owned by `msedgewebview2.exe` under
+  `portsleuth.exe`, never by `portsleuth.exe` itself.
+
 ## 2026-11-29 · C6.G · Gate G2: an elevated process was terminated by the unelevated app (C6.5 E1)
 - Reproduce: C6.5 E1. Test server started by the user from a Run as administrator window (node PID 2324; `TokenElevation` read: elevated). PortSleuth from `npm run tauri dev` (PID 20348; `TokenElevation`: not elevated). Confirmed Terminate: toast "node.exe terminated", process exited, no `consent.exe` seen in 10 s.
 - Hypotheses: H2 PortSleuth was elevated: refuted (token). H3 the server was not elevated: refuted (token). H1, remaining: Windows grants the terminate right on a same-user elevated process to an unelevated one, likely because process integrity checks block write-type rights and terminate is not one (observed; not confirmed in Microsoft documentation). PortSleuth used no elevation, so constraint 2 holds.

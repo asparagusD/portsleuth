@@ -491,7 +491,12 @@ uninstalls cleanly. The test report separates what was tested from what is unver
   contributors"), `THIRD_PARTY_NOTICES.md` (both fonts under OFL 1.1 with its full text, and
   the direct npm and Rust dependencies with their licences), `license = MIT` in `package.json`
   and `Cargo.toml`, and a README licence section.
-- [ ] C9.3 test report
+- [x] C9.3 test report
+- **C9.3 as built:** final summary at the top of `docs/TEST_REPORT.md`: all 12 SPEC §9 tests
+  and all 11 definition-of-done items Tested-Pass (Windows 11 only), 15 items under "Remains
+  unverified". The final checks (F1–F6) ran on the installed build by Claude Code at the user's
+  request. Finding F3: PortSleuth's WebView2 processes connect to remote HTTPS addresses on
+  their own, which contradicts the README's privacy wording; open, put to the user.
 - [ ] C9.G gate G3
 - [ ] C9.4 release
 
