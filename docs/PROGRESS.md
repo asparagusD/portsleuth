@@ -471,7 +471,8 @@ each, the rest deferred with a reason in `CRITIQUE-2.md`.
 
 ## C9 release
 
-Time: planned 2 h / actual —
+Time: planned 2 h / actual 1.5 h (88 min wall clock, 11:32–13:00 on 2026-11-29, branch created to
+the completion commit; the merge, rebuild, tag and release come after the user's "release")
 Gate: G3 *(approved)*: every item in the definition of done (`docs/SPEC.md` §9) is met
 on Windows 11 x64 (Windows 10 listed as unverified). The installer installs, launches and
 uninstalls cleanly. The test report separates what was tested from what is unverified.
@@ -535,7 +536,35 @@ uninstalls cleanly. The test report separates what was tested from what is unver
   | `npm run verify` green | Pass | 387 frontend tests, 111 Rust tests, `check:no-mock` OK, `graph:check` OK |
   | CI green on main | Pass | `main` at `3bf380c`: success; `chunk/C9-release` at `f1abe02`: success |
   | Installs, launches and uninstalls cleanly (gate text) | Pass | Silent uninstall exit 0, no `consent.exe`; program, shortcut, uninstall and Run entries removed. Kept by design: the install-path key and WebView2 app data, which the generated `installer.nsi` deletes only when "delete app data" is ticked in the interactive uninstall |
-- [ ] C9.4 release
+- [x] C9.4 release: project marked complete and final report sent. The PR, merge, rebuild from
+  `main`, `v0.1.0` tag and GitHub release run only after the user replies "release"; the release
+  URL is recorded afterwards in a `docs(progress)` commit on `main`.
+
+## Project status: PortSleuth v0.1.0 complete
+
+All chunks C0–C9 are done and gates G1, G2 and G3 passed (G3 with known limitation F3). Built
+for Windows 11 x64; Windows 10 and Linux are not verified. What was tested, and where, is in
+`docs/TEST_REPORT.md`.
+
+| Chunk | Planned (h) | Actual (h) |
+|---|---|---|
+| C0 foundation | 1 | 0.6 |
+| CD1 design handoff | 0.5 | not recorded |
+| C1 scaffold | 2 | 2.9 |
+| C2 discovery | 3 | 3.0 |
+| C3 design | 2 | 0.9 |
+| C4 table | 3 | 2.3 |
+| C5 details | 1.5 | 1.2 |
+| C6 terminate | 3 | 1.9 |
+| C7 hardening | 2 | 1.4 |
+| C8 polish | 2 | 1.55 |
+| C9 release (before the release step) | 2 | 1.5 |
+| **Total** | **22** | **17.25** (CD1 not counted) |
+
+Against the 13.5 h overall budget given by the user at C9.4: 17.25 h, 3.75 h (28 %) over. The
+per-chunk estimates above sum to 22 h, so the chunks came in 4.75 h (22 %) under their own plan.
+Wall clock from the first commit (17:51 on 2026-11-28) to this one: about 19 h, including breaks
+and waits for decisions.
 
 ## Decisions
 
