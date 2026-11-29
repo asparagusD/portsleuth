@@ -167,6 +167,17 @@ function App() {
         ? { kind: 'done', sockets: result.sockets.length, durationMs: result.durationMs }
         : { kind: 'scanning' };
 
+  // ↓ or Enter in the search: select and focus the first row in the table's sort order. Enter
+  // also opens it when it is the only match; focus stays on the row, as with Enter on a row.
+  function enterResults(open: boolean) {
+    const first = document.querySelector<HTMLElement>('[role="grid"] [data-row="0"]');
+    const group = groups.find((g) => g.key === first?.dataset.key);
+    if (!first || !group) return;
+    setSelectedKey(group.key);
+    if (opened !== null || (open && visible.length === 1)) setOpened(group);
+    first.focus();
+  }
+
   function clearSearch() {
     setQuery('');
     setFilter('all');
@@ -218,6 +229,7 @@ function App() {
             onQueryChange={setQuery}
             onFilterChange={setFilter}
             onClear={clearSearch}
+            onEnterResults={enterResults}
             searchRef={searchRef}
           />
           {banner}

@@ -552,6 +552,34 @@ describe('App shell', () => {
       expect(screen.getByText('0 of 6 ports')).toBeTruthy();
     });
 
+    it('↓ in the search selects and focuses the first row without opening it', async () => {
+      const search = await ready();
+      fireEvent.change(search, { target: { value: 'node' } });
+      fireEvent.keyDown(search, { key: 'ArrowDown' });
+      const row = screen.getByRole('row', { name: 'Port 3000, node.exe, PID 18452' });
+      expect(document.activeElement).toBe(row);
+      expect(row.getAttribute('aria-selected')).toBe('true');
+      expect(screen.getByTestId('panel-announcer').textContent).toBe('');
+    });
+
+    it('Enter in the search opens the only match; with several it only focuses the first', async () => {
+      const search = await ready();
+      fireEvent.change(search, { target: { value: 'node' } });
+      fireEvent.keyDown(search, { key: 'Enter' });
+      expect(document.activeElement?.getAttribute('aria-label')).toBe(
+        'Port 3000, node.exe, PID 18452',
+      );
+      expect(screen.getByTestId('panel-announcer').textContent).toBe('');
+      fireEvent.change(search, { target: { value: ':5173' } });
+      fireEvent.keyDown(search, { key: 'Enter' });
+      expect(screen.getByTestId('panel-announcer').textContent).toBe(
+        'Details for port 5173 open. Press Tab to read them.',
+      );
+      expect(document.activeElement?.getAttribute('aria-label')).toBe(
+        'Port 5173, node.exe, PID 21036',
+      );
+    });
+
     it('Ctrl+F focuses the search; Esc there clears search and filter', async () => {
       const search = await ready();
       fireEvent.click(screen.getByRole('button', { name: /Common dev ports/ }));

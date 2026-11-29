@@ -223,6 +223,7 @@ export function PortTable({
                 aria-selected={selected}
                 aria-label={rowLabel(g)}
                 data-row={i}
+                data-key={g.key}
                 tabIndex={i === tabStop ? 0 : -1}
                 onClick={() => {
                   onSelect(g.key);
