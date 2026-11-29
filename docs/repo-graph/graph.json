@@ -389,7 +389,7 @@
       "path": "src/App.test.tsx",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "App tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel until a row opens, the panel following arrow keys, Esc closing it and refocusing the row, Esc clearing a filled search first, an exited process whose panel Refresh rescans and keeps the panel as gone, Terminate… opening the confirmation with Esc closing only the dialog; each terminate result (denied, exited, changed, protected, success with the port free, success without a refresh, bridge failure) as its toast after one call with the scan identity and a rescan; in-flight progress with no dismissal; cancel never calls the backend; F5 inert while the dialog is open; local search and filters without rescans, Ctrl+F and Esc, no-match note; Last refreshed age, tooltip and stale colour; Refresh progress with rows kept; F5 without reload; auto-refresh switch and paused note; SPEC section 6 states: skeleton while loading, no ports, no matches by search and by filter, failure with and without earlier results",
+      "purpose": "App tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel until a row opens, the panel following arrow keys, Esc closing it and refocusing the row, Esc clearing a filled search first, an exited process whose panel Refresh rescans and keeps the panel as gone, Terminate… opening the confirmation with Esc closing only the dialog; each terminate result (denied, exited, changed, protected, success with the port free, focus on the table after a slow rescan removes the row, success without a refresh, bridge failure) as its toast after one call with the scan identity and a rescan; in-flight progress with no dismissal; cancel never calls the backend; F5 inert while the dialog is open; local search and filters without rescans, Ctrl+F and Esc, no-match note; Last refreshed age, tooltip and stale colour; Refresh progress with rows kept; F5 without reload; auto-refresh switch and paused note; SPEC section 6 states: skeleton while loading, no ports, no matches by search and by filter, failure with and without earlier results",
       "externals": [
         "@testing-library/react",
         "vitest"
@@ -877,7 +877,7 @@
       "path": "src/state/useTerminate.ts",
       "kind": "file",
       "layer": "state",
-      "purpose": "Confirmed-termination flow: open and cancel the confirmation, one terminate_process(pid, scan identity) per confirm guarded by a ref, busy while in flight, then close, onTerminated on a confirmed exit, rescan and a result toast; never retries",
+      "purpose": "Confirmed-termination flow: open and cancel the confirmation, one terminate_process(pid, scan identity) per confirm guarded by a ref, busy while in flight, then close, onTerminated on a confirmed exit, rescan, a result toast, then onRescanned after a confirmed exit (focus moves only once the terminated rows are gone); never retries",
       "externals": [
         "react"
       ]

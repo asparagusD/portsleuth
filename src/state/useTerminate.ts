@@ -10,12 +10,18 @@ export function useTerminate({
   rescan,
   notify,
   onTerminated,
+  onRescanned,
 }: {
   /** Scans after any running scan; null when it failed. */
   rescan: () => Promise<ScanResult | null>;
   notify: (toast: ToastContent) => void;
   /** Called once the backend confirms the process exited (the panel closes). */
   onTerminated: () => void;
+  /**
+   * Called after the rescan that follows a confirmed exit, when the terminated rows are gone,
+   * so focus can move to the table without landing on a row the rescan then removes (C6.5).
+   */
+  onRescanned: () => void;
 }) {
   const [target, setTarget] = useState<TerminateTarget | null>(null);
   const [busy, setBusy] = useState(false);
@@ -44,10 +50,12 @@ export function useTerminate({
     inFlight.current = false;
     setBusy(false);
     setTarget(null);
-    if ('outcome' in result && result.outcome === 'terminated') onTerminated();
+    const terminated = 'outcome' in result && result.outcome === 'terminated';
+    if (terminated) onTerminated();
     const fresh = await rescan();
     notify(terminateToast(target, result, fresh));
-  }, [target, rescan, notify, onTerminated]);
+    if (terminated) onRescanned();
+  }, [target, rescan, notify, onTerminated, onRescanned]);
 
   return { target, busy, open, cancel, confirm };
 }

@@ -225,6 +225,28 @@ describe('App shell', () => {
       expect(grid.contains(document.activeElement)).toBe(true);
     });
 
+    it('success: focus lands on the table after a slow rescan removes the row (C6.5)', async () => {
+      // As in the real window: the rescan answers after React has rendered the closed dialog.
+      let rescanned!: (r: unknown) => void;
+      api.terminateProcess.mockResolvedValue({
+        success: true,
+        outcome: 'terminated',
+        message: 'Terminated node.exe (PID 18452).',
+      });
+      api.scanListeningPorts
+        .mockReset()
+        .mockResolvedValueOnce(scanFixture('default'))
+        .mockReturnValueOnce(new Promise((resolve) => (rescanned = resolve)));
+      await confirmTerminate();
+      await act(async () => {});
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      await act(async () => rescanned(withoutNode()));
+      expect(screen.queryByRole('row', { name: 'Port 3000, node.exe, PID 18452' })).toBeNull();
+      const grid = screen.getByRole('grid', { name: 'Listening ports' });
+      expect(document.activeElement?.getAttribute('role')).toBe('row');
+      expect(grid.contains(document.activeElement)).toBe(true);
+    });
+
     it('success without a confirmed free port or refresh says only what is known', async () => {
       api.terminateProcess.mockResolvedValue({
         success: true,

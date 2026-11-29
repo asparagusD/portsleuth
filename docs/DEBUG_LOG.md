@@ -16,6 +16,12 @@ newest first. The fix commit hash goes in the entry once it exists.
 
 ## Entries
 
+## 2026-11-29 · C6.5 · Focus fell to the page after a successful terminate
+- Reproduce: C6.5 real-window pass (`npm run tauri dev` with WebView2 remote debugging, this run only), test servers terminated from the dialog twice (PIDs 25104 and 19740); afterwards `document.activeElement` was `BODY`. The C6.4 App test passed.
+- Root cause: the refocus ran as soon as the dialog closed, onto the selected row from the old scan; the rescan (a real IPC round trip) then removed that row and focus fell to the page. In jsdom the mocked rescan resolved before React rendered, so the row was already gone and the test could not see it.
+- Fix: `useTerminate` calls a new `onRescanned` after the rescan that follows a confirmed exit, and App moves focus to the table only then (the table gives its first row the tab stop when the selection is gone). New App test with a rescan that answers after the render: failed before the fix, passes after. Real window, server PID 22308: focus on a table row. Separate `fix(ui)` commit before the C6.5 report.
+- Recognize it next time: focus is right in tests but lost in the app after an async refresh; check whether the element was focused before the data that removes it arrived.
+
 ## 2026-11-29 · C6.2 · New terminate baseline test flagged a doc comment
 - Reproduce: `cargo test --test security_baseline`; `terminate_has_one_os_call_site_and_no_shell_or_elevation` panicked: "platform/windows/mod.rs contains `powershell`".
 - Root cause: the new test matched whole files, and that module's doc comment says "no shell, no PowerShell, no netstat"; no code calls PowerShell.

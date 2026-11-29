@@ -74,24 +74,21 @@ function App() {
   const [autoRefresh, setAutoRefresh] = useState(false);
   const visibleWindow = useDocumentVisible();
   const toasts = useToasts();
-  // Set when a terminate succeeded: focus goes to the table once the dialog is gone (while the
-  // modal dialog is open the table is inert and cannot take focus).
-  const refocusTable = useRef(false);
+  // Bumped after the rescan that follows a confirmed exit: focus then goes to the table, whose
+  // terminated rows are already gone (focusing earlier lands on a row the rescan removes, and
+  // focus falls to the page: C6.5, DEBUG_LOG).
+  const [refocusTable, setRefocusTable] = useState(0);
   const terminate = useTerminate({
     rescan,
     notify: toasts.push,
     // Its row is gone; the panel would only say "not running".
-    onTerminated: () => {
-      refocusTable.current = true;
-      setOpened(null);
-    },
+    onTerminated: () => setOpened(null),
+    onRescanned: () => setRefocusTable((n) => n + 1),
   });
   const dialogOpen = terminate.target !== null;
   useEffect(() => {
-    if (!refocusTable.current || dialogOpen) return;
-    refocusTable.current = false;
-    focusSelectedRow();
-  });
+    if (refocusTable > 0) focusSelectedRow();
+  }, [refocusTable]);
   const autoRefreshPaused = autoRefresh && (!visibleWindow || dialogOpen);
   useAutoRefresh({
     enabled: autoRefresh,
