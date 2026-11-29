@@ -2,22 +2,16 @@
 // will end and that Windows ends it at once. Cancel holds focus and the default ring, so Enter
 // on open cancels; Enter on Terminate is blocked, so it takes a click or Tab then Space. Esc and
 // a click on the backdrop cancel. Two actions only: no "don't ask again", nothing in bulk.
+// While the request runs (busy), both buttons are disabled and Esc and the backdrop do nothing.
 import { TriangleAlert } from 'lucide-react';
-import { useEffect, useId, useState, type MouseEvent } from 'react';
+import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
+import type { TerminateTarget } from '../lib/terminateToast';
 import { Button } from './ui/button';
 import { Dialog, DialogFooter } from './ui/dialog';
 import { iconProps } from './ui/icon';
 import { Kbd } from './ui/kbd';
 
-/** What the dialog asks about, as the scan saw it. */
-export interface TerminateTarget {
-  name: string;
-  pid: number;
-  /** null when the path could not be read. */
-  path: string | null;
-  /** Every port this PID listens on in the current scan. */
-  ports: number[];
-}
+export type { TerminateTarget };
 
 /** True when a click on the <dialog> element landed on its backdrop, not on the box. */
 function onBackdrop(e: MouseEvent<HTMLDialogElement>): boolean {
@@ -33,21 +27,34 @@ interface Actions {
   onConfirm: () => void;
 }
 
-export function TerminateDialog({
-  target,
-  ...actions
-}: { target: TerminateTarget | null } & Actions) {
-  return target === null ? null : <OpenDialog target={target} {...actions} />;
+type Props = {
+  /** The request is in flight: no button works and the dialog cannot be dismissed. */
+  busy: boolean;
+} & Actions;
+
+export function TerminateDialog({ target, ...props }: { target: TerminateTarget | null } & Props) {
+  return target === null ? null : <OpenDialog target={target} {...props} />;
 }
 
-function OpenDialog({ target, onCancel, onConfirm }: { target: TerminateTarget } & Actions) {
+function OpenDialog({ target, busy, onCancel, onConfirm }: { target: TerminateTarget } & Props) {
   const warningId = useId();
+  const content = useRef<HTMLDListElement>(null);
   // Read during the first render, before the dialog moves focus to Cancel.
   const [opener] = useState(() =>
     document.activeElement instanceof HTMLElement ? document.activeElement : null,
   );
   // A modal <dialog> removed from the page does not hand focus back by itself.
-  useEffect(() => () => opener?.focus(), [opener]);
+  // If the opener left the page meanwhile (the panel closed after a success), the app decides.
+  useEffect(
+    () => () => {
+      if (opener?.isConnected) opener.focus();
+    },
+    [opener],
+  );
+  // The focused button is about to be disabled; keep focus inside the dialog, not on the page.
+  useEffect(() => {
+    if (busy) content.current?.closest('dialog')?.focus();
+  }, [busy]);
   const { name, pid, path, ports } = target;
 
   return (
@@ -56,12 +63,16 @@ function OpenDialog({ target, onCancel, onConfirm }: { target: TerminateTarget }
       role="alertdialog"
       title={`Terminate ${name}?`}
       aria-describedby={warningId}
-      onClose={onCancel}
+      aria-busy={busy}
+      tabIndex={-1}
+      onClose={() => {
+        if (!busy) onCancel();
+      }}
       onClick={(e) => {
-        if (onBackdrop(e)) onCancel();
+        if (!busy && onBackdrop(e)) onCancel();
       }}
     >
-      <dl className="m-0 grid grid-cols-[92px_minmax(0,1fr)] gap-x-3 gap-y-1.5">
+      <dl ref={content} className="m-0 grid grid-cols-[92px_minmax(0,1fr)] gap-x-3 gap-y-1.5">
         <dt className="text-xs text-fg-3">Process</dt>
         <dd className="m-0 min-w-0 break-words">{name}</dd>
         <dt className="text-xs text-fg-3">PID</dt>
@@ -87,18 +98,26 @@ function OpenDialog({ target, onCancel, onConfirm }: { target: TerminateTarget }
         </p>
       </div>
 
+      <p role="status" className="sr-only">
+        {busy ? `Terminating ${name}…` : ''}
+      </p>
+
       <DialogFooter>
         <Button
           variant="danger"
+          disabled={busy}
           onClick={onConfirm}
           onKeyDown={(e) => {
             // Enter never terminates (termination-safety): a click, or Tab then Space.
             if (e.key === 'Enter') e.preventDefault();
           }}
         >
-          Terminate {name}
+          {busy && (
+            <span aria-hidden="true" className="size-1.5 animate-pulse rounded-full bg-current" />
+          )}
+          {busy ? `Terminating ${name}…` : `Terminate ${name}`}
         </Button>
-        <Button isDefault data-autofocus onClick={onCancel}>
+        <Button isDefault data-autofocus disabled={busy} onClick={onCancel}>
           Cancel <Kbd>Esc</Kbd>
         </Button>
       </DialogFooter>

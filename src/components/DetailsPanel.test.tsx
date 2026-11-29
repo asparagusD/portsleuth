@@ -242,7 +242,7 @@ describe('DetailsPanel', () => {
   });
 
   it.each([
-    [5432, "Can't confirm which program this is, so it can't be ended safely."],
+    [5432, "Can't verify this process's identity, so PortSleuth won't terminate it."],
     [445, 'Protected Windows process. PortSleuth never ends it.'],
   ])('Terminate… is inert for port %i, with the reason in its tooltip', async (port, hint) => {
     const { onTerminate } = renderPanel(port, new Promise(() => {}));

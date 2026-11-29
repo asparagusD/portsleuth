@@ -205,4 +205,32 @@ describe('useScan', () => {
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
   });
+
+  it('rescan waits for the scan in flight, then scans again and returns the fresh result', async () => {
+    const first = deferred<ScanResult>();
+    const scanner = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValueOnce(EMPTY);
+    const { result } = renderHook(() => useScan({ scanner, now: () => T0 }));
+    expect(scanner).toHaveBeenCalledTimes(1);
+    let fresh: ScanResult | null | undefined;
+    const pending = act(async () => {
+      fresh = await result.current.rescan();
+    });
+    first.resolve(RESULT);
+    await pending;
+    expect(scanner).toHaveBeenCalledTimes(2);
+    expect(fresh).toEqual(EMPTY);
+    expect(result.current.state.result).toEqual(EMPTY);
+  });
+
+  it('rescan resolves with null when its scan fails, keeping the earlier results', async () => {
+    const scanner = vi.fn().mockResolvedValueOnce(RESULT).mockRejectedValueOnce(BOOM);
+    const { result } = renderHook(() => useScan({ scanner, now: () => T1 }));
+    await waitFor(() => expect(result.current.state.phase).toBe('success'));
+    let fresh: ScanResult | null | undefined;
+    await act(async () => {
+      fresh = await result.current.rescan();
+    });
+    expect(fresh).toBeNull();
+    expect(result.current.groups).toHaveLength(6);
+  });
 });

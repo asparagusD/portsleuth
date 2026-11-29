@@ -3,7 +3,8 @@ import { AppShell } from './components/AppShell';
 import { DetailsPanel } from './components/DetailsPanel';
 import { PortTable } from './components/PortTable';
 import { StatusBar, type ScanStatus } from './components/StatusBar';
-import { TerminateDialog, type TerminateTarget } from './components/TerminateDialog';
+import { TerminateDialog } from './components/TerminateDialog';
+import { Toaster } from './components/Toaster';
 import { SummaryStrip } from './components/SummaryStrip';
 import {
   NoMatchState,
@@ -18,32 +19,49 @@ import { formatClock } from './lib/age';
 import { isMainWindowMinimized, ping } from './lib/api';
 import { countLabel, filterCounts, filterGroups, type QuickFilter } from './lib/filter';
 import type { BindingGroup } from './lib/grouping';
+import type { TerminateTarget } from './lib/terminateToast';
 import { useAutoRefresh, useDocumentVisible } from './state/useAutoRefresh';
 import { useScan } from './state/useScan';
+import { useTerminate } from './state/useTerminate';
+import { useToasts } from './state/useToasts';
 
 const PLATFORM_LABEL = { windows: 'Windows', linux: 'Linux' } as const;
 
-/** The confirmation's subject: the group's process and every port its PID holds right now. */
-function terminateTarget(group: BindingGroup, groups: BindingGroup[]): TerminateTarget {
+/**
+ * The confirmation's subject: the group's process, every port its PID holds right now, and the
+ * identity the scan captured (sent back unchanged). null without an identity: such a row's
+ * Terminate… is inert, and nothing can be sent for it.
+ */
+function terminateTarget(group: BindingGroup, groups: BindingGroup[]): TerminateTarget | null {
+  const identity = group.process.processIdentity;
+  if (group.pid === null || identity === null) return null;
   const path = group.process.executablePath;
   const ports = [...new Set(groups.filter((g) => g.pid === group.pid).map((g) => g.port))];
   return {
     name: group.process.processName ?? path?.split('\\').pop() ?? `PID ${group.pid}`,
-    pid: group.pid ?? 0,
+    pid: group.pid,
     path,
     ports: (ports.length > 0 ? ports : [group.port]).sort((a, b) => a - b),
+    identity,
   };
 }
 
-/** Puts focus back on the selected row, e.g. after the details panel closes. */
+/**
+ * Puts focus back on the selected row, e.g. after the details panel closes; on the table's
+ * focusable row when the selected one is gone (a terminated process).
+ */
 function focusSelectedRow() {
-  document.querySelector<HTMLElement>('[role="grid"] [role="row"][aria-selected="true"]')?.focus();
+  const grid = '[role="grid"] [role="row"]';
+  (
+    document.querySelector<HTMLElement>(`${grid}[aria-selected="true"]`) ??
+    document.querySelector<HTMLElement>(`${grid}[tabindex="0"]`)
+  )?.focus();
 }
 
 // Window root: one ping at launch for the platform badge; scan state comes from useScan (C4.1),
 // which scans at launch and keeps the last results when a later scan fails.
 function App() {
-  const { state, isScanning, groups, summary, scan } = useScan();
+  const { state, isScanning, groups, summary, scan, rescan } = useScan();
   const [platform, setPlatform] = useState<string | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   // The group shown in the details panel, as it was when opened; null while it is closed.
@@ -55,9 +73,25 @@ function App() {
   // Off at every launch, never persisted (Resolution 1).
   const [autoRefresh, setAutoRefresh] = useState(false);
   const visibleWindow = useDocumentVisible();
-  // The process the terminate confirmation asks about; null while it is closed.
-  const [confirming, setConfirming] = useState<TerminateTarget | null>(null);
-  const dialogOpen = confirming !== null;
+  const toasts = useToasts();
+  // Set when a terminate succeeded: focus goes to the table once the dialog is gone (while the
+  // modal dialog is open the table is inert and cannot take focus).
+  const refocusTable = useRef(false);
+  const terminate = useTerminate({
+    rescan,
+    notify: toasts.push,
+    // Its row is gone; the panel would only say "not running".
+    onTerminated: () => {
+      refocusTable.current = true;
+      setOpened(null);
+    },
+  });
+  const dialogOpen = terminate.target !== null;
+  useEffect(() => {
+    if (!refocusTable.current || dialogOpen) return;
+    refocusTable.current = false;
+    focusSelectedRow();
+  });
   const autoRefreshPaused = autoRefresh && (!visibleWindow || dialogOpen);
   useAutoRefresh({
     enabled: autoRefresh,
@@ -70,12 +104,12 @@ function App() {
 
   // Window shortcuts. Ctrl+F focuses the search (and keeps WebView2's find bar closed). F5
   // refreshes; its default (reloading the webview) is always blocked, and a press during a
-  // scan is ignored by useScan.
+  // scan, or while the terminate dialog is open, starts nothing.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'F5' && !e.ctrlKey && !e.altKey && !e.metaKey) {
         e.preventDefault();
-        void scan();
+        if (!dialogOpen) void scan();
       } else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'f') {
         e.preventDefault();
         searchRef.current?.focus();
@@ -84,7 +118,7 @@ function App() {
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [scan]);
+  }, [scan, dialogOpen]);
 
   // Esc closes the panel and returns focus to its row. The search handles Esc first (and stops
   // it) while it has a query or filter to clear. While the terminate dialog is open, Esc is the
@@ -216,17 +250,27 @@ function App() {
               setOpened(null);
               focusSelectedRow();
             }}
-            onTerminate={() => setConfirming(terminateTarget(liveOpen ?? opened, groups))}
+            onTerminate={() => {
+              const target = terminateTarget(liveOpen ?? opened, groups);
+              if (target) terminate.open(target);
+            }}
           />
         )
       }
       dialog={
-        <TerminateDialog
-          target={confirming}
-          onCancel={() => setConfirming(null)}
-          // C6.4 calls terminate_process here; until then confirming only closes the dialog.
-          onConfirm={() => setConfirming(null)}
-        />
+        <>
+          <TerminateDialog
+            target={terminate.target}
+            busy={terminate.busy}
+            onCancel={terminate.cancel}
+            onConfirm={() => void terminate.confirm()}
+          />
+          <Toaster
+            toasts={toasts.toasts}
+            besidePanel={opened !== null}
+            onDismiss={toasts.dismiss}
+          />
+        </>
       }
       statusBar={
         <StatusBar

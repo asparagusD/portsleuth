@@ -145,11 +145,27 @@ pub struct ProcessDetails {
     pub limitations: Vec<String>,
 }
 
-/// Outcome of an action such as terminating a process.
+/// What a terminate request ended in, for the UI to pick its toast without reading the text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Outcome {
+    Terminated,
+    StillExiting,
+    AccessDenied,
+    AlreadyExited,
+    IdentityChanged,
+    /// PID 0/4, a critical Windows process, or PortSleuth itself.
+    Protected,
+    Failed,
+}
+
+/// Outcome of an action such as terminating a process. `outcome` was added in C6.4 to SPEC
+/// §7's `{ success, message }` so the UI never parses `message`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OperationResult {
     pub success: bool,
+    pub outcome: Outcome,
     pub message: String,
 }
 
@@ -281,12 +297,24 @@ mod tests {
         );
         let op = OperationResult {
             success: false,
+            outcome: Outcome::IdentityChanged,
             message: "Nothing was terminated.".to_owned(),
         };
         assert_eq!(
             serde_json::to_string(&op).unwrap(),
-            r#"{"success":false,"message":"Nothing was terminated."}"#
+            r#"{"success":false,"outcome":"identity_changed","message":"Nothing was terminated."}"#
         );
+        let kinds = [
+            (Outcome::Terminated, "terminated"),
+            (Outcome::StillExiting, "still_exiting"),
+            (Outcome::AccessDenied, "access_denied"),
+            (Outcome::AlreadyExited, "already_exited"),
+            (Outcome::Protected, "protected"),
+            (Outcome::Failed, "failed"),
+        ];
+        for (kind, text) in kinds {
+            assert_eq!(serde_json::to_value(kind).unwrap(), json!(text));
+        }
     }
 
     #[test]

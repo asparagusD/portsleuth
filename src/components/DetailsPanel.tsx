@@ -169,7 +169,7 @@ export function DetailsPanel({
       : group.pid === 0 || group.pid === KERNEL_PID
         ? 'Protected Windows process. PortSleuth never ends it.'
         : group.process.processIdentity === null
-          ? "Can't confirm which program this is, so it can't be ended safely."
+          ? "Can't verify this process's identity, so PortSleuth won't terminate it."
           : null;
 
   return (

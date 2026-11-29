@@ -61,7 +61,11 @@ describe('inside Tauri', () => {
   });
 
   it('terminateProcess sends only the PID and the expected identity', async () => {
-    const result = { success: true, message: 'Terminated node.exe (PID 18452).' };
+    const result = {
+      success: true,
+      outcome: 'terminated',
+      message: 'Terminated node.exe (PID 18452).',
+    };
     tauri.invoke.mockResolvedValue(result);
     await expect(terminateProcess(18452, NODE_IDENTITY)).resolves.toEqual(result);
     expect(tauri.invoke).toHaveBeenCalledWith('terminate_process', {
@@ -171,7 +175,11 @@ describe('in a plain browser (mock backend)', () => {
     expect(identity).toBeTruthy();
     const pending = terminateProcess(18452, identity as ProcessIdentity);
     await vi.advanceTimersByTimeAsync(300);
-    expect(await pending).toEqual({ success: true, message: 'Terminated node.exe (PID 18452).' });
+    expect(await pending).toEqual({
+      success: true,
+      outcome: 'terminated',
+      message: 'Terminated node.exe (PID 18452).',
+    });
     expect(tauri.invoke).not.toHaveBeenCalled();
   });
 
@@ -184,11 +192,13 @@ describe('in a plain browser (mock backend)', () => {
     await vi.advanceTimersByTimeAsync(300);
     expect(await changed).toEqual({
       success: false,
+      outcome: 'identity_changed',
       message:
         'PID 18452 now belongs to a different process than the one you selected. Nothing was terminated.',
     });
     expect(await gone).toEqual({
       success: false,
+      outcome: 'already_exited',
       message: 'node.exe (PID 999) is no longer running.',
     });
   });

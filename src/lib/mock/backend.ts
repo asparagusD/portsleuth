@@ -2,7 +2,7 @@
 // Tauri. Never bundled into builds (import.meta.env.DEV gate in api.ts; checked by
 // tools/check_no_mock.mjs). Pick a fixture with ?fixture=empty|error|large|flaky. `flaky`
 // answers the first scan with the default data and fails every later one, to show that a
-// failed refresh keeps the last results. ?terminate=denied|exited|changed|still forces that
+// failed refresh keeps the last results. ?terminate=denied|exited|changed|protected|still forces that
 // terminate outcome; without it, a fixture process whose identity matches is "terminated"
 // (it stays in later scans: the mock keeps no state).
 import type {
@@ -12,6 +12,7 @@ import type {
   ProcessDetails,
   ProcessIdentity,
   ScanResult,
+  TerminateOutcome,
 } from '../types';
 import { detailsFixture, type FixtureName, scanFixture } from './fixtures';
 
@@ -93,22 +94,34 @@ export async function terminateProcess(
 ): Promise<OperationResult> {
   await delay();
   const name = expected.exePath.split('\\').pop() ?? expected.exePath;
-  const fail = (message: string): OperationResult => ({ success: false, message });
-  const exited = fail(`${name} (PID ${pid}) is no longer running.`);
+  const fail = (outcome: TerminateOutcome, message: string): OperationResult => ({
+    success: false,
+    outcome,
+    message,
+  });
+  const exited = fail('already_exited', `${name} (PID ${pid}) is no longer running.`);
   const changed = fail(
+    'identity_changed',
     `PID ${pid} now belongs to a different process than the one you selected. Nothing was terminated.`,
   );
   switch (new URLSearchParams(window.location.search).get('terminate')) {
     case 'denied':
       return fail(
+        'access_denied',
         `Windows denied access to terminate ${name} (PID ${pid}). It belongs to another user or runs with higher privileges; PortSleuth does not elevate itself.`,
       );
     case 'exited':
       return exited;
     case 'changed':
       return changed;
+    case 'protected':
+      return fail(
+        'protected',
+        `${name} (PID ${pid}) is a protected Windows process. PortSleuth never terminates it.`,
+      );
     case 'still':
       return fail(
+        'still_exiting',
         `Windows accepted the request to terminate ${name} (PID ${pid}), but it was still running after 2 seconds. Refresh to check again.`,
       );
   }
@@ -122,5 +135,7 @@ export async function terminateProcess(
   const same =
     current?.startTime === expected.startTime &&
     current.exePath.toLowerCase() === expected.exePath.toLowerCase();
-  return same ? { success: true, message: `Terminated ${name} (PID ${pid}).` } : changed;
+  return same
+    ? { success: true, outcome: 'terminated', message: `Terminated ${name} (PID ${pid}).` }
+    : changed;
 }

@@ -263,6 +263,11 @@ scan's one-second precision (sysinfo's own conversion, checked by a test in C6.2
   Terminate… is inert with its reason for a gone port, an exited process, PID 0/4 and an
   unreadable identity. Still for C6.4: the service-process caution callout (needs the backend
   tier) and busy state while terminating.
+- **C6.4 as built:** one commit (brief), not C6.4a/b. `OperationResult` gained `outcome` so the
+  toast never parses text; useScan gained `rescan` so the refresh after a result is never
+  dropped by a running scan. Design review found two majors, both fixed: focus fell to the page
+  after a success, and persistent toasts covered the panel footer. Still open: the
+  service-process caution callout (needs a backend tier).
 - **C6.4a** (~200): `useTerminate.ts` and `Toaster.tsx`. **C6.4b** (~180): wiring in App and
   the details panel, rescan after the outcome, auto-refresh, F5 and arrows paused in the dialog.
 - **C6.5** (~110): manual pass (needs you) with `examples/locked_listener.rs` for the denied case.
@@ -271,7 +276,7 @@ scan's one-second precision (sysinfo's own conversion, checked by a test in C6.2
 - [x] C6.1 guard
 - [x] C6.2 command
 - [x] C6.3 dialog
-- [ ] C6.4 wiring
+- [x] C6.4 wiring
 - [ ] C6.5 manual pass
 - [ ] C6.G gate G2
 
@@ -391,6 +396,9 @@ Made at the start of C6 (approved 2026-11-29):
 | Success toast (D2) | SHAPE title, termination-safety body; "Port P is free" only when the rescan no longer lists P | C6.4 |
 | Wait for exit (D3) | Up to 2 s after `TerminateProcess`; if still running, "Terminate requested; still exiting", no retry | C6.2a |
 | Access denied (D4) | Explanation only, no "relaunch as admin" control | C6.4 |
+| Operation outcome | `OperationResult.outcome` (terminated, still_exiting, access_denied, already_exited, identity_changed, protected, failed) added to SPEC §7's `{ success, message }`; `success` only for a confirmed exit | C6.4 |
+| Toasts | Newest on top, at most 3; success leaves after 5 s, others stay until dismissed; bottom right, beside the panel while it is open; body is the backend message plus whether the list refreshed | C6.4 |
+| Unverifiable hint | "Can't verify this process's identity, so PortSleuth won't terminate it." (C6.4 brief, replacing Resolution 6's wording); PID 0/4 keep the protected hint | C6.4 |
 | Critical-process path | Any drive's `\Windows\System32` and its subfolders, case-insensitive: the pure guard has no %SystemRoot%, so it refuses more than `C:\Windows\System32`, never less | C6.1 |
 
 Open (decide when the chunk starts):

@@ -3,7 +3,7 @@
 //! and run the guard on one held handle, then turn the outcome into a user-facing message.
 
 use crate::errors::AppError;
-use crate::models::{OperationResult, ProcessIdentity};
+use crate::models::{OperationResult, Outcome, ProcessIdentity};
 use crate::platform::{ProcessTerminator, TerminateOutcome};
 use crate::terminate_guard::{DenyReason, check_termination_allowed};
 
@@ -40,49 +40,59 @@ pub fn terminate_process(
 /// The message for each outcome. `name` is the program file name captured at scan time.
 /// None of them claims the list was refreshed: the UI says that after it rescans.
 pub fn outcome_message(outcome: &TerminateOutcome, pid: u32, name: &str) -> OperationResult {
-    let (success, message) = match outcome {
-        TerminateOutcome::Terminated => (true, format!("Terminated {name} (PID {pid}).")),
+    let (kind, message) = match outcome {
+        TerminateOutcome::Terminated => (
+            Outcome::Terminated,
+            format!("Terminated {name} (PID {pid})."),
+        ),
         TerminateOutcome::StillExiting => (
-            false,
+            Outcome::StillExiting,
             format!(
                 "Windows accepted the request to terminate {name} (PID {pid}), but it was still \
                  running after {EXIT_WAIT_SECONDS} seconds. Refresh to check again."
             ),
         ),
         TerminateOutcome::AccessDenied => (
-            false,
+            Outcome::AccessDenied,
             format!(
                 "Windows denied access to terminate {name} (PID {pid}). It belongs to another \
                  user or runs with higher privileges; PortSleuth does not elevate itself."
             ),
         ),
         TerminateOutcome::Failed(reason) => (
-            false,
+            Outcome::Failed,
             format!(
                 "Windows could not terminate {name} (PID {pid}): {reason} Nothing else was tried."
             ),
         ),
-        TerminateOutcome::Refused(DenyReason::AlreadyExited) => {
-            (false, format!("{name} (PID {pid}) is no longer running."))
-        }
+        TerminateOutcome::Refused(DenyReason::AlreadyExited) => (
+            Outcome::AlreadyExited,
+            format!("{name} (PID {pid}) is no longer running."),
+        ),
         TerminateOutcome::Refused(DenyReason::IdentityChanged) => (
-            false,
+            Outcome::IdentityChanged,
             format!(
                 "PID {pid} now belongs to a different process than the one you selected. \
                  Nothing was terminated."
             ),
         ),
         TerminateOutcome::Refused(DenyReason::SystemProcess | DenyReason::CriticalProcess) => (
-            false,
+            Outcome::Protected,
             format!(
                 "{name} (PID {pid}) is a protected Windows process. PortSleuth never terminates it."
             ),
         ),
-        TerminateOutcome::Refused(DenyReason::SelfProtection) => {
-            (false, "PortSleuth cannot terminate itself.".to_owned())
-        }
+        TerminateOutcome::Refused(DenyReason::SelfProtection) => (
+            Outcome::Protected,
+            "PortSleuth cannot terminate itself.".to_owned(),
+        ),
     };
-    OperationResult { success, message }
+    OperationResult {
+        // Only a confirmed exit is a success.
+        success: kind == Outcome::Terminated,
+        outcome: kind,
+        message,
+    }
 }
 
 /// The file name at the end of a Windows path.
@@ -212,6 +222,31 @@ mod tests {
             let result = outcome_message(&outcome, 18452, "node.exe");
             assert_eq!(result.success, success, "{outcome:?}");
             assert_eq!(result.message, message, "{outcome:?}");
+        }
+    }
+
+    #[test]
+    fn every_outcome_and_refusal_has_its_kind_for_the_ui() {
+        use TerminateOutcome::*;
+        let cases = [
+            (Terminated, Outcome::Terminated),
+            (StillExiting, Outcome::StillExiting),
+            (AccessDenied, Outcome::AccessDenied),
+            (Failed("x".to_owned()), Outcome::Failed),
+            (Refused(DenyReason::AlreadyExited), Outcome::AlreadyExited),
+            (
+                Refused(DenyReason::IdentityChanged),
+                Outcome::IdentityChanged,
+            ),
+            (Refused(DenyReason::SystemProcess), Outcome::Protected),
+            (Refused(DenyReason::CriticalProcess), Outcome::Protected),
+            (Refused(DenyReason::SelfProtection), Outcome::Protected),
+        ];
+        for (outcome, kind) in cases {
+            let result = outcome_message(&outcome, 18452, "node.exe");
+            assert_eq!(result.outcome, kind, "{outcome:?}");
+            // Only a confirmed exit counts as success.
+            assert_eq!(result.success, kind == Outcome::Terminated, "{outcome:?}");
         }
     }
 

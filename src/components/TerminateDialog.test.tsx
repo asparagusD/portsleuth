@@ -17,12 +17,17 @@ const NODE: TerminateTarget = {
   pid: 18452,
   path: 'C:\\Program Files\\nodejs\\node.exe',
   ports: [3000, 9229],
+  identity: {
+    pid: 18452,
+    startTime: '2026-11-29T08:14:03Z',
+    exePath: 'C:\\Program Files\\nodejs\\node.exe',
+  },
 };
 
-function renderDialog(target: TerminateTarget | null = NODE) {
+function renderDialog(target: TerminateTarget | null = NODE, busy = false) {
   const onCancel = vi.fn();
   const onConfirm = vi.fn();
-  render(<TerminateDialog target={target} onCancel={onCancel} onConfirm={onConfirm} />);
+  render(<TerminateDialog target={target} busy={busy} onCancel={onCancel} onConfirm={onConfirm} />);
   return { onCancel, onConfirm };
 }
 
@@ -127,7 +132,7 @@ describe('TerminateDialog', () => {
     const opener = document.createElement('button');
     document.body.append(opener);
     opener.focus();
-    const props = { onCancel: vi.fn(), onConfirm: vi.fn() };
+    const props = { busy: false, onCancel: vi.fn(), onConfirm: vi.fn() };
     const { rerender } = render(<TerminateDialog target={NODE} {...props} />);
     expect(document.activeElement).toBe(cancelButton());
     rerender(<TerminateDialog target={null} {...props} />);
@@ -140,5 +145,23 @@ describe('TerminateDialog', () => {
     const dialog = screen.getByRole('alertdialog');
     expect(within(dialog).queryByRole('checkbox')).toBeNull();
     expect(within(dialog).getAllByRole('button')).toHaveLength(2);
+  });
+
+  it('while terminating: both buttons disabled, progress shown, and it cannot be dismissed', () => {
+    const { onCancel, onConfirm } = renderDialog(NODE, true);
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog.getAttribute('aria-busy')).toBe('true');
+    const terminating = screen.getByRole('button', { name: 'Terminating node.exe…' });
+    expect(terminating).toHaveProperty('disabled', true);
+    expect(cancelButton()).toHaveProperty('disabled', true);
+    expect(screen.getByRole('status').textContent).toBe('Terminating node.exe…');
+    // Focus stays inside the dialog rather than falling to the page.
+    expect(document.activeElement).toBe(dialog);
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    dialog.getBoundingClientRect = () => new DOMRect(380, 200, 440, 300);
+    fireEvent.click(dialog, { clientX: 100, clientY: 220 });
+    fireEvent.click(terminating);
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 });

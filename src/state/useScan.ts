@@ -82,6 +82,11 @@ export interface UseScan {
   summary: ScanSummary | null;
   /** Starts a scan unless one is already running; never rejects. */
   scan: () => Promise<void>;
+  /**
+   * Waits for any running scan, then scans again, so a change (a terminated process) is
+   * always seen. Resolves with that scan's result, or null if it failed; never rejects.
+   */
+  rescan: () => Promise<ScanResult | null>;
 }
 
 const isoNow = () => new Date().toISOString();
@@ -98,23 +103,38 @@ export function useScan({
   const options = useRef({ scanner, now });
   // The reducer ignores overlapping starts, but the ref also stops the second backend call
   // (a second click in the same tick does not see the state update yet).
-  const inFlight = useRef(false);
+  const inFlight = useRef<Promise<ScanResult | null> | null>(null);
   const mounted = useRef(true);
 
-  const scan = useCallback(async () => {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    dispatch({ type: 'started', at: options.current.now() });
-    try {
-      const result = await options.current.scanner();
-      if (mounted.current) dispatch({ type: 'succeeded', result });
-    } catch (reason) {
-      // api.ts rejects only with AppError.
-      if (mounted.current) dispatch({ type: 'failed', error: reason as AppError });
-    } finally {
-      inFlight.current = false;
-    }
+  /** Starts a scan unless one runs; null when one was already running or this one failed. */
+  const start = useCallback(async (): Promise<ScanResult | null> => {
+    if (inFlight.current) return null;
+    const run = (async () => {
+      dispatch({ type: 'started', at: options.current.now() });
+      try {
+        const result = await options.current.scanner();
+        if (mounted.current) dispatch({ type: 'succeeded', result });
+        return result;
+      } catch (reason) {
+        // api.ts rejects only with AppError.
+        if (mounted.current) dispatch({ type: 'failed', error: reason as AppError });
+        return null;
+      } finally {
+        inFlight.current = null;
+      }
+    })();
+    inFlight.current = run;
+    return run;
   }, []);
+
+  const scan = useCallback(async () => {
+    await start();
+  }, [start]);
+
+  const rescan = useCallback(async () => {
+    while (inFlight.current) await inFlight.current;
+    return start();
+  }, [start]);
 
   // Launch scan. Under StrictMode the effect runs twice; the in-flight ref makes the second
   // run a no-op, so the backend sees one scan.
@@ -130,5 +150,5 @@ export function useScan({
   const groups = useMemo(() => (result ? groupBindings(result.sockets) : []), [result]);
   const summary = useMemo(() => (result ? summarize(result.sockets) : null), [result]);
 
-  return { state, isScanning: isInFlight(state.phase), groups, summary, scan };
+  return { state, isScanning: isInFlight(state.phase), groups, summary, scan, rescan };
 }
