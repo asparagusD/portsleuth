@@ -1,9 +1,10 @@
 // Browser stand-in for the Rust commands, used only by api.ts under `npm run dev` outside
 // Tauri. Never bundled into builds (import.meta.env.DEV gate in api.ts; checked by
-// tools/check_no_mock.mjs). Pick a fixture with ?fixture=empty|error|large|flaky. `flaky`
+// tools/check_no_mock.mjs). Pick a fixture with ?fixture=empty|error|large|flaky|edge. `flaky`
 // answers the first scan with the default data and fails every later one, to show that a
-// failed refresh keeps the last results. With error or flaky, ?error=timeout|busy|internal|ipc
-// picks the scan error (default: scan_failed with an OS code).
+// failed refresh keeps the last results; `edge` has extreme values (long names and paths,
+// unicode, port 65535, a huge PID, many addresses). With error or flaky,
+// ?error=timeout|busy|internal|ipc picks the scan error (default: scan_failed with an OS code).
 // ?terminate=denied|exited|changed|protected|still|failed forces that
 // terminate outcome; without it, a fixture process whose identity matches is "terminated"
 // (it stays in later scans: the mock keeps no state).
@@ -27,7 +28,11 @@ function delay(): Promise<void> {
 
 function currentFixture(): FixtureName {
   const name = new URLSearchParams(window.location.search).get('fixture');
-  return name === 'empty' || name === 'error' || name === 'large' || name === 'flaky'
+  return name === 'empty' ||
+    name === 'error' ||
+    name === 'large' ||
+    name === 'flaky' ||
+    name === 'edge'
     ? name
     : 'default';
 }

@@ -782,13 +782,13 @@
       "path": "src/lib/mock/backend.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping, scan, process details and terminate with a 300 ms delay, scans stamped with the current time; ?fixture= picks the scenario, flaky fails every scan after the first, ?error=timeout|busy|internal|ipc picks the scan error (Rust wording and detail); details reject PID 0 and unknown PIDs like Rust; terminate answers with the Rust outcomes and messages, ?terminate=denied|exited|changed|protected|still|failed forces one; minimised answered from page visibility"
+      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping, scan, process details and terminate with a 300 ms delay, scans stamped with the current time; ?fixture= picks the scenario, flaky fails every scan after the first, edge has extreme values, ?error=timeout|busy|internal|ipc picks the scan error (Rust wording and detail); details reject PID 0 and unknown PIDs like Rust; terminate answers with the Rust outcomes and messages, ?terminate=denied|exited|changed|protected|still|failed forces one; minimised answered from page visibility"
     },
     {
       "path": "src/lib/mock/fixtures.test.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Tests that the scan fixtures contain every required scenario, sizes for empty and large, identity only when pid, start time and path are known, RFC 3339 start times",
+      "purpose": "Tests that the scan fixtures contain every required scenario, sizes for empty and large, the extremes of the edge fixture, identity only when pid, start time and path are known, RFC 3339 start times",
       "externals": [
         "vitest"
       ]
@@ -797,7 +797,7 @@
       "path": "src/lib/mock/fixtures.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty and a 250-row large set; identity derived as in Rust; the default carries the backend's limited-process warning word for word; process details per PID with limitation lines worded as in details.rs"
+      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty, a 250-socket large set, and edge (long and unicode names and paths, port 1 and 65535, a 10-digit PID, seven addresses on one row); identity derived as in Rust; default and edge carry the backend limited-process warning word for word; process details per PID with limitation lines worded as in details.rs"
     },
     {
       "path": "src/lib/sortGroups.test.ts",

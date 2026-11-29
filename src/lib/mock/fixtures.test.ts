@@ -80,4 +80,19 @@ describe('other fixtures', () => {
     expect(large).toHaveLength(250);
     expect(new Set(large.map((s) => `${s.port} ${s.localAddress}`)).size).toBe(250);
   });
+
+  it('edge has the extremes the harden pass checks', () => {
+    const edge = scanFixture('edge').sockets;
+    const ports = edge.map((s) => s.port);
+    expect(Math.max(...ports)).toBe(65535);
+    expect(Math.min(...ports)).toBe(1);
+    // Seven addresses on one (port, PID): the row shows four chips and "+3".
+    expect(edge.filter((s) => s.port === 65535)).toHaveLength(7);
+    expect(edge.some((s) => (s.pid ?? 0) > 4_000_000_000)).toBe(true);
+    expect(edge.some((s) => (s.executablePath?.length ?? 0) > 200)).toBe(true);
+    expect(edge.some((s) => [...(s.processName ?? '')].some((c) => c.charCodeAt(0) > 127))).toBe(
+      true,
+    );
+    expect(edge.some((s) => s.metadataStatus === 'permission_denied')).toBe(true);
+  });
 });

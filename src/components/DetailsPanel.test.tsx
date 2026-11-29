@@ -66,6 +66,9 @@ describe('DetailsPanel', () => {
         .getAllByRole('listitem')
         .map((li) => li.textContent),
     ).toEqual(['0.0.0.0All interfaces', '::All interfaces']);
+    // C7.1: a long IPv6 address wraps in its chip; the scope label keeps at least 7.5rem.
+    expect(bindings.className).toContain('grid-cols-[minmax(0,max-content)_minmax(7.5rem,1fr)]');
+    expect(within(bindings).getByText('::').className).toContain('[overflow-wrap:anywhere]');
     expect(screen.getByRole('status').textContent).toBe('Loading process details…');
     expect(api.getProcessDetails).toHaveBeenCalledWith(18452);
   });

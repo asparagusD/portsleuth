@@ -241,14 +241,14 @@ export function DetailsPanel({
               // Subgrid rows share one chip column, so the scope labels line up.
               <ul
                 aria-labelledby={id}
-                className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-2 gap-y-1"
+                className="grid grid-cols-[minmax(0,max-content)_minmax(7.5rem,1fr)] gap-x-2 gap-y-1"
               >
                 {group.addresses.map((a) => (
                   <li
                     key={a}
                     className="col-span-2 grid grid-cols-subgrid items-center text-xs text-fg-2"
                   >
-                    <span className="num inline-flex h-5 items-center justify-self-start rounded-sm border border-line bg-inset px-1.5 text-[11.5px]">
+                    <span className="num max-w-full justify-self-start rounded-sm border border-line bg-inset px-1.5 py-0.5 text-[11.5px] leading-4 [overflow-wrap:anywhere]">
                       {a}
                     </span>
                     {bindingScope(a)}

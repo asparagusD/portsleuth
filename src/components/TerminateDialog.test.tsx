@@ -164,4 +164,19 @@ describe('TerminateDialog', () => {
     expect(onCancel).not.toHaveBeenCalled();
     expect(onConfirm).not.toHaveBeenCalled();
   });
+
+  it('a long program name wraps in the title and is cut only on the button (C7.1)', () => {
+    const name = 'Ferrisbridge.Synchronization.ServiceHost.BackgroundWorker.exe';
+    renderDialog({ ...NODE, name });
+    // The heading may break inside the name instead of widening the dialog past the window.
+    expect(screen.getByRole('heading', { name: `Terminate ${name}?` }).className).toContain(
+      '[overflow-wrap:anywhere]',
+    );
+    expect(field('Process').textContent).toBe(name);
+    // The button may shrink and truncate its label; its accessible name and title stay whole.
+    const button = screen.getByRole('button', { name: `Terminate ${name}` });
+    expect(button.className).toContain('min-w-0');
+    expect(button.getAttribute('title')).toBe(`Terminate ${name}`);
+    expect(within(button).getByText(`Terminate ${name}`).className).toContain('truncate');
+  });
 });

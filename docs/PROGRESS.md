@@ -339,8 +339,14 @@ local debug port only for measurement runs; D5 no RTL or translation (English on
 - **C7.3** (~350): launch, filter, idle-CPU and memory measurements in `BENCHMARKS.md`, a
   250-row large fixture, fixes only where the numbers call for them.
 - **C7.4** (~200): every purpose re-read, edges checked against real imports, generator tests.
+- **C7.1 as built:** three commits instead of one (about 1,050 lines without graph files, over
+  the ~200 guide): C7.1a Rust messages and `detail`, C7.1b UI wording and Details, C7.1c harden.
+  The harden pass with `?fixture=edge` at 960x600 found three overflow bugs, all fixed: a long
+  process name widened the terminate dialog past the window (title and Terminate button
+  clipped); seven addresses hid the row's "+3" entirely; a long IPv6 address squeezed the
+  panel's scope labels to three lines.
 
-- [ ] C7.1 errors
+- [x] C7.1 errors
 - [ ] C7.2 accessibility
 - [ ] C7.3 performance
 - [ ] C7.4 graph audit
