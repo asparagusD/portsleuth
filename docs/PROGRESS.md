@@ -233,7 +233,12 @@ needs-you list, at the user's request.
 
 ## C6 terminate
 
-Time: planned 3 h / actual —
+Time: planned 3 h / actual 1.9 h (113 min wall clock, 06:34–08:28 on 2026-11-29, branch created to
+PR #9 merged, including waits for the user's decisions and three attempts to start the elevated test
+server, and about 4 min of CI). 37% under the planned 3 h; 26% over the close-out brief's 1.5 h,
+under the 50% stop rule. Twelve commits instead of the plan's ten: the real-window pass (C6.5)
+found two focus bugs and one unprotected case (PortSleuth's WebView2 child), and the first gate
+run failed on an elevated process, fixed by refusing processes more privileged than PortSleuth.
 Gate: G2 *(proposed)*: only a disposable test process can be terminated, and only after
 confirmation. Protected, exited, identity-changed and denied cases each refuse with the right
 message. PortSleuth cannot terminate itself. The manual pass is done by the user.
