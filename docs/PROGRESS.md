@@ -361,11 +361,16 @@ local debug port only for measurement runs; D5 no RTL or translation (English on
   first rows 429 ms median in the debug build, 250-row filter 12.6 ms median in the development
   build, idle CPU 0.36 % of one core, memory flat after warm-up. Measured by Claude Code with
   `scripts/bench-window.mjs`, not by the user. `?fixture=large` is now 250 rows (500 sockets).
+- **C7.4 as built:** all 140 purposes re-read against their files (four parallel readers, each
+  claim spot-checked): 22 stale or vague purposes corrected. The builder missed seven kinds of
+  edge (?query imports, CSS @import, HTML script, super::, lib-crate-name paths, module
+  re-exports, include_str!); fixed with an in-memory fixture test (`tools/repo_graph/lib.test.mjs`,
+  now in `npm run test`). Edges 216 → 238, no unresolved edges, commands unchanged.
 
 - [x] C7.1 errors
 - [x] C7.2 accessibility
 - [x] C7.3 performance
-- [ ] C7.4 graph audit
+- [x] C7.4 graph audit
 
 ## C8 polish
 

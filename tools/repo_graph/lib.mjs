@@ -1,6 +1,7 @@
 // Shared core for the repo graph tools: file collection, purpose lookup,
-// edge extraction (TS/JS imports, Rust mod/use, Tauri commands, invoke calls)
-// and deterministic rendering of graph.json and REPO_MAP.md.
+// edge extraction (TS/JS imports incl. dynamic and ?query ones, CSS @import, HTML script/link,
+// Rust mod / use crate:: / super:: / lib-crate-name paths and module re-exports, include_str!,
+// Tauri commands, invoke calls) and deterministic rendering of graph.json and REPO_MAP.md.
 // Dependency-free: Node built-ins and the `git` CLI only.
 
 import { execFileSync } from 'node:child_process';
@@ -144,7 +145,8 @@ function jsInvokes(src) {
   return uniqSorted(names);
 }
 
-function resolveJs(from, spec, fileSet) {
+function resolveJs(from, rawSpec, fileSet) {
+  const spec = rawSpec.replace(/[?#].*$/, '');
   let base;
   if (spec.startsWith('./') || spec.startsWith('../')) {
     base = path.posix.normalize(path.posix.join(path.posix.dirname(from), spec));
@@ -164,10 +166,78 @@ function resolveJs(from, spec, fileSet) {
   return candidates.find((c) => fileSet.has(c)) ?? `${base} (unresolved)`;
 }
 
+// ---------------------------------------------------------------- CSS and HTML edges
+
+function cssSpecifiers(src) {
+  const clean = src.replace(/\/\*[\s\S]*?\*\//g, '');
+  return uniqSorted(
+    [...clean.matchAll(/@import\s+(?:url\(\s*)?['"]([^'"\n]+)['"]/g)].map((m) => m[1]),
+  );
+}
+
+/** Module scripts and stylesheets an HTML page loads; "/x" is relative to the page's folder. */
+function htmlTargets(from, src, fileSet) {
+  const specs = [
+    ...src.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi),
+    ...src.matchAll(/<link\b[^>]*\bhref\s*=\s*["']([^"']+)["']/gi),
+  ].map((m) => m[1]);
+  const out = [];
+  for (const spec of uniqSorted(specs)) {
+    if (/^[a-z]+:|^\/\//i.test(spec)) continue; // http:, data:, protocol-relative
+    const rel = spec.startsWith('/')
+      ? `./${spec.slice(1)}`
+      : spec.startsWith('.')
+        ? spec
+        : `./${spec}`;
+    const target = resolveJs(from, rel, fileSet);
+    if (target && !target.endsWith('(unresolved)')) out.push(target);
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- Rust edges
 
 function stripRustComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+}
+
+/** The source without inline `mod name { ... }` bodies (their super:: means this file). */
+function stripInlineMods(src) {
+  let out = '';
+  let i = 0;
+  const re = /\bmod\s+[A-Za-z_]\w*\s*\{/g;
+  for (let m = re.exec(src); m; m = re.exec(src)) {
+    out += src.slice(i, m.index);
+    let depth = 0;
+    let j = m.index + m[0].length - 1;
+    for (; j < src.length; j++) {
+      if (src[j] === '{') depth++;
+      else if (src[j] === '}' && --depth === 0) break;
+    }
+    i = j + 1;
+    re.lastIndex = i;
+  }
+  return out + src.slice(i);
+}
+
+/** The library crate name: [lib] name, else the package name with - as _. */
+function libCrateName(cargoToml) {
+  const lib = /\[lib\][^[]*?\bname\s*=\s*"([^"]+)"/.exec(cargoToml);
+  if (lib) return lib[1];
+  const pkg = /\[package\][^[]*?\bname\s*=\s*"([^"]+)"/.exec(cargoToml);
+  return pkg ? pkg[1].replace(/-/g, '_') : null;
+}
+
+/** Paths after `<prefix>::`, from `use prefix::{...};` trees and inline `prefix::a::b` uses. */
+function rustPaths(src, prefix) {
+  const paths = [];
+  for (const m of src.matchAll(new RegExp(`\\buse\\s+${prefix}::([^;]+);`, 'g')))
+    paths.push(...expandUse(m[1]));
+  for (const m of src.matchAll(
+    new RegExp(`(?<![\\w:])${prefix}::((?:[A-Za-z_]\\w*::)*[A-Za-z_]\\w*)`, 'g'),
+  ))
+    paths.push(m[1]);
+  return uniqSorted(paths);
 }
 
 /** Nearest ancestor directory holding Cargo.toml, as "<crate>/src". */
@@ -184,7 +254,8 @@ function crateSrcOf(file, fileSet) {
 /** "a::b" module path of a Rust file relative to its crate's src dir. */
 function rustModulePath(file, crateSrc) {
   let rel = file.slice(crateSrc.length + 1).replace(/\.rs$/, '');
-  if (rel === 'lib' || rel === 'main') return '';
+  if (rel === 'lib') return '';
+  if (rel === 'main') return null;
   rel = rel.replace(/\/mod$/, '');
   return rel.split('/').join('::');
 }
@@ -222,12 +293,19 @@ function expandUse(tree) {
     .flatMap((part) => (part === 'self' ? [prefix.replace(/::$/, '')] : expandUse(prefix + part)));
 }
 
-function resolveCratePath(segments, moduleMap, crateSrc) {
+/**
+ * Files a crate path names: the longest module prefix (or module re-export) that exists, else the
+ * crate root (an item defined in lib.rs). Re-exports split by cfg name more than one file.
+ */
+function resolveCratePath(segments, moduleMap, crateSrc, aliases = new Map()) {
   for (let n = segments.length; n > 0; n--) {
-    const hit = moduleMap.get(`${crateSrc}|${segments.slice(0, n).join('::')}`);
-    if (hit) return hit;
+    const key = `${crateSrc}|${segments.slice(0, n).join('::')}`;
+    const hit = moduleMap.get(key);
+    if (hit) return [hit];
+    if (aliases.has(key)) return aliases.get(key);
   }
-  return null;
+  const root = moduleMap.get(`${crateSrc}|`);
+  return root ? [root] : [];
 }
 
 // ---------------------------------------------------------------- build
@@ -236,10 +314,12 @@ function resolveCratePath(segments, moduleMap, crateSrc) {
  * Build the in-memory graph. Pure function of the working tree; no writes.
  * Returns { nodes, edges, commands, missing, orphans, invalid }.
  */
-export function buildGraph() {
-  const files = listFiles();
+export function buildGraph(input = {}) {
+  // Defaults read the working tree; tests pass an in-memory file set instead.
+  const files = input.files ?? listFiles();
+  const read = input.read ?? readText;
   const fileSet = new Set(files);
-  const purposes = loadPurposes();
+  const purposes = input.purposes ?? loadPurposes();
   const { exact, groups } = indexPurposes(purposes);
 
   // Map every file to a node id: itself, or the "dir/**" group that covers it.
@@ -280,8 +360,32 @@ export function buildGraph() {
   for (const f of parsed.filter((x) => x.endsWith('.rs'))) {
     const crateSrc = crateSrcOf(f, fileSet);
     if (crateSrc && f.startsWith(`${crateSrc}/`)) {
-      moduleMap.set(`${crateSrc}|${rustModulePath(f, crateSrc)}`, f);
+      const mod = rustModulePath(f, crateSrc);
+      if (mod !== null) moduleMap.set(`${crateSrc}|${mod}`, f);
     }
+  }
+  // Module re-exports (`pub use commands::guard;`, `pub use windows as current;`): the alias
+  // path names the same file; cfg-split aliases collect every file they can name.
+  const aliases = new Map();
+  for (const [key, f] of moduleMap) {
+    const [crateSrc, mod] = key.split('|');
+    const src = stripInlineMods(stripRustComments(read(f)));
+    const re =
+      /\bpub(?:\([^)]*\))?\s+use\s+(?:crate::|self::)?((?:[A-Za-z_]\w*::)*[A-Za-z_]\w*)(?:\s+as\s+([A-Za-z_]\w*))?\s*;/g;
+    for (const m of src.matchAll(re)) {
+      const target = moduleMap.get(`${crateSrc}|${[mod, m[1]].filter(Boolean).join('::')}`);
+      if (!target) continue; // an item, not a module
+      const name = m[2] ?? m[1].split('::').pop();
+      const alias = `${crateSrc}|${[mod, name].filter(Boolean).join('::')}`;
+      if (moduleMap.has(alias)) continue;
+      aliases.set(alias, uniqSorted([...(aliases.get(alias) ?? []), target]));
+    }
+  }
+  // Library crate names, so a binary, an example or an integration test can be traced.
+  const libNames = new Map(); // crateSrc -> lib name
+  for (const f of files.filter((x) => x === 'Cargo.toml' || x.endsWith('/Cargo.toml'))) {
+    const name = libCrateName(read(f));
+    if (name) libNames.set(f === 'Cargo.toml' ? 'src' : `${path.posix.dirname(f)}/src`, name);
   }
 
   const edges = [];
@@ -290,8 +394,17 @@ export function buildGraph() {
   const invokes = []; // { file, name }
 
   for (const f of parsed) {
-    if (JS_EXT.test(f)) {
-      const src = stripJsComments(readText(f));
+    if (f.endsWith('.css')) {
+      for (const spec of cssSpecifiers(read(f))) {
+        const target = resolveJs(f, spec, fileSet);
+        if (target === null) nodes.get(f).externals.push(spec);
+        else edges.push({ from: f, to: nodeOf.get(target) ?? target, kind: 'import' });
+      }
+    } else if (f.endsWith('.html')) {
+      for (const target of htmlTargets(f, read(f), fileSet))
+        edges.push({ from: f, to: nodeOf.get(target) ?? target, kind: 'import' });
+    } else if (JS_EXT.test(f)) {
+      const src = stripJsComments(read(f));
       for (const spec of jsSpecifiers(src)) {
         const target = resolveJs(f, spec, fileSet);
         if (target === null) nodes.get(f).externals.push(spec);
@@ -299,7 +412,7 @@ export function buildGraph() {
       }
       for (const name of jsInvokes(src)) invokes.push({ file: f, name });
     } else if (f.endsWith('.rs')) {
-      const src = stripRustComments(readText(f));
+      const src = stripRustComments(read(f));
       const crateSrc = crateSrcOf(f, fileSet);
       const base = path.posix.basename(f);
       const modDir = ['lib.rs', 'main.rs', 'mod.rs'].includes(base)
@@ -312,14 +425,29 @@ export function buildGraph() {
         edges.push({ from: f, to: nodeOf.get(to) ?? to, kind: 'mod' });
       }
       if (crateSrc) {
-        const paths = [];
-        for (const m of src.matchAll(/\buse\s+crate::([^;]+);/g)) paths.push(...expandUse(m[1]));
-        for (const m of src.matchAll(/\bcrate::((?:[A-Za-z_]\w*::)*[A-Za-z_]\w*)/g))
-          paths.push(m[1]);
-        for (const p of uniqSorted(paths)) {
-          const to = resolveCratePath(p.split('::').filter(Boolean), moduleMap, crateSrc);
-          if (to && to !== f) edges.push({ from: f, to, kind: 'use' });
+        const inLib = f.startsWith(`${crateSrc}/`) && rustModulePath(f, crateSrc) !== null;
+        const useEdges = (segments) => {
+          for (const to of resolveCratePath(segments, moduleMap, crateSrc, aliases))
+            if (to !== f) edges.push({ from: f, to, kind: 'use' });
+        };
+        // crate:: means the library only inside it (main.rs is the binary crate's root).
+        if (inLib) for (const p of rustPaths(src, 'crate')) useEdges(p.split('::').filter(Boolean));
+        // super:: is relative to this file's module; inside an inline test module it means
+        // this file itself, so those bodies are left out.
+        if (inLib) {
+          const parent = rustModulePath(f, crateSrc).split('::').filter(Boolean).slice(0, -1);
+          for (const p of rustPaths(stripInlineMods(src), 'super'))
+            useEdges([...parent, ...p.split('::').filter(Boolean)]);
         }
+        // The library by name, from main.rs, examples/ and tests/.
+        const lib = libNames.get(crateSrc);
+        if (lib && !inLib)
+          for (const p of rustPaths(src, lib)) useEdges(p.split('::').filter(Boolean));
+      }
+      // include_str!/include_bytes! paths are relative to the file.
+      for (const m of src.matchAll(/\binclude_(?:str|bytes)!\s*\(\s*"([^"]+)"\s*\)/g)) {
+        const to = path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1]));
+        if (fileSet.has(to)) edges.push({ from: f, to: nodeOf.get(to) ?? to, kind: 'include' });
       }
       const defRe =
         /#\[\s*tauri::command\b[^\]]*\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+([A-Za-z_]\w*)/g;
@@ -356,9 +484,11 @@ export function buildGraph() {
     const segs = r.path.split('::');
     const viaPath =
       segs.length > 1 && r.crateSrc
-        ? resolveCratePath(segs.slice(0, -1), moduleMap, r.crateSrc)
-        : null;
-    for (const to of viaPath ? [viaPath] : (commandDefs.get(r.name) ?? [])) {
+        ? resolveCratePath(segs.slice(0, -1), moduleMap, r.crateSrc, aliases).filter(
+            (to) => to !== moduleMap.get(`${r.crateSrc}|`),
+          )
+        : [];
+    for (const to of viaPath.length ? viaPath : (commandDefs.get(r.name) ?? [])) {
       if (to !== r.file) edges.push({ from: r.file, to, kind: 'registers' });
     }
   }
