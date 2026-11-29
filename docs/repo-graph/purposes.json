@@ -12,6 +12,8 @@
   ".gitignore": "Keeps dependencies, build output (node_modules, target, dist), env files, OS/editor files and local Claude settings out of git",
   ".prettierignore": "Keeps vendored skills, the design handoff, Markdown, lockfiles and generated or build output out of Prettier",
   ".prettierrc.json": "Prettier options: single quotes and 100-column lines",
+  "LICENSE": "MIT licence text for PortSleuth, copyright PortSleuth contributors",
+  "THIRD_PARTY_NOTICES.md": "Licences of the bundled fonts (OFL 1.1, full text copied from the Inter package) and of the direct npm and Rust dependencies in the release build",
   "README.md": "User-facing README: what PortSleuth does with two mock screenshots, features, supported platforms, unsigned per-user install and SmartScreen note, build from source, permissions, safety, privacy, known limitations from TEST_REPORT, links to project docs",
   "CLAUDE.md": "Project instructions for Claude Code: hard safety constraints, working method, checks, commit format, git workflow and skill rules",
   "design/HANDOFF_SUMMARY.md": "Summary of the Claude Design handoff: tokens, fonts, components, screens, chunk mapping, gaps and spec conflicts",

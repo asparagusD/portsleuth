@@ -485,7 +485,12 @@ uninstalls cleanly. The test report separates what was tested from what is unver
 - **C9.2 as built:** `README.md` with every section of the brief. Two deviations, both to stay
   factual: Windows 10 is "expected to work; not tested yet" (gate G3 decision) instead of
   "tested", and the SmartScreen note says "may warn" without quoting its wording, which is only
-  seen on a downloaded copy (after C9.4). No licence section until `LICENSE` exists.
+  seen on a downloaded copy (after C9.4). The licence section came with C9.2a.
+- [x] C9.2a licence and notices
+- **C9.2a as built** (added at the user's request after C9.2): `LICENSE` (MIT, "PortSleuth
+  contributors"), `THIRD_PARTY_NOTICES.md` (both fonts under OFL 1.1 with its full text, and
+  the direct npm and Rust dependencies with their licences), `license = MIT` in `package.json`
+  and `Cargo.toml`, and a README licence section.
 - [ ] C9.3 test report
 - [ ] C9.G gate G3
 - [ ] C9.4 release

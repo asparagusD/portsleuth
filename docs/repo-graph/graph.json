@@ -90,10 +90,22 @@
       "purpose": "Project instructions for Claude Code: hard safety constraints, working method, checks, commit format, git workflow and skill rules"
     },
     {
+      "path": "LICENSE",
+      "kind": "file",
+      "layer": "config",
+      "purpose": "MIT licence text for PortSleuth, copyright PortSleuth contributors"
+    },
+    {
       "path": "README.md",
       "kind": "file",
       "layer": "config",
       "purpose": "User-facing README: what PortSleuth does with two mock screenshots, features, supported platforms, unsigned per-user install and SmartScreen note, build from source, permissions, safety, privacy, known limitations from TEST_REPORT, links to project docs"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "kind": "file",
+      "layer": "config",
+      "purpose": "Licences of the bundled fonts (OFL 1.1, full text copied from the Inter package) and of the direct npm and Rust dependencies in the release build"
     },
     {
       "path": "design/HANDOFF_SUMMARY.md",

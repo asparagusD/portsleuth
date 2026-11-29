@@ -3,6 +3,7 @@ name = "portsleuth"
 version = "0.1.0"
 description = "Lists listening TCP ports and the processes that own them"
 edition = "2024"
+license = "MIT"
 
 [lib]
 # The `_lib` suffix keeps the lib name distinct from the bin name (a Windows-only

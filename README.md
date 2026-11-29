@@ -160,3 +160,9 @@ What was tested, where and how is recorded in [docs/TEST_REPORT.md](docs/TEST_RE
 - [docs/BENCHMARKS.md](docs/BENCHMARKS.md): measured scan time, startup, memory and sizes.
 - [docs/ERRORS.md](docs/ERRORS.md): every error message and when it appears.
 - [docs/PROGRESS.md](docs/PROGRESS.md): build progress and decisions.
+
+## Licence
+
+PortSleuth is released under the [MIT License](LICENSE). The fonts it bundles (Inter and
+JetBrains Mono) are under the SIL Open Font License 1.1; these and the other open-source
+components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
