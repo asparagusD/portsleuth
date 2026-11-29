@@ -18,7 +18,6 @@ import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { ErrorDetails } from './ui/error-details';
 import { iconProps } from './ui/icon';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 
 const KERNEL_PID = 4;
 const COPIED_MS = 1500;
@@ -176,9 +175,10 @@ export function DetailsPanel({
         : group.process.processIdentity === null
           ? "Can't verify this process's identity, so PortSleuth won't terminate it."
           : null;
+  const hintId = useId();
 
   return (
-    <TooltipProvider>
+    <>
       <div className="flex min-h-0 flex-1 flex-col">
         <header className="flex shrink-0 items-start gap-2.5 border-b border-line py-3.5 pr-2.5 pl-4">
           <div className="min-w-0 flex-1">
@@ -380,29 +380,27 @@ export function DetailsPanel({
 
         <footer className="flex shrink-0 items-center gap-3 border-t border-line px-4 py-3">
           {/* One element in both states, so focus survives a refresh that makes it inert
-              (C6.5). aria-disabled rather than disabled, so it stays focusable and its tooltip
-              is reachable by keyboard. */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="danger"
-                aria-disabled={blocked === null ? undefined : 'true'}
-                onClick={(e) => (blocked === null ? onTerminate() : e.preventDefault())}
-                className={cn(
-                  blocked !== null && 'cursor-not-allowed opacity-45 hover:bg-transparent',
-                )}
-              >
-                Terminate…
-              </Button>
-            </TooltipTrigger>
-            {blocked !== null && (
-              <TooltipContent side="top" align="start">
-                {blocked}
-              </TooltipContent>
+              (C6.5). aria-disabled rather than disabled, so it stays focusable and announces
+              its reason. */}
+          <Button
+            variant="danger"
+            aria-disabled={blocked === null ? undefined : 'true'}
+            aria-describedby={hintId}
+            onClick={(e) => (blocked === null ? onTerminate() : e.preventDefault())}
+            className={cn(
+              'shrink-0',
+              blocked !== null && 'cursor-not-allowed opacity-45 hover:bg-transparent',
             )}
-          </Tooltip>
+          >
+            Terminate…
+          </Button>
+          {/* Always visible (handoff .ps-details__hint): an inert button says why without a
+              hover, and an active one says what happens next (critique round 2). */}
+          <p id={hintId} className="min-w-0 text-[11.5px] leading-4 text-pretty text-fg-3">
+            {blocked ?? 'Asks for confirmation first.'}
+          </p>
         </footer>
       </div>
-    </TooltipProvider>
+    </>
   );
 }

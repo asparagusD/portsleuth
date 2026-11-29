@@ -19,6 +19,11 @@ function field(label: string): HTMLElement {
   return screen.getByText(label, { selector: 'dt' }).nextElementSibling as HTMLElement;
 }
 
+/** The text an element's aria-describedby points at. */
+function hintOf(el: HTMLElement): string | null {
+  return document.getElementById(el.getAttribute('aria-describedby') ?? '')?.textContent ?? null;
+}
+
 function renderPanel(
   port: number,
   answer: Promise<ProcessDetails>,
@@ -262,6 +267,7 @@ describe('DetailsPanel', () => {
     const terminate = screen.getByRole('button', { name: 'Terminate…' });
     expect(terminate.hasAttribute('aria-disabled')).toBe(false);
     expect(terminate.className).toContain('text-destructive');
+    expect(hintOf(terminate)).toBe('Asks for confirmation first.');
     fireEvent.click(terminate);
     expect(onTerminate).toHaveBeenCalledOnce();
   });
@@ -269,23 +275,23 @@ describe('DetailsPanel', () => {
   it.each([
     [5432, "Can't verify this process's identity, so PortSleuth won't terminate it."],
     [445, 'Protected Windows process. PortSleuth never ends it.'],
-  ])('Terminate… is inert for port %i, with the reason in its tooltip', async (port, hint) => {
+  ])('Terminate… is inert for port %i, with the reason shown beside it', (port, hint) => {
     const { onTerminate } = renderPanel(port, new Promise(() => {}));
     const terminate = screen.getByRole('button', { name: 'Terminate…' });
     expect(terminate.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(terminate);
     expect(onTerminate).not.toHaveBeenCalled();
-    fireEvent.focus(terminate);
-    expect((await screen.findByRole('tooltip')).textContent).toBe(hint);
+    // Visible without hover or focus, and the button's description.
+    expect(screen.getByText(hint)).toBeTruthy();
+    expect(hintOf(terminate)).toBe(hint);
   });
 
-  it('Terminate… is inert once the port is gone from the scan', async () => {
+  it('Terminate… is inert once the port is gone from the scan', () => {
     const { onTerminate } = renderPanel(3000, new Promise(() => {}), { gone: true });
     const terminate = screen.getByRole('button', { name: 'Terminate…' });
     fireEvent.click(terminate);
     expect(onTerminate).not.toHaveBeenCalled();
-    fireEvent.focus(terminate);
-    expect((await screen.findByRole('tooltip')).textContent).toBe(
+    expect(hintOf(terminate)).toBe(
       'This port is no longer listening. Refresh to see what holds it now.',
     );
   });

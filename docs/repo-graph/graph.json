@@ -470,7 +470,7 @@
       "path": "src/components/DetailsPanel.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Details panel: port with Listening / Not running / Not listening tag, bindings with their scope, process name, PID, user, parent PID, start time (local plus age), metadata tag, executable path box with Copy, limitations list, in a focusable keyboard-scrollable region; skeleton while get_process_details loads, 'Unavailable' with the reason when known; any other lookup failure as a describeError line (raw text behind a collapsed Details) above the scan's values; notices for a process no longer running and for a reused PID (fresh details with another start time or path are not shown; both with Refresh), and for a port gone from the latest scan (last data kept); danger Terminate… (one element in both states, so focus survives a refresh) that opens the confirmation, or stays inert with its reason in a tooltip (port gone, process not running, PID 0/4 protected, identity unreadable)",
+      "purpose": "Details panel: port with Listening / Not running / Not listening tag, bindings with their scope, process name, PID, user, parent PID, start time (local plus age), metadata tag, executable path box with Copy, limitations list, in a focusable keyboard-scrollable region; skeleton while get_process_details loads, 'Unavailable' with the reason when known; any other lookup failure as a describeError line (raw text behind a collapsed Details) above the scan's values; notices for a process no longer running and for a reused PID (fresh details with another start time or path are not shown; both with Refresh), and for a port gone from the latest scan (last data kept); danger Terminate… (one element in both states, so focus survives a refresh) that opens the confirmation, or stays inert; a hint beside it is always visible and is its description: 'Asks for confirmation first.' or why it is inert (port gone, process not running, PID 0/4 protected, identity unreadable)",
       "externals": [
         "lucide-react",
         "react"
@@ -686,7 +686,7 @@
       "path": "src/components/ui/tooltip.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "shadcn tooltip (Radix) restyled: raised ground, 11 px text, fade, 500 ms provider delay, no arrow",
+      "purpose": "shadcn tooltip (Radix) restyled: raised ground, 11 px text, fade, 500 ms provider delay, no arrow; shown only in the token preview",
       "externals": [
         "@radix-ui/react-tooltip",
         "react"
@@ -1580,11 +1580,6 @@
     {
       "from": "src/components/DetailsPanel.tsx",
       "to": "src/components/ui/icon.ts",
-      "kind": "import"
-    },
-    {
-      "from": "src/components/DetailsPanel.tsx",
-      "to": "src/components/ui/tooltip.tsx",
       "kind": "import"
     },
     {
