@@ -36,8 +36,10 @@
 
   /* Elevation: only the toast and the dialog cast shadows. */
   --scrim: oklch(0.1199 0.0077 243.1 / 0.6); /* rgba(4,6,8,.6) behind dialog */
-  --shadow-1: 0 4px 12px oklch(0 0 0 / 0.4); /* toast */
-  --shadow-2: 0 16px 40px oklch(0 0 0 / 0.55); /* dialog */
+  /* Tinted with the window's cool hue rather than pure black (taste skill; C8.4b). The handoff
+     had rgba(0,0,0,.4) and rgba(0,0,0,.55); the tint is the scrim's, alpha unchanged. */
+  --shadow-1: 0 4px 12px oklch(0.1199 0.0077 243.1 / 0.4); /* toast */
+  --shadow-2: 0 16px 40px oklch(0.1199 0.0077 243.1 / 0.55); /* dialog */
 }
 
 [data-theme='light'] {
