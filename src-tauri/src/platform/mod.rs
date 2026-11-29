@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 use crate::errors::AppError;
 use crate::models::Platform;
+use crate::terminate_guard::{DenyReason, ProcessSnapshot};
 
 #[cfg(target_os = "linux")]
 pub mod linux;
@@ -63,7 +64,33 @@ impl ProcessFacts {
     }
 }
 
-/// What every OS backend provides. Termination joins it in C6.
+/// What happened when the platform was asked to terminate a process.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TerminateOutcome {
+    /// `TerminateProcess` succeeded and the process exited within the wait.
+    Terminated,
+    /// `TerminateProcess` succeeded but the process was still running after the wait.
+    StillExiting,
+    /// The guard refused; nothing was terminated.
+    Refused(DenyReason),
+    /// Windows refused the terminate right (another user, or higher privileges).
+    AccessDenied,
+    /// Another OS error; nothing else was tried.
+    Failed(String),
+}
+
+/// Terminates one process, kept apart from `PlatformAdapter` so read-only fakes stay small.
+pub trait ProcessTerminator {
+    /// Reads the process now, asks `check`, and terminates only if it allows. One OS handle
+    /// is held from the read to the terminate call, so the PID cannot change owner between.
+    fn terminate(
+        &self,
+        pid: u32,
+        check: &dyn Fn(Option<ProcessSnapshot>) -> Result<(), DenyReason>,
+    ) -> Result<TerminateOutcome, AppError>;
+}
+
+/// What every OS backend provides for reading.
 pub trait PlatformAdapter {
     /// Which OS this adapter reads.
     fn platform(&self) -> Platform;

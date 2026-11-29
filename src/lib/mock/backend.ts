@@ -2,8 +2,17 @@
 // Tauri. Never bundled into builds (import.meta.env.DEV gate in api.ts; checked by
 // tools/check_no_mock.mjs). Pick a fixture with ?fixture=empty|error|large|flaky. `flaky`
 // answers the first scan with the default data and fails every later one, to show that a
-// failed refresh keeps the last results.
-import type { AppError, PingResponse, ProcessDetails, ScanResult } from '../types';
+// failed refresh keeps the last results. ?terminate=denied|exited|changed|still forces that
+// terminate outcome; without it, a fixture process whose identity matches is "terminated"
+// (it stays in later scans: the mock keeps no state).
+import type {
+  AppError,
+  OperationResult,
+  PingResponse,
+  ProcessDetails,
+  ProcessIdentity,
+  ScanResult,
+} from '../types';
 import { detailsFixture, type FixtureName, scanFixture } from './fixtures';
 
 /** Artificial latency so loading states are visible. */
@@ -75,4 +84,43 @@ export async function getProcessDetails(pid: number): Promise<ProcessDetails> {
           message: `No process with PID ${pid} is running. It may have exited since the last scan.`,
         };
   throw error;
+}
+
+/** The Rust messages (commands/terminate.rs), so the UI can be checked against real text. */
+export async function terminateProcess(
+  pid: number,
+  expected: ProcessIdentity,
+): Promise<OperationResult> {
+  await delay();
+  const name = expected.exePath.split('\\').pop() ?? expected.exePath;
+  const fail = (message: string): OperationResult => ({ success: false, message });
+  const exited = fail(`${name} (PID ${pid}) is no longer running.`);
+  const changed = fail(
+    `PID ${pid} now belongs to a different process than the one you selected. Nothing was terminated.`,
+  );
+  switch (new URLSearchParams(window.location.search).get('terminate')) {
+    case 'denied':
+      return fail(
+        `Windows denied access to terminate ${name} (PID ${pid}). It belongs to another user or runs with higher privileges; PortSleuth does not elevate itself.`,
+      );
+    case 'exited':
+      return exited;
+    case 'changed':
+      return changed;
+    case 'still':
+      return fail(
+        `Windows accepted the request to terminate ${name} (PID ${pid}), but it was still running after 2 seconds. Refresh to check again.`,
+      );
+  }
+  if (pid !== expected.pid) return changed;
+  const fixture = currentFixture();
+  const sockets = scanFixture(
+    fixture === 'error' || fixture === 'flaky' ? 'default' : fixture,
+  ).sockets;
+  const current = sockets.find((s) => s.pid === pid)?.processIdentity;
+  if (!sockets.some((s) => s.pid === pid)) return exited;
+  const same =
+    current?.startTime === expected.startTime &&
+    current.exePath.toLowerCase() === expected.exePath.toLowerCase();
+  return same ? { success: true, message: `Terminated ${name} (PID ${pid}).` } : changed;
 }

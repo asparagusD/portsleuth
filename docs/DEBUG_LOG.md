@@ -3,6 +3,7 @@
 Step 7 of the `debug-protocol` skill: one entry per failure that needed investigation,
 newest first. The fix commit hash goes in the entry once it exists.
 
+
 ## Template
 
 ```
@@ -14,6 +15,12 @@ newest first. The fix commit hash goes in the entry once it exists.
 ```
 
 ## Entries
+
+## 2026-11-29 · C6.2 · New terminate baseline test flagged a doc comment
+- Reproduce: `cargo test --test security_baseline`; `terminate_has_one_os_call_site_and_no_shell_or_elevation` panicked: "platform/windows/mod.rs contains `powershell`".
+- Root cause: the new test matched whole files, and that module's doc comment says "no shell, no PowerShell, no netstat"; no code calls PowerShell.
+- Fix: the new test checks code lines only (lines starting with `//` are skipped), for both the banned words and the `TerminateProcess(` call site; 9 of 9 baseline tests pass. Same commit as C6.2.
+- Recognize it next time: a text-scan test fails on a file whose only match is a comment promising the opposite.
 
 ## 2026-11-29 · C5.3 · `npm run tauri dev` failed: Vite could not listen on 1420
 - Reproduce: starting `tauri dev` for the C5.3 real-window check ended with "The beforeDevCommand terminated with a non-zero status code"; Vite's own error was the listen failure on port 1420.

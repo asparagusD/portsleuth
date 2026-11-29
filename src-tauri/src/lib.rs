@@ -22,7 +22,8 @@ pub fn run() {
             commands::ping,
             commands::scan_listening_ports,
             commands::is_main_window_minimized,
-            commands::get_process_details
+            commands::get_process_details,
+            commands::terminate_process
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

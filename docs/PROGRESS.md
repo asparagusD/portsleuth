@@ -254,6 +254,10 @@ scan's one-second precision (sysinfo's own conversion, checked by a test in C6.2
 - **C6.2c** (~200): `terminate_process(pid, expected)` command, permission and capability,
   `termination` tier on `ProcessDetails`, `api.ts`, mock `?terminate=`; baseline tests (one
   `TerminateProcess` call site, no shell, `runas` or privilege changes).
+- **C6.2 as built:** the C6.2 brief asked for one commit covering C6.2a, b and c, with
+  `terminate_process` returning `OperationResult` for every outcome (supersedes D1). Not in it,
+  moved: the details-panel `termination` tier (C6.3 or C6.4) and the real access-denied test
+  (C6.5, `locked_listener`).
 - **C6.3** (~200): `TerminateDialog.tsx`: Cancel focused, Esc cancels, Enter never terminates.
 - **C6.4a** (~200): `useTerminate.ts` and `Toaster.tsx`. **C6.4b** (~180): wiring in App and
   the details panel, rescan after the outcome, auto-refresh, F5 and arrows paused in the dialog.
@@ -261,7 +265,7 @@ scan's one-second precision (sysinfo's own conversion, checked by a test in C6.2
 - **C6.G** (~40): gate G2, a table of every rule against its test.
 
 - [x] C6.1 guard
-- [ ] C6.2 command
+- [x] C6.2 command
 - [ ] C6.3 dialog
 - [ ] C6.4 wiring
 - [ ] C6.5 manual pass
@@ -379,7 +383,7 @@ Made at the start of C6 (approved 2026-11-29):
 
 | Decision | Value | Where |
 |---|---|---|
-| Terminate result (D1) | Refusals are new AppError kinds (access denied, exited, identity changed, protected, invalid request); success is `OperationResult` | C6.2a |
+| Terminate result (D1) | ~~Refusals as new AppError kinds~~ Superseded by the C6.2 brief: every outcome is an `OperationResult` (`success` plus the message); AppError only for an internal or bridge failure | C6.2 |
 | Success toast (D2) | SHAPE title, termination-safety body; "Port P is free" only when the rescan no longer lists P | C6.4 |
 | Wait for exit (D3) | Up to 2 s after `TerminateProcess`; if still running, "Terminate requested; still exiting", no retry | C6.2a |
 | Access denied (D4) | Explanation only, no "relaunch as admin" control | C6.4 |

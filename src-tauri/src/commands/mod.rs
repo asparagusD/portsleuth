@@ -3,10 +3,11 @@
 
 use crate::details;
 use crate::errors::AppError;
-use crate::models::{PingResponse, ProcessDetails, ScanResult};
+use crate::models::{OperationResult, PingResponse, ProcessDetails, ProcessIdentity, ScanResult};
 use crate::platform;
 use crate::scan;
 
+pub mod terminate;
 pub mod terminate_guard;
 
 /// Lists every listening TCP socket with its owning process. Async plus `spawn_blocking`, so
@@ -31,6 +32,28 @@ pub async fn get_process_details(pid: u32) -> Result<ProcessDetails, AppError> {
     .await
     .map_err(|e| AppError::Internal {
         reason: format!("the details worker stopped unexpectedly: {e}"),
+    })?
+}
+
+/// Terminates one process the user confirmed (SPEC §5.5). Takes only the PID and the identity
+/// captured at scan time; the process is re-read and checked right before `TerminateProcess`,
+/// with no shell, no retry and no elevation. Off the main thread: it waits up to 2 s for exit.
+#[tauri::command]
+pub async fn terminate_process(
+    pid: u32,
+    expected: ProcessIdentity,
+) -> Result<OperationResult, AppError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        terminate::terminate_process(
+            &platform::CurrentAdapter,
+            pid,
+            &expected,
+            std::process::id(),
+        )
+    })
+    .await
+    .map_err(|e| AppError::Internal {
+        reason: format!("the terminate worker stopped unexpectedly: {e}"),
     })?
 }
 
@@ -151,5 +174,145 @@ mod tests {
                 env!("CARGO_PKG_VERSION")
             )
         );
+    }
+}
+
+/// The terminate command against real processes. Each test starts its own disposable Node
+/// listener (CI installs Node 22) and never touches any other process (termination-safety).
+#[cfg(all(test, windows))]
+mod terminate_tests {
+    use super::terminate_process;
+    use crate::models::ProcessIdentity;
+    use crate::platform::{CurrentAdapter, PlatformAdapter, ProcessFacts};
+    use crate::scan::rfc3339_utc;
+    use std::process::{Child, Command, Stdio};
+    use std::time::{Duration, UNIX_EPOCH};
+
+    /// A child this test started; killed and reaped on drop, whatever the test did.
+    struct Disposable(Child);
+
+    impl Drop for Disposable {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    impl Disposable {
+        fn listener() -> Self {
+            let child = Command::new("node")
+                .args([
+                    "-e",
+                    "require('net').createServer().listen(0,'127.0.0.1');setTimeout(()=>{},60000)",
+                ])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .expect("node is on PATH");
+            Self(child)
+        }
+
+        fn pid(&self) -> u32 {
+            self.0.id()
+        }
+
+        fn is_running(&mut self) -> bool {
+            self.0.try_wait().expect("try_wait").is_none()
+        }
+
+        /// The identity exactly as a scan would capture it (sysinfo metadata).
+        fn scanned_identity(&self) -> ProcessIdentity {
+            let pid = self.pid();
+            let facts = CurrentAdapter
+                .process_metadata(&[pid])
+                .remove(&pid)
+                .map(ProcessFacts::normalized)
+                .expect("our child is readable");
+            let start = facts
+                .start_time
+                .map(|s| rfc3339_utc(UNIX_EPOCH + Duration::from_secs(s)));
+            ProcessIdentity::from_parts(Some(pid), start.as_deref(), facts.exe_path.as_deref())
+                .expect("our own child has a full identity")
+        }
+    }
+
+    fn terminate(pid: u32, expected: ProcessIdentity) -> crate::models::OperationResult {
+        tauri::async_runtime::block_on(terminate_process(pid, expected)).expect("no AppError")
+    }
+
+    #[test]
+    fn terminates_a_disposable_child_and_confirms_it_is_gone() {
+        let mut child = Disposable::listener();
+        let identity = child.scanned_identity();
+        let result = terminate(child.pid(), identity);
+        assert!(result.success, "{}", result.message);
+        assert_eq!(
+            result.message,
+            format!("Terminated node.exe (PID {}).", child.pid())
+        );
+        // The command waited for exit, so the child is already gone.
+        assert!(!child.is_running());
+    }
+
+    #[test]
+    fn a_wrong_start_time_is_refused_and_the_child_keeps_running() {
+        let mut child = Disposable::listener();
+        let mut identity = child.scanned_identity();
+        identity.start_time = "2000-01-01T00:00:00Z".to_owned();
+        let result = terminate(child.pid(), identity);
+        assert!(!result.success);
+        assert!(
+            result
+                .message
+                .contains("now belongs to a different process"),
+            "{}",
+            result.message
+        );
+        assert!(child.is_running());
+    }
+
+    #[test]
+    fn a_wrong_path_is_refused_and_the_child_keeps_running() {
+        let mut child = Disposable::listener();
+        let mut identity = child.scanned_identity();
+        identity.exe_path = r"C:\Program Files\other\node.exe".to_owned();
+        let result = terminate(child.pid(), identity);
+        assert!(
+            result
+                .message
+                .contains("now belongs to a different process")
+        );
+        assert!(child.is_running());
+    }
+
+    #[test]
+    fn a_child_that_already_exited_is_reported_gone() {
+        let mut child = Disposable::listener();
+        let identity = child.scanned_identity();
+        child.0.kill().expect("kill our own child");
+        child.0.wait().expect("reap our own child");
+        // std's Child still holds its handle, so the PID cannot be reused yet.
+        let result = terminate(child.pid(), identity);
+        assert!(!result.success);
+        assert_eq!(
+            result.message,
+            format!("node.exe (PID {}) is no longer running.", child.pid())
+        );
+    }
+
+    #[test]
+    fn portsleuth_never_terminates_itself() {
+        let me = std::process::id();
+        let identity = ProcessIdentity {
+            pid: me,
+            start_time: "2026-11-29T08:14:03Z".to_owned(),
+            exe_path: std::env::current_exe()
+                .unwrap()
+                .to_string_lossy()
+                .into_owned(),
+        };
+        let result = terminate(me, identity);
+        assert_eq!(result.message, "PortSleuth cannot terminate itself.");
     }
 }

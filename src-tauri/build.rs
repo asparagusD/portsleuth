@@ -7,6 +7,7 @@ fn main() {
             "scan_listening_ports",
             "is_main_window_minimized",
             "get_process_details",
+            "terminate_process",
         ]),
     ))
     .expect("tauri-build failed");

@@ -254,13 +254,13 @@
       "path": "src-tauri/build.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Cargo build script: runs tauri-build with an app manifest listing commands (ping, scan_listening_ports, is_main_window_minimized, get_process_details) so each needs an allow-<command> permission"
+      "purpose": "Cargo build script: runs tauri-build with an app manifest listing commands (ping, scan_listening_ports, is_main_window_minimized, get_process_details, terminate_process) so each needs an allow-<command> permission"
     },
     {
       "path": "src-tauri/capabilities/default.json",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Only capability, for the main window: no core or plugin APIs, just allow-ping, allow-scan-listening-ports, allow-is-main-window-minimized and allow-get-process-details, each with its reason"
+      "purpose": "Only capability, for the main window: no core or plugin APIs, just allow-ping, allow-scan-listening-ports, allow-is-main-window-minimized, allow-get-process-details and allow-terminate-process, each with its reason"
     },
     {
       "path": "src-tauri/examples/scan_json.rs",
@@ -279,13 +279,20 @@
       "path": "src-tauri/src/commands/mod.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri commands, the whole IPC surface (plus the terminate_guard submodule): ping, async scan_listening_ports and get_process_details on blocking workers, and read-only is_main_window_minimized (query error counts as not minimised); errors are AppError; Windows tests read our own process",
+      "purpose": "Tauri commands, the whole IPC surface (plus the terminate and terminate_guard submodules): ping, async scan_listening_ports, get_process_details and terminate_process(pid, expected identity) on blocking workers, and read-only is_main_window_minimized (query error counts as not minimised); errors are AppError; Windows tests read our own process and terminate disposable Node children they start",
       "commandsDefined": [
         "get_process_details",
         "is_main_window_minimized",
         "ping",
-        "scan_listening_ports"
+        "scan_listening_ports",
+        "terminate_process"
       ]
+    },
+    {
+      "path": "src-tauri/src/commands/terminate.rs",
+      "kind": "file",
+      "layer": "commands",
+      "purpose": "Terminate flow behind terminate_process: refuses a PID that differs from the identity, PID 0/4 and PortSleuth itself before any OS call, runs the guard through the platform terminator, and maps every outcome and DenyReason to an OperationResult message; fake-terminator tests"
     },
     {
       "path": "src-tauri/src/commands/terminate_guard.rs",
@@ -309,12 +316,13 @@
       "path": "src-tauri/src/lib.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri builder: debug-only env_logger, declares the backend modules (platform, scan and details public; terminate_guard re-exported), registers ping, scan_listening_ports, is_main_window_minimized and get_process_details, runs the app; test asserts the window config",
+      "purpose": "Tauri builder: debug-only env_logger, declares the backend modules (platform, scan and details public; terminate_guard re-exported), registers ping, scan_listening_ports, is_main_window_minimized, get_process_details and terminate_process, runs the app; test asserts the window config",
       "commandsRegistered": [
         "get_process_details",
         "is_main_window_minimized",
         "ping",
-        "scan_listening_ports"
+        "scan_listening_ports",
+        "terminate_process"
       ]
     },
     {
@@ -333,13 +341,13 @@
       "path": "src-tauri/src/platform/linux.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Linux adapter stub: LinuxAdapter lists nothing and reads no metadata; every operation returns a not_implemented AppError until Linux support lands"
+      "purpose": "Linux adapter stub: LinuxAdapter lists nothing, reads no metadata and terminates nothing; every operation returns a not_implemented AppError until Linux support lands"
     },
     {
       "path": "src-tauri/src/platform/mod.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Platform adapter entry: PlatformAdapter trait (platform, list_listeners, process_metadata), RawListener, ProcessFacts with normalization, and the Windows or Linux module compiled as current/CurrentAdapter"
+      "purpose": "Platform adapter entry: PlatformAdapter trait (platform, list_listeners, process_metadata), ProcessTerminator trait with TerminateOutcome (terminated, still exiting, refused, access denied, failed), RawListener, ProcessFacts with normalization, and the Windows or Linux module compiled as current/CurrentAdapter"
     },
     {
       "path": "src-tauri/src/platform/windows/metadata.rs",
@@ -351,7 +359,13 @@
       "path": "src-tauri/src/platform/windows/mod.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Windows adapter: GetExtendedTcpTable listener tables (IPv4 and IPv6) read into a bounds-checked buffer, pure port/address normalization and LISTEN filtering; delegates process metadata to metadata.rs"
+      "purpose": "Windows adapter: GetExtendedTcpTable listener tables (IPv4 and IPv6) read into a bounds-checked buffer, pure port/address normalization and LISTEN filtering; delegates process metadata to metadata.rs and termination to terminate.rs"
+    },
+    {
+      "path": "src-tauri/src/platform/windows/terminate.rs",
+      "kind": "file",
+      "layer": "platform",
+      "purpose": "Windows termination: one handle (terminate, limited query, synchronize) reads start time (sysinfo conversion) and exe path, runs the guard, calls TerminateProcess and waits up to 2 s for exit; gone, access denied (query-only handle picks the message) and other errors reported, never retried or elevated"
     },
     {
       "path": "src-tauri/src/scan.rs",
@@ -369,7 +383,7 @@
       "path": "src-tauri/tests/security_baseline.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Integration tests guarding the security baseline: no plugins, no broad permissions, each command in build.rs and allow-listed, strict CSPs, frozen prototype, no command-line/environment/memory reads in src"
+      "purpose": "Integration tests guarding the security baseline: no plugins, no broad permissions, each command in build.rs and allow-listed, strict CSPs, frozen prototype, no command-line/environment/memory reads in src, TerminateProcess called from one file with no shell, taskkill, runas or privilege change, terminate_process takes exactly (pid, expected)"
     },
     {
       "path": "src/App.test.tsx",
@@ -642,7 +656,7 @@
       "path": "src/lib/api.test.ts",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "Tests api.ts: invoke inside Tauri (ping, scan, is_main_window_minimized, get_process_details with its PID, error pass-through, ipc wrapping); mock with 300 ms delay, fixtures and details errors outside it",
+      "purpose": "Tests api.ts: invoke inside Tauri (ping, scan, is_main_window_minimized, get_process_details with its PID, terminate_process with only PID and identity, error pass-through, ipc wrapping); mock with 300 ms delay, fixtures, details errors and terminate outcomes outside it",
       "externals": [
         "vitest"
       ]
@@ -651,7 +665,7 @@
       "path": "src/lib/api.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "The only invoke caller: typed wrappers for ping, scan, get_process_details and is_main_window_minimized that use the mock in Vite dev outside Tauri and reject with an AppError",
+      "purpose": "The only invoke caller: typed wrappers for ping, scan, get_process_details, is_main_window_minimized and terminateProcess(pid, expected identity) that use the mock in Vite dev outside Tauri and reject with an AppError",
       "externals": [
         "@tauri-apps/api/core"
       ],
@@ -659,7 +673,8 @@
         "get_process_details",
         "is_main_window_minimized",
         "ping",
-        "scan_listening_ports"
+        "scan_listening_ports",
+        "terminate_process"
       ]
     },
     {
@@ -711,7 +726,7 @@
       "path": "src/lib/mock/backend.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping, scan and process details with a 300 ms delay, scans stamped with the current time; ?fixture= picks the scenario, flaky fails every scan after the first; details reject PID 0 and unknown PIDs like Rust; minimised answered from page visibility"
+      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping, scan, process details and terminate with a 300 ms delay, scans stamped with the current time; ?fixture= picks the scenario, flaky fails every scan after the first; details reject PID 0 and unknown PIDs like Rust; terminate answers with the Rust messages, ?terminate= forces an outcome; minimised answered from page visibility"
     },
     {
       "path": "src/lib/mock/fixtures.test.ts",
@@ -939,6 +954,11 @@
   "edges": [
     {
       "from": "src-tauri/src/commands/mod.rs",
+      "to": "src-tauri/src/commands/terminate.rs",
+      "kind": "mod"
+    },
+    {
+      "from": "src-tauri/src/commands/mod.rs",
       "to": "src-tauri/src/commands/terminate_guard.rs",
       "kind": "mod"
     },
@@ -965,6 +985,21 @@
     {
       "from": "src-tauri/src/commands/mod.rs",
       "to": "src-tauri/src/scan.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/commands/terminate.rs",
+      "to": "src-tauri/src/errors.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/commands/terminate.rs",
+      "to": "src-tauri/src/models.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/commands/terminate.rs",
+      "to": "src-tauri/src/platform/mod.rs",
       "kind": "use"
     },
     {
@@ -1076,6 +1111,26 @@
       "from": "src-tauri/src/platform/windows/mod.rs",
       "to": "src-tauri/src/platform/windows/metadata.rs",
       "kind": "mod"
+    },
+    {
+      "from": "src-tauri/src/platform/windows/mod.rs",
+      "to": "src-tauri/src/platform/windows/terminate.rs",
+      "kind": "mod"
+    },
+    {
+      "from": "src-tauri/src/platform/windows/terminate.rs",
+      "to": "src-tauri/src/commands/terminate.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/platform/windows/terminate.rs",
+      "to": "src-tauri/src/platform/mod.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/platform/windows/terminate.rs",
+      "to": "src-tauri/src/scan.rs",
+      "kind": "use"
     },
     {
       "from": "src-tauri/src/scan.rs",
@@ -1573,6 +1628,11 @@
       "kind": "import"
     },
     {
+      "from": "src/lib/api.test.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
       "from": "src/lib/api.ts",
       "to": "src-tauri/src/commands/mod.rs",
       "kind": "invoke"
@@ -1812,6 +1872,18 @@
     },
     {
       "name": "scan_listening_ports",
+      "definedIn": [
+        "src-tauri/src/commands/mod.rs"
+      ],
+      "registeredIn": [
+        "src-tauri/src/lib.rs"
+      ],
+      "invokedFrom": [
+        "src/lib/api.ts"
+      ]
+    },
+    {
+      "name": "terminate_process",
       "definedIn": [
         "src-tauri/src/commands/mod.rs"
       ],

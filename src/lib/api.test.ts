@@ -1,5 +1,12 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getProcessDetails, isMainWindowMinimized, ping, scanListeningPorts } from './api';
+import {
+  getProcessDetails,
+  isMainWindowMinimized,
+  ping,
+  scanListeningPorts,
+  terminateProcess,
+} from './api';
+import type { ProcessIdentity } from './types';
 
 // Hoisted so the test never imports @tauri-apps/api/core (lint allows that only in api.ts).
 const tauri = vi.hoisted(() => ({ invoke: vi.fn(), isTauri: vi.fn() }));
@@ -8,6 +15,12 @@ vi.mock('@tauri-apps/api/core', () => tauri);
 function setFixture(name: string | null) {
   window.history.replaceState(null, '', name ? `/?fixture=${name}` : '/');
 }
+
+const NODE_IDENTITY: ProcessIdentity = {
+  pid: 18452,
+  startTime: '2026-11-29T08:14:03Z',
+  exePath: 'C:\\Program Files\\nodejs\\node.exe',
+};
 
 describe('inside Tauri', () => {
   beforeEach(() => {
@@ -45,6 +58,17 @@ describe('inside Tauri', () => {
     tauri.invoke.mockResolvedValue(details);
     await expect(getProcessDetails(18452)).resolves.toEqual(details);
     expect(tauri.invoke).toHaveBeenCalledWith('get_process_details', { pid: 18452 });
+  });
+
+  it('terminateProcess sends only the PID and the expected identity', async () => {
+    const result = { success: true, message: 'Terminated node.exe (PID 18452).' };
+    tauri.invoke.mockResolvedValue(result);
+    await expect(terminateProcess(18452, NODE_IDENTITY)).resolves.toEqual(result);
+    expect(tauri.invoke).toHaveBeenCalledWith('terminate_process', {
+      pid: 18452,
+      expected: NODE_IDENTITY,
+    });
+    expect(tauri.invoke).toHaveBeenCalledTimes(1);
   });
 
   it('passes a backend AppError through unchanged', async () => {
@@ -141,4 +165,44 @@ describe('in a plain browser (mock backend)', () => {
     await zero;
     expect(tauri.invoke).not.toHaveBeenCalled();
   });
+
+  it('terminateProcess terminates a fixture process whose identity matches', async () => {
+    const identity = (await scanAfterDelay()).sockets.find((x) => x.pid === 18452)?.processIdentity;
+    expect(identity).toBeTruthy();
+    const pending = terminateProcess(18452, identity as ProcessIdentity);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(await pending).toEqual({ success: true, message: 'Terminated node.exe (PID 18452).' });
+    expect(tauri.invoke).not.toHaveBeenCalled();
+  });
+
+  it('terminateProcess refuses an identity that no longer matches, or a gone PID', async () => {
+    const changed = terminateProcess(18452, {
+      ...NODE_IDENTITY,
+      startTime: '2000-01-01T00:00:00Z',
+    });
+    const gone = terminateProcess(999, { ...NODE_IDENTITY, pid: 999 });
+    await vi.advanceTimersByTimeAsync(300);
+    expect(await changed).toEqual({
+      success: false,
+      message:
+        'PID 18452 now belongs to a different process than the one you selected. Nothing was terminated.',
+    });
+    expect(await gone).toEqual({
+      success: false,
+      message: 'node.exe (PID 999) is no longer running.',
+    });
+  });
+
+  it('?terminate=denied answers like Windows refusing access', async () => {
+    window.history.replaceState(null, '', '/?terminate=denied');
+    const pending = terminateProcess(18452, NODE_IDENTITY);
+    await vi.advanceTimersByTimeAsync(300);
+    expect((await pending).message).toMatch(/PortSleuth does not elevate itself.$/);
+  });
 });
+
+async function scanAfterDelay() {
+  const scan = scanListeningPorts();
+  await vi.advanceTimersByTimeAsync(300);
+  return scan;
+}

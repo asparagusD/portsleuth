@@ -2,9 +2,10 @@
 
 use std::collections::HashMap;
 
-use super::{PlatformAdapter, ProcessFacts, RawListener};
+use super::{PlatformAdapter, ProcessFacts, ProcessTerminator, RawListener, TerminateOutcome};
 use crate::errors::AppError;
 use crate::models::Platform;
+use crate::terminate_guard::{DenyReason, ProcessSnapshot};
 
 /// Platform name reported to the frontend.
 pub const NAME: &str = "linux";
@@ -30,5 +31,17 @@ impl PlatformAdapter for LinuxAdapter {
 
     fn process_metadata(&self, _pids: &[u32]) -> HashMap<u32, ProcessFacts> {
         HashMap::new()
+    }
+}
+
+impl ProcessTerminator for LinuxAdapter {
+    fn terminate(
+        &self,
+        _pid: u32,
+        _check: &dyn Fn(Option<ProcessSnapshot>) -> Result<(), DenyReason>,
+    ) -> Result<TerminateOutcome, AppError> {
+        Err(AppError::NotImplemented {
+            feature: "Terminating processes on Linux",
+        })
     }
 }

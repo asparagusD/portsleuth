@@ -6,7 +6,14 @@
 // false in builds, so the mock branch and its dynamic import are dropped from every build
 // (tools/check_no_mock.mjs proves it), and inside Tauri isTauri() is always true.
 import { invoke, isTauri } from '@tauri-apps/api/core';
-import type { AppError, PingResponse, ProcessDetails, ScanResult } from './types';
+import type {
+  AppError,
+  OperationResult,
+  PingResponse,
+  ProcessDetails,
+  ProcessIdentity,
+  ScanResult,
+} from './types';
 
 function mockBackend() {
   return import('./mock/backend');
@@ -65,4 +72,16 @@ export function isMainWindowMinimized(): Promise<boolean> {
   if (import.meta.env.DEV && !isTauri())
     return guard(mockBackend().then((m) => m.isMainWindowMinimized()));
   return guard(invoke<boolean>('is_main_window_minimized'));
+}
+
+/**
+ * Terminates one process the user confirmed (SPEC §5.5). Sends only the PID and the identity
+ * captured at scan time; Rust re-reads the process and refuses anything that changed, is
+ * protected or is PortSleuth itself. Every outcome resolves with a message to show; only a
+ * bridge or internal failure rejects.
+ */
+export function terminateProcess(pid: number, expected: ProcessIdentity): Promise<OperationResult> {
+  if (import.meta.env.DEV && !isTauri())
+    return guard(mockBackend().then((m) => m.terminateProcess(pid, expected)));
+  return guard(invoke<OperationResult>('terminate_process', { pid, expected }));
 }
