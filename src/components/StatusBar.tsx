@@ -7,12 +7,17 @@ import { cn } from '../lib/utils';
 export type ScanStatus =
   | { kind: 'scanning' }
   | { kind: 'done'; sockets: number; durationMs: number }
-  | { kind: 'failed'; message: string };
+  /** The error's short title, and its message for the hover text. */
+  | { kind: 'failed'; title: string; message: string };
 
 function statusText(s: ScanStatus): string {
   if (s.kind === 'scanning') return 'Scanning…';
-  if (s.kind === 'failed') return `Scan failed · ${s.message}`;
+  if (s.kind === 'failed') return s.title;
   return `Scan complete · ${s.sockets} ${s.sockets === 1 ? 'socket' : 'sockets'} · ${s.durationMs} ms`;
+}
+
+function hoverText(s: ScanStatus): string {
+  return s.kind === 'failed' ? `${s.title}. ${s.message}` : statusText(s);
 }
 
 export function StatusBar({
@@ -36,9 +41,9 @@ export function StatusBar({
       <span
         key={status.kind === 'failed' ? 'alert' : 'status'}
         role={status.kind === 'failed' ? 'alert' : 'status'}
-        title={statusText(status)}
+        title={hoverText(status)}
         className={cn(
-          'flex min-w-0 items-center gap-1.5',
+          'flex max-w-[60%] min-w-0 shrink-0 items-center gap-1.5',
           status.kind === 'failed' && 'text-error',
         )}
       >

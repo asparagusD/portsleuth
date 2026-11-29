@@ -464,6 +464,9 @@ Made during C7:
 | Decision | Value | Where |
 |---|---|---|
 | Error detail (SPEC §7 addition) | `AppError` and `OperationResult` gain an optional `detail`: the raw OS call, text and code (or a worker's panic text). Messages never contain an OS code; the UI shows `detail` only under a collapsed Details | C7.1a |
+| Error wording | Rust message = what happened and why, when known; `errors.ts` adds the title and the next step by kind and place (scan, details, terminate); no guessed causes. Catalogue in `docs/ERRORS.md` | C7.1b |
+| Unknown terminate result | A terminate whose worker crashed is "Terminate result unknown", not "did not end": it may have run. A bridge failure keeps "did not end", since the command never ran | C7.1b |
+| Status-bar failure | The error's short title only (e.g. "The scan took too long"), never truncated before the warnings; title and message on hover | C7.1b |
 
 Open (decide when the chunk starts):
 

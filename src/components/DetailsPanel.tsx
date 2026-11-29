@@ -6,6 +6,7 @@
 import { Check, Copy, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { bindingScope, formatStarted } from '../lib/details';
+import { describeError } from '../lib/errors';
 import type { BindingGroup } from '../lib/grouping';
 import type { MetadataStatus, ProcessDetails } from '../lib/types';
 import { cn } from '../lib/utils';
@@ -15,6 +16,7 @@ import { useNow } from './SummaryStrip';
 import { ScanButton } from './TableStates';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
+import { ErrorDetails } from './ui/error-details';
 import { iconProps } from './ui/icon';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 
@@ -148,6 +150,9 @@ export function DetailsPanel({
   const state = useProcessDetails(group.pid, refreshKey, gone);
   const notRunning = !gone && state.status === 'error' && state.error.kind === 'process_not_found';
   const reused = !gone && state.status === 'ready' && pidReused(group.process, state.details);
+  // Any other failure to read the details: said once above the scan's own values.
+  const readError =
+    state.status === 'error' && !notRunning && !gone ? describeError(state.error, 'details') : null;
   // Fresh details are shown only when they describe the process the scan found.
   const fresh = state.status === 'ready' && !reused ? state.details : null;
   const loading = state.status === 'loading';
@@ -269,8 +274,19 @@ export function DetailsPanel({
           ) : (
             <>
               <section className="flex flex-col gap-2.5">
-                {state.status === 'error' && !notRunning && !gone && (
-                  <p className="text-xs leading-[18px] text-fg-2">{state.error.message}</p>
+                {readError && (
+                  <div
+                    role="status"
+                    className="flex flex-col gap-1 text-xs leading-[18px] text-fg-2"
+                  >
+                    <p className="break-words">
+                      <strong className="font-semibold text-fg">{readError.title}.</strong>{' '}
+                      {readError.message}
+                      {readError.nextStep && ` ${readError.nextStep}`} The values below are from the
+                      scan.
+                    </p>
+                    {readError.detail && <ErrorDetails detail={readError.detail} />}
+                  </div>
                 )}
                 <h3
                   className={cn(

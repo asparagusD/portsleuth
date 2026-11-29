@@ -17,6 +17,7 @@ import { Toolbar } from './components/Toolbar';
 import { TopBar } from './components/TopBar';
 import { formatClock } from './lib/age';
 import { isMainWindowMinimized, ping } from './lib/api';
+import { describeError } from './lib/errors';
 import { countLabel, filterCounts, filterGroups, type QuickFilter } from './lib/filter';
 import type { BindingGroup } from './lib/grouping';
 import type { TerminateTarget } from './lib/terminateToast';
@@ -156,10 +157,12 @@ function App() {
   const liveOpen = opened && (groups.find((g) => g.key === opened.key) ?? null);
   // A selected row hidden by the filter is not shown as selected; it is again once visible.
   const shownSelection = visible.some((g) => g.key === selectedKey) ? selectedKey : null;
+  // What the latest failure says, in the words of errors.ts (C7.1).
+  const scanError = state.error ? describeError(state.error, 'scan') : null;
   // The status bar reports the latest attempt; kept results stay in the strip and table.
   const status: ScanStatus =
-    state.phase === 'error' && state.error
-      ? { kind: 'failed', message: state.error.message }
+    state.phase === 'error' && scanError
+      ? { kind: 'failed', title: scanError.title, message: scanError.message }
       : state.phase === 'success' && result
         ? { kind: 'done', sockets: result.sockets.length, durationMs: result.durationMs }
         : { kind: 'scanning' };
@@ -173,8 +176,8 @@ function App() {
   // What the table area shows when it has no rows (SPEC §6 states 1, 3, 4 and 6).
   function tableState(): ReactNode {
     if (result === null)
-      return state.phase === 'error' && state.error ? (
-        <ScanFailedState message={state.error.message} busy={isScanning} onRetry={retry} />
+      return state.phase === 'error' && scanError ? (
+        <ScanFailedState error={scanError} busy={isScanning} onRetry={retry} />
       ) : (
         <SkeletonRows />
       );
@@ -184,9 +187,9 @@ function App() {
 
   // State 6 with results kept: the latest scan failed, the earlier results stay below.
   const banner =
-    result !== null && state.error && state.lastSuccessfulScanAt && state.phase !== 'success' ? (
+    result !== null && scanError && state.lastSuccessfulScanAt && state.phase !== 'success' ? (
       <ScanFailedBanner
-        message={state.error.message}
+        error={scanError}
         since={formatClock(state.lastSuccessfulScanAt)}
         busy={isScanning}
         onRetry={retry}

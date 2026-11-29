@@ -183,9 +183,24 @@ describe('DetailsPanel', () => {
     expect(screen.queryByRole('region', { name: 'PID reused' })).toBeNull();
   });
 
-  it('other lookup failures show the backend message without the not-running notice', async () => {
-    renderPanel(8080, Promise.reject({ kind: 'internal', message: 'The worker stopped.' }));
-    expect(await screen.findByText('The worker stopped.')).toBeTruthy();
+  it('other lookup failures say what happened and what to do, without the not-running notice', async () => {
+    renderPanel(
+      8080,
+      Promise.reject({
+        kind: 'internal',
+        message: 'PortSleuth hit an internal error while reading the process details.',
+        detail: 'The details worker stopped unexpectedly: task 2 panicked',
+      }),
+    );
+    const note = (await screen.findByText(/^Couldn’t read process details\./)).closest('p')!;
+    expect(note.textContent).toBe(
+      'Couldn’t read process details. PortSleuth hit an internal error while reading the ' +
+        'process details. Refresh to read them again. If it keeps happening, restart ' +
+        'PortSleuth. The values below are from the scan.',
+    );
+    const details = document.querySelector('details')!;
+    expect(details.open).toBe(false);
+    expect(details.textContent).toContain('task 2 panicked');
     expect(screen.queryByRole('region', { name: 'Process not running' })).toBeNull();
   });
 

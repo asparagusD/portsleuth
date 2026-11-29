@@ -115,6 +115,12 @@
       "purpose": "Debug-protocol record: entry template plus one dated entry per investigated failure (cause, fix, tell-tale sign)"
     },
     {
+      "path": "docs/ERRORS.md",
+      "kind": "file",
+      "layer": "docs",
+      "purpose": "Error catalogue: every AppError kind and terminate outcome, where each appears, its message before and after C7.1, its detail, title and next step"
+    },
+    {
       "path": "docs/PROGRESS.md",
       "kind": "file",
       "layer": "docs",
@@ -580,6 +586,15 @@
       ]
     },
     {
+      "path": "src/components/ui/error-details.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Collapsed native <details> \"Details\" disclosure that shows raw OS text or codes under an error in mono, wrapping only where needed",
+      "externals": [
+        "lucide-react"
+      ]
+    },
+    {
       "path": "src/components/ui/icon.ts",
       "kind": "file",
       "layer": "ui",
@@ -626,7 +641,7 @@
       "path": "src/components/ui/toast.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Presentational toast (CSP-safe instead of sonner): tone dot, title, body, dismiss button; queue arrives in C6",
+      "purpose": "Presentational toast (CSP-safe instead of sonner): tone dot, title, body, an optional collapsed Details for raw OS text, dismiss button",
       "externals": [
         "lucide-react",
         "react"
@@ -719,6 +734,21 @@
       "purpose": "Pure details-panel helpers: bindingScope (All interfaces, Loopback only, This address only) and formatStarted (local day and time plus relative age, null when unreadable)"
     },
     {
+      "path": "src/lib/errors.test.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Tests describeError: a title and the message for every kind in every context, the next steps per scan error, details and terminate rules, detail passed through only when present, no empty message",
+      "externals": [
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/lib/errors.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Pure error wording for the UI: describeError gives each AppError a title, its backend message as a sentence, a next step for the scan, details or terminate context, and the raw detail; also asSentence"
+    },
+    {
       "path": "src/lib/filter.test.ts",
       "kind": "file",
       "layer": "frontend",
@@ -788,7 +818,7 @@
       "path": "src/lib/terminateToast.ts",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "TerminateTarget and ToastContent types, and the pure terminate-result toast: title and tone per outcome, the backend message as the body for refusals, \"PID N has ended\" plus only the ports the rescan shows free on success, and whether the list refreshed"
+      "purpose": "TerminateTarget and ToastContent types, and the pure terminate-result toast: title and tone per outcome, the backend message as the body for refusals, the raw Windows detail for failures, \"Terminate result unknown\" for an internal error, \"PID N has ended\" plus only the ports the rescan shows free on success, and whether the list refreshed"
     },
     {
       "path": "src/lib/types.ts",
@@ -1279,6 +1309,11 @@
     },
     {
       "from": "src/App.tsx",
+      "to": "src/lib/errors.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
       "to": "src/lib/filter.ts",
       "kind": "import"
     },
@@ -1369,6 +1404,11 @@
     },
     {
       "from": "src/components/DetailsPanel.tsx",
+      "to": "src/components/ui/error-details.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.tsx",
       "to": "src/components/ui/icon.ts",
       "kind": "import"
     },
@@ -1380,6 +1420,11 @@
     {
       "from": "src/components/DetailsPanel.tsx",
       "to": "src/lib/details.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.tsx",
+      "to": "src/lib/errors.ts",
       "kind": "import"
     },
     {
@@ -1474,12 +1519,22 @@
     },
     {
       "from": "src/components/TableStates.tsx",
+      "to": "src/components/ui/error-details.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TableStates.tsx",
       "to": "src/components/ui/icon.ts",
       "kind": "import"
     },
     {
       "from": "src/components/TableStates.tsx",
       "to": "src/components/ui/kbd.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TableStates.tsx",
+      "to": "src/lib/errors.ts",
       "kind": "import"
     },
     {
@@ -1618,6 +1673,16 @@
       "kind": "import"
     },
     {
+      "from": "src/components/ui/error-details.tsx",
+      "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/error-details.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
       "from": "src/components/ui/input.tsx",
       "to": "src/lib/utils.ts",
       "kind": "import"
@@ -1640,6 +1705,11 @@
     {
       "from": "src/components/ui/toast.tsx",
       "to": "src/components/ui/button.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/ui/toast.tsx",
+      "to": "src/components/ui/error-details.tsx",
       "kind": "import"
     },
     {
@@ -1788,6 +1858,21 @@
       "kind": "import"
     },
     {
+      "from": "src/lib/errors.test.ts",
+      "to": "src/lib/errors.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/errors.test.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/errors.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
       "from": "src/lib/filter.test.ts",
       "to": "src/lib/filter.ts",
       "kind": "import"
@@ -1870,6 +1955,11 @@
     {
       "from": "src/lib/sortGroups.ts",
       "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/terminateToast.ts",
+      "to": "src/lib/errors.ts",
       "kind": "import"
     },
     {

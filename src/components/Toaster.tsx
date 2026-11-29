@@ -30,6 +30,7 @@ export function Toaster({
           role={t.tone === 'ok' ? 'status' : 'alert'}
           tone={t.tone}
           title={t.title}
+          detail={t.detail}
           onDismiss={() => onDismiss(t.id)}
           className="pointer-events-auto"
         >
