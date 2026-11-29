@@ -545,8 +545,8 @@ uninstalls cleanly. The test report separates what was tested from what is unver
   `03afd29`; GitHub release https://github.com/asparagusD/portsleuth/releases/tag/v0.1.0
   (Latest, not a pre-release) with `PortSleuth_0.1.0_x64-setup.exe` (1,551,234 bytes, SHA-256
   `2d226bf1…eea07b`), `PortSleuth_0.1.0_x64_en-US.msi` (2,211,840 bytes, `da7b8fa2…140295`)
-  and `SHA256SUMS.txt`; GitHub's asset digests match. The SmartScreen warning on a downloaded
-  copy is still unverified.
+  and `SHA256SUMS.txt`; GitHub's asset digests match. SmartScreen on a downloaded copy, checked
+  afterwards: no warning appeared in two runs (TEST_REPORT R1, R2); README wording adjusted.
 
 ## Project status: PortSleuth v0.1.0 complete
 

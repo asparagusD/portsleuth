@@ -55,8 +55,9 @@ F2 …) point to those passes.
 ### Remains unverified
 
 1. Windows 10: nothing was run on it.
-2. The SmartScreen warning: a local build has no Mark of the Web; only a copy downloaded from
-   the release can show it.
+2. The SmartScreen warning as users meet it: on one PC a downloaded, Internet-marked copy
+   opened with no warning (R1, R2), but the mark was set by Claude Code rather than a browser,
+   and no browser download warning was checked. Whether SmartScreen warns elsewhere is unknown.
 3. The real "Permission denied" result of a terminate: Windows let the unelevated app end
    every candidate that PortSleuth does not protect (finding F1); automated tests only.
 4. The true "No listening ports" screen and the scan-failure states: browser mock and
@@ -297,7 +298,7 @@ after the dialog closed, absent in three repeat runs.
 
 | Check | Why | Planned |
 |---|---|---|
-| SmartScreen warning | A locally built installer has no Mark of the Web, so SmartScreen does not run; it can only be seen on a downloaded copy | After the release (C9.4) |
+| SmartScreen warning | A locally built installer has no Mark of the Web, so SmartScreen does not run; it can only be seen on a downloaded copy | Run after the release: no warning shown (R1, R2) |
 | Interactive (non-silent) install and uninstall | The silent install covers the same per-user steps; uninstall is part of the gate | C9.G |
 | MSI install | Built only; its WiX source sets `InstallScope="perMachine"`, so installing it needs administrator rights (not run). NSIS is the release installer | Not planned |
 
@@ -339,3 +340,26 @@ after the dialog closed, absent in three repeat runs.
   the switches kept as best-effort. Details in `docs/DEBUG_LOG.md`.
 - **F6:** whether the leftovers are removed by the interactive uninstall's "delete app data"
   option was not checked.
+
+## After the release: SmartScreen on the downloaded installer
+
+- **Date:** 2026-11-29, release `v0.1.0`; Windows 11 x64, unelevated; run by Claude Code at the
+  user's request. No SmartScreen value or policy set in the registry, so Windows' default
+  applies.
+- **Copy:** `PortSleuth_0.1.0_x64-setup.exe` downloaded from the release with
+  `gh release download` into an empty folder; SHA-256 equal to `SHA256SUMS.txt`. `gh` adds no
+  Mark of the Web, so Claude Code added the `Zone.Identifier` stream a browser writes
+  (`ZoneId=3`, the release page as `ReferrerUrl`, the asset URL as `HostUrl`).
+- **Method:** a UI Automation script watched for a SmartScreen window for 30 s, ready to read
+  it, press More info and then Don't run (never Run anyway), and to close the installer at once
+  if it started instead.
+
+| ID | How it was opened | Expected | Actual | Result |
+|---|---|---|---|---|
+| R1 | `Start-Process` (ShellExecute from PowerShell) | A SmartScreen warning for an unsigned, Internet-marked file | No SmartScreen window; the installer process started after 7.6 s and the script closed it before any page was used | Warning not shown |
+| R2 | `explorer.exe <file>` (as a double-click) | Same | No SmartScreen window; the installer started after 5.8 s and was closed | Warning not shown |
+
+After both runs nothing was installed: no `%LOCALAPPDATA%\PortSleuth`, no Start-menu shortcut,
+no uninstall entry. Why no warning appeared is not known: the reason could be this PC's
+SmartScreen configuration, the manually set mark, or SmartScreen's verdict for this file. The
+README now says a browser or SmartScreen may warn, and that this test saw no warning.

@@ -46,8 +46,10 @@ _Screenshots use the sample data of the browser preview (`npm run dev`), not a r
    adds PortSleuth to the Start menu. It does not ask for administrator rights.
 
 **The installer is not code-signed.** Signing needs a paid certificate, and PortSleuth costs
-nothing to build or use. Windows SmartScreen may therefore warn that the publisher is unknown.
-If you trust this download, choose **More info**, then **Run anyway**.
+nothing to build or use. Your browser or Windows SmartScreen may therefore warn about it, for
+example that the publisher is unknown. If you trust this download, choose **More info**, then
+**Run anyway** in SmartScreen. In a test on one Windows 11 PC with SmartScreen's default
+settings, opening the downloaded installer showed no warning at all, so you may not see one.
 
 PortSleuth needs the Microsoft Edge WebView2 runtime, which comes with Windows 11 and is
 usually present on Windows 10. If it is missing, the installer downloads it from Microsoft.
@@ -161,7 +163,7 @@ anywhere but its backend.
 - Reduced motion and the screen-reader output were checked at the code and accessibility-tree
   level. They were not seen with the Windows setting on or heard through Narrator.
 - The Windows title bar follows the Windows theme, not the theme chosen in PortSleuth.
-- The installer is unsigned, so SmartScreen may warn about it (see Install).
+- The installer is unsigned, so your browser or SmartScreen may warn about it (see Install).
 - Microsoft's WebView2 component opens one HTTPS connection at startup that PortSleuth cannot
   turn off, and the switches that stop its later connections are best-effort (see Privacy).
 
