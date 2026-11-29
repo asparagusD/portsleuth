@@ -932,6 +932,15 @@
       ]
     },
     {
+      "path": "src/styles/contrast.test.ts",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "WCAG AA contrast test read from tokens.css in both themes: OKLCH to sRGB, tints composited over their surface, 4.5:1 for every text pair the UI draws and 3:1 for focus rings, control borders, icons and status dots",
+      "externals": [
+        "vitest"
+      ]
+    },
+    {
       "path": "src/styles/fonts.css",
       "kind": "file",
       "layer": "ui",
@@ -2060,6 +2069,11 @@
     {
       "from": "src/state/useToasts.ts",
       "to": "src/lib/terminateToast.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/styles/contrast.test.ts",
+      "to": "src/styles/tokens.css?raw (unresolved)",
       "kind": "import"
     },
     {

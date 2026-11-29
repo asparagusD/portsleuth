@@ -473,6 +473,7 @@ Made during C7:
 | Error wording | Rust message = what happened and why, when known; `errors.ts` adds the title and the next step by kind and place (scan, details, terminate); no guessed causes. Catalogue in `docs/ERRORS.md` | C7.1b |
 | Unknown terminate result | A terminate whose worker crashed is "Terminate result unknown", not "did not end": it may have run. A bridge failure keeps "did not end", since the command never ran | C7.1b |
 | Status-bar failure | The error's short title only (e.g. "The scan took too long"), never truncated before the warnings; title and message on hover | C7.1b |
+| Light status colours | `--ok`, `--warn`, `--denied`, `--error`/`--danger` in the light theme 2 to 4 points darker in OKLCH lightness (warn chroma 0.098, in gamut), so each tag passes 4.5:1 on its 14% tint over bg, white and the selected row; the dark theme already passed every pair. `design/HANDOFF_SUMMARY.md` keeps the handoff's values as a record | C7.2a |
 
 Open (decide when the chunk starts):
 

@@ -133,5 +133,6 @@
   "docs/ERRORS.md": "Error catalogue: every AppError kind and terminate outcome, where each appears, its message before and after C7.1, its detail, title and next step",
   "src/lib/errors.ts": "Pure error wording for the UI: describeError gives each AppError a title, its backend message as a sentence, a next step for the scan, details or terminate context, and the raw detail; also asSentence",
   "src/lib/errors.test.ts": "Tests describeError: a title and the message for every kind in every context, the next steps per scan error, details and terminate rules, detail passed through only when present, no empty message",
-  "src/components/ui/error-details.tsx": "Collapsed native <details> \"Details\" disclosure that shows raw OS text or codes under an error in mono, wrapping only where needed"
+  "src/components/ui/error-details.tsx": "Collapsed native <details> \"Details\" disclosure that shows raw OS text or codes under an error in mono, wrapping only where needed",
+  "src/styles/contrast.test.ts": "WCAG AA contrast test read from tokens.css in both themes: OKLCH to sRGB, tints composited over their surface, 4.5:1 for every text pair the UI draws and 3:1 for focus rings, control borders, icons and status dots"
 }
