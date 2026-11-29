@@ -539,6 +539,14 @@ uninstalls cleanly. The test report separates what was tested from what is unver
 - [x] C9.4 release: project marked complete and final report sent. The PR, merge, rebuild from
   `main`, `v0.1.0` tag and GitHub release run only after the user replies "release"; the release
   URL is recorded afterwards in a `docs(progress)` commit on `main`.
+- **Released** 2026-11-29 after the user's "release": PR #12 merged as `03afd29`
+  (`merge(C9): release v0.1.0`, CI green); installers rebuilt from `03afd29` (release exe
+  re-checked: rows, strict CSP, no mock, no token preview); annotated tag `v0.1.0` on
+  `03afd29`; GitHub release https://github.com/asparagusD/portsleuth/releases/tag/v0.1.0
+  (Latest, not a pre-release) with `PortSleuth_0.1.0_x64-setup.exe` (1,551,234 bytes, SHA-256
+  `2d226bf1…eea07b`), `PortSleuth_0.1.0_x64_en-US.msi` (2,211,840 bytes, `da7b8fa2…140295`)
+  and `SHA256SUMS.txt`; GitHub's asset digests match. The SmartScreen warning on a downloaded
+  copy is still unverified.
 
 ## Project status: PortSleuth v0.1.0 complete
 

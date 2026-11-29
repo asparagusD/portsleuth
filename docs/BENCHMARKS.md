@@ -61,6 +61,8 @@ Target "no growth": met (warm-up, then flat). Most of the working set is WebView
 | 2026-11-29 | C9.1 | MSI, unsigned: `PortSleuth_0.1.0_x64_en-US.msi` (2,211,840 bytes) | 2.11 | not installed |
 | 2026-11-29 | F3 fix | NSIS, rebuilt with the WebView2 switches (1,551,228 bytes; app exe 4,498,432 bytes) | 1.48 | not installed |
 | 2026-11-29 | F3 fix | MSI, rebuilt (2,211,840 bytes) | 2.11 | not installed |
+| 2026-11-29 | v0.1.0 (`03afd29`) | NSIS, release asset (1,551,234 bytes) | 1.48 | not installed (same app as the F3 fix build) |
+| 2026-11-29 | v0.1.0 (`03afd29`) | MSI, release asset (2,211,840 bytes) | 2.11 | not installed |
 
 Both from `npm run tauri build` (release profile, LTO); the app exe alone is 4,497,920 bytes
 (4.29 MB). Sizes in MiB as reported by the bundler. WebView2 is not bundled (the installer's
