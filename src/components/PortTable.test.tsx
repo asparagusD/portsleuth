@@ -46,7 +46,10 @@ describe('PortTable', () => {
     const denied = bodyRows()[3]!; // 5432: PID known, access denied
     const label = within(denied).getByText('Unknown process');
     expect(label.getAttribute('title')).toMatch(/did not let PortSleuth read this process/);
-    expect(within(denied).getByText('Partial')).toBeTruthy();
+    // A calm neutral tag, not a warning colour (critique round 2, PRODUCT.md principle 4).
+    const partial = within(denied).getByText('Partial');
+    expect(partial.className).toContain('border-line-strong');
+    expect(partial.className).not.toContain('text-warn');
     expect(within(denied).getByText('Unavailable')).toBeTruthy(); // user
     const noPid = bodyRows()[5]!; // 9229: no owning PID reported
     expect(within(noPid).getByText('Unknown process').getAttribute('title')).toMatch(

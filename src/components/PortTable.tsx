@@ -127,11 +127,10 @@ function ProcessCell({ g }: { g: BindingGroup }) {
           {name}
         </span>
       )}
-      {partial && (
-        <Badge variant="warn" title={PARTIAL_TITLE}>
-          Partial
-        </Badge>
-      )}
+      {/* Neutral, not warn: unelevated, most system processes are partial, and that must read
+          as normal (PRODUCT.md principle 4). Real data showed amber on 8 of 15 rows, outshouting
+          the user's own processes (critique round 2). The panel keeps the status colour. */}
+      {partial && <Badge title={PARTIAL_TITLE}>Partial</Badge>}
     </span>
   );
 }
