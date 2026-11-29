@@ -1,0 +1,296 @@
+//! The termination guard (docs/SPEC.md §5.5, CLAUDE.md constraint 3): a pure decision made
+//! from what the OS reports about the process right now and the identity captured at scan
+//! time. No OS calls happen here; the caller reads the process and acts on the answer.
+
+use crate::models::ProcessIdentity;
+
+/// The process as read right before terminating. `None` fields could not be read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProcessSnapshot {
+    pub pid: u32,
+    /// RFC 3339 UTC, to the second, in the same form as `ProcessIdentity::start_time`.
+    pub start_time: Option<String>,
+    pub exe_path: Option<String>,
+}
+
+/// Why a termination is refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DenyReason {
+    /// No process with this PID is running any more.
+    AlreadyExited,
+    /// The PID is PortSleuth's own.
+    SelfProtection,
+    /// PID 0 (System Idle Process) or PID 4 (System).
+    SystemProcess,
+    /// A critical Windows process: one of `CRITICAL_NAMES` running from System32.
+    CriticalProcess,
+    /// The start time or path differs from the scan, or can no longer be read.
+    IdentityChanged,
+}
+
+/// Critical Windows processes (CLAUDE.md constraint 3), refused when they run from System32.
+pub const CRITICAL_NAMES: [&str; 6] = [
+    "csrss.exe",
+    "wininit.exe",
+    "winlogon.exe",
+    "services.exe",
+    "lsass.exe",
+    "smss.exe",
+];
+
+/// Decides whether the process may be terminated. Checks run strongest first: PID 0/4 and
+/// PortSleuth itself (even if the process can't be read), then a gone process, then a
+/// critical process by its current path, then the identity. Anything that can't be confirmed
+/// is refused.
+pub fn check_termination_allowed(
+    current: Option<ProcessSnapshot>,
+    expected: &ProcessIdentity,
+    self_pid: u32,
+) -> Result<(), DenyReason> {
+    let pids = || std::iter::once(expected.pid).chain(current.as_ref().map(|c| c.pid));
+    if pids().any(|pid| pid == 0 || pid == 4) {
+        return Err(DenyReason::SystemProcess);
+    }
+    if pids().any(|pid| pid == self_pid) {
+        return Err(DenyReason::SelfProtection);
+    }
+    let current = current.ok_or(DenyReason::AlreadyExited)?;
+    if current.exe_path.as_deref().is_some_and(is_critical) {
+        return Err(DenyReason::CriticalProcess);
+    }
+    let same_start = current.start_time.as_deref() == Some(expected.start_time.as_str());
+    let same_path = current
+        .exe_path
+        .as_deref()
+        .is_some_and(|path| path.to_lowercase() == expected.exe_path.to_lowercase());
+    if current.pid != expected.pid || !same_start || !same_path {
+        return Err(DenyReason::IdentityChanged);
+    }
+    Ok(())
+}
+
+/// True for a critical name anywhere under `<drive>:\Windows\System32`, compared without case.
+/// Any drive counts because this pure check cannot read %SystemRoot%; that only ever refuses
+/// more, never less, than "C:\Windows\System32".
+fn is_critical(exe_path: &str) -> bool {
+    let path = exe_path.to_lowercase();
+    let path = path.strip_prefix(r"\\?\").unwrap_or(&path);
+    let Some((dir, name)) = path.rsplit_once('\\') else {
+        return false;
+    };
+    let mut drive = dir.chars();
+    let on_drive = drive.next().is_some_and(|c| c.is_ascii_alphabetic());
+    let rest = drive.as_str();
+    let under_system32 = rest == r":\windows\system32" || rest.starts_with(r":\windows\system32\");
+    on_drive && under_system32 && CRITICAL_NAMES.contains(&name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ME: u32 = 7720;
+    const NODE: &str = r"C:\Program Files\nodejs\node.exe";
+    const STARTED: &str = "2026-11-29T08:14:03Z";
+
+    fn identity(pid: u32, exe: &str) -> ProcessIdentity {
+        ProcessIdentity {
+            pid,
+            start_time: STARTED.to_owned(),
+            exe_path: exe.to_owned(),
+        }
+    }
+
+    fn snapshot(pid: u32, exe: &str) -> Option<ProcessSnapshot> {
+        Some(ProcessSnapshot {
+            pid,
+            start_time: Some(STARTED.to_owned()),
+            exe_path: Some(exe.to_owned()),
+        })
+    }
+
+    fn check(
+        current: Option<ProcessSnapshot>,
+        expected: &ProcessIdentity,
+    ) -> Result<(), DenyReason> {
+        check_termination_allowed(current, expected, ME)
+    }
+
+    #[test]
+    fn a_normal_matching_process_is_allowed() {
+        assert_eq!(check(snapshot(18452, NODE), &identity(18452, NODE)), Ok(()));
+    }
+
+    #[test]
+    fn a_process_that_is_gone_has_already_exited() {
+        assert_eq!(
+            check(None, &identity(18452, NODE)),
+            Err(DenyReason::AlreadyExited)
+        );
+    }
+
+    #[test]
+    fn portsleuth_never_terminates_itself() {
+        let me = r"C:\Program Files\PortSleuth\portsleuth.exe";
+        // Even with a perfect identity match.
+        assert_eq!(
+            check(snapshot(ME, me), &identity(ME, me)),
+            Err(DenyReason::SelfProtection)
+        );
+    }
+
+    #[test]
+    fn pid_0_and_pid_4_are_system_processes() {
+        for pid in [0, 4] {
+            let exe = r"C:\Windows\System32\ntoskrnl.exe";
+            assert_eq!(
+                check(snapshot(pid, exe), &identity(pid, exe)),
+                Err(DenyReason::SystemProcess),
+                "PID {pid}"
+            );
+            // Refused before anything else, even when the process can't be read.
+            assert_eq!(
+                check(None, &identity(pid, exe)),
+                Err(DenyReason::SystemProcess),
+                "PID {pid}, unread"
+            );
+        }
+    }
+
+    #[test]
+    fn every_critical_windows_process_in_system32_is_refused() {
+        for name in [
+            "csrss.exe",
+            "wininit.exe",
+            "winlogon.exe",
+            "services.exe",
+            "lsass.exe",
+            "smss.exe",
+        ] {
+            let exe = format!(r"C:\Windows\System32\{name}");
+            assert_eq!(
+                check(snapshot(812, &exe), &identity(812, &exe)),
+                Err(DenyReason::CriticalProcess),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_critical_match_ignores_case() {
+        let exe = r"c:\WINDOWS\system32\LSASS.EXE";
+        assert_eq!(
+            check(snapshot(812, exe), &identity(812, exe)),
+            Err(DenyReason::CriticalProcess)
+        );
+    }
+
+    #[test]
+    fn a_critical_process_on_another_system_drive_is_refused() {
+        // The pure guard has no %SystemRoot%, so any drive's \Windows\System32 counts.
+        let exe = r"D:\Windows\System32\winlogon.exe";
+        assert_eq!(
+            check(snapshot(812, exe), &identity(812, exe)),
+            Err(DenyReason::CriticalProcess)
+        );
+    }
+
+    #[test]
+    fn a_critical_process_with_a_long_path_prefix_is_refused() {
+        let exe = r"\\?\C:\Windows\System32\csrss.exe";
+        assert_eq!(
+            check(snapshot(812, exe), &identity(812, exe)),
+            Err(DenyReason::CriticalProcess)
+        );
+    }
+
+    #[test]
+    fn the_same_name_outside_system32_is_not_critical() {
+        for exe in [
+            r"C:\tools\lsass.exe",
+            r"C:\Windows\lsass.exe",
+            r"C:\Windows\SysWOW64\services.exe",
+            r"C:\Users\dev\Windows\System32x\smss.exe",
+        ] {
+            assert_eq!(
+                check(snapshot(9100, exe), &identity(9100, exe)),
+                Ok(()),
+                "{exe}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_non_critical_name_in_system32_is_not_critical() {
+        let exe = r"C:\Windows\System32\svchost.exe";
+        assert_eq!(check(snapshot(1772, exe), &identity(1772, exe)), Ok(()));
+    }
+
+    #[test]
+    fn a_different_start_time_means_the_identity_changed() {
+        let mut current = snapshot(18452, NODE).unwrap();
+        current.start_time = Some("2026-11-29T09:40:51Z".to_owned());
+        assert_eq!(
+            check(Some(current), &identity(18452, NODE)),
+            Err(DenyReason::IdentityChanged)
+        );
+    }
+
+    #[test]
+    fn a_different_exe_path_means_the_identity_changed() {
+        assert_eq!(
+            check(
+                snapshot(18452, r"C:\Python312\python.exe"),
+                &identity(18452, NODE)
+            ),
+            Err(DenyReason::IdentityChanged)
+        );
+    }
+
+    #[test]
+    fn an_exe_path_differing_only_in_case_is_the_same_process() {
+        assert_eq!(
+            check(
+                snapshot(18452, r"c:\program files\NODEJS\node.EXE"),
+                &identity(18452, NODE)
+            ),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn an_unreadable_start_time_or_path_means_the_identity_changed() {
+        let mut no_start = snapshot(18452, NODE).unwrap();
+        no_start.start_time = None;
+        assert_eq!(
+            check(Some(no_start), &identity(18452, NODE)),
+            Err(DenyReason::IdentityChanged)
+        );
+        let mut no_path = snapshot(18452, NODE).unwrap();
+        no_path.exe_path = None;
+        assert_eq!(
+            check(Some(no_path), &identity(18452, NODE)),
+            Err(DenyReason::IdentityChanged)
+        );
+    }
+
+    #[test]
+    fn a_snapshot_of_another_pid_means_the_identity_changed() {
+        assert_eq!(
+            check(snapshot(18456, NODE), &identity(18452, NODE)),
+            Err(DenyReason::IdentityChanged)
+        );
+    }
+
+    #[test]
+    fn a_pid_now_owned_by_a_critical_process_is_refused_as_critical() {
+        // Both refuse; the stronger reason wins so the message names the real danger.
+        assert_eq!(
+            check(
+                snapshot(812, r"C:\Windows\System32\lsass.exe"),
+                &identity(812, NODE)
+            ),
+            Err(DenyReason::CriticalProcess)
+        );
+    }
+}

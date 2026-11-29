@@ -7,6 +7,8 @@ use crate::models::{PingResponse, ProcessDetails, ScanResult};
 use crate::platform;
 use crate::scan;
 
+pub mod terminate_guard;
+
 /// Lists every listening TCP socket with its owning process. Async plus `spawn_blocking`, so
 /// it never runs on the main (UI) thread; the scan itself has a 5 s budget.
 #[tauri::command]

@@ -279,13 +279,19 @@
       "path": "src-tauri/src/commands/mod.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri commands, the whole IPC surface: ping, async scan_listening_ports and get_process_details on blocking workers, and read-only is_main_window_minimized (query error counts as not minimised); errors are AppError; Windows tests read our own process",
+      "purpose": "Tauri commands, the whole IPC surface (plus the terminate_guard submodule): ping, async scan_listening_ports and get_process_details on blocking workers, and read-only is_main_window_minimized (query error counts as not minimised); errors are AppError; Windows tests read our own process",
       "commandsDefined": [
         "get_process_details",
         "is_main_window_minimized",
         "ping",
         "scan_listening_ports"
       ]
+    },
+    {
+      "path": "src-tauri/src/commands/terminate_guard.rs",
+      "kind": "file",
+      "layer": "commands",
+      "purpose": "Pure termination guard (SPEC §5.5, constraint 3): check_termination_allowed(current snapshot, scan-time identity, own PID) refuses PID 0/4, PortSleuth itself, a gone process, csrss/wininit/winlogon/services/lsass/smss in System32 on any drive (path under X:/Windows/System32, case-insensitive), and a changed or unreadable start time or path; no OS calls; one test per rule"
     },
     {
       "path": "src-tauri/src/details.rs",
@@ -303,7 +309,7 @@
       "path": "src-tauri/src/lib.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri builder: debug-only env_logger, declares the backend modules (platform, scan and details public), registers ping, scan_listening_ports, is_main_window_minimized and get_process_details, runs the app; test asserts the window config",
+      "purpose": "Tauri builder: debug-only env_logger, declares the backend modules (platform, scan and details public; terminate_guard re-exported), registers ping, scan_listening_ports, is_main_window_minimized and get_process_details, runs the app; test asserts the window config",
       "commandsRegistered": [
         "get_process_details",
         "is_main_window_minimized",
@@ -933,6 +939,11 @@
   "edges": [
     {
       "from": "src-tauri/src/commands/mod.rs",
+      "to": "src-tauri/src/commands/terminate_guard.rs",
+      "kind": "mod"
+    },
+    {
+      "from": "src-tauri/src/commands/mod.rs",
       "to": "src-tauri/src/details.rs",
       "kind": "use"
     },
@@ -954,6 +965,11 @@
     {
       "from": "src-tauri/src/commands/mod.rs",
       "to": "src-tauri/src/scan.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/commands/terminate_guard.rs",
+      "to": "src-tauri/src/models.rs",
       "kind": "use"
     },
     {

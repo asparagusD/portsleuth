@@ -238,7 +238,29 @@ Gate: G2 *(proposed)*: only a disposable test process can be terminated, and onl
 confirmation. Protected, exited, identity-changed and denied cases each refuse with the right
 message. PortSleuth cannot terminate itself. The manual pass is done by the user.
 
-- [ ] C6.1 guard
+Plan approved 2026-11-29: about 1,550 lines in about 10 commits, honest estimate 3.75 h (25% over
+the planned 3 h, under the 50% stop rule). One process handle is held from the identity check
+to `TerminateProcess`, so the PID cannot be reused in between; start times are compared at the
+scan's one-second precision (sysinfo's own conversion, checked by a test in C6.2b).
+
+- **C6.1** (~190): pure guard with one test per rule. The C6.1 brief fixed its shape:
+  `commands/terminate_guard.rs`, `check_termination_allowed(current, expected, self_pid)` with
+  `DenyReason` AlreadyExited, SelfProtection, SystemProcess, CriticalProcess, IdentityChanged.
+  The details-panel tier (allowed, caution, protected, unverifiable) moves to C6.2c.
+- **C6.2a** (~200): `terminate` in the platform adapter, `platform/windows/terminate.rs`,
+  Linux stub, new error kinds; fake-adapter tests.
+- **C6.2b** (~190): Windows integration tests on child processes the test starts itself
+  (terminated, stale start time, stale path, exited, self, denied via a self-locked helper).
+- **C6.2c** (~200): `terminate_process(pid, expected)` command, permission and capability,
+  `termination` tier on `ProcessDetails`, `api.ts`, mock `?terminate=`; baseline tests (one
+  `TerminateProcess` call site, no shell, `runas` or privilege changes).
+- **C6.3** (~200): `TerminateDialog.tsx`: Cancel focused, Esc cancels, Enter never terminates.
+- **C6.4a** (~200): `useTerminate.ts` and `Toaster.tsx`. **C6.4b** (~180): wiring in App and
+  the details panel, rescan after the outcome, auto-refresh, F5 and arrows paused in the dialog.
+- **C6.5** (~110): manual pass (needs you) with `examples/locked_listener.rs` for the denied case.
+- **C6.G** (~40): gate G2, a table of every rule against its test.
+
+- [x] C6.1 guard
 - [ ] C6.2 command
 - [ ] C6.3 dialog
 - [ ] C6.4 wiring
@@ -353,10 +375,21 @@ Made at the start of C4 (approved 2026-11-29):
 | State copy | Handoff copy kept where factual; the scan-failed text shows the backend's own message instead of the handoff's guessed cause ("Windows didn't return the TCP listener table"); no-match names the active search or filter | C4.5 |
 | Status-bar warnings | `ScanResult.warnings` word for word, quiet tertiary text without the triangle (D2), cut to one line with the full text on hover; it gives way before the scan status | C4.5 |
 
+Made at the start of C6 (approved 2026-11-29):
+
+| Decision | Value | Where |
+|---|---|---|
+| Terminate result (D1) | Refusals are new AppError kinds (access denied, exited, identity changed, protected, invalid request); success is `OperationResult` | C6.2a |
+| Success toast (D2) | SHAPE title, termination-safety body; "Port P is free" only when the rescan no longer lists P | C6.4 |
+| Wait for exit (D3) | Up to 2 s after `TerminateProcess`; if still running, "Terminate requested; still exiting", no retry | C6.2a |
+| Access denied (D4) | Explanation only, no "relaunch as admin" control | C6.4 |
+| Critical-process path | Any drive's `\Windows\System32` and its subfolders, case-insensitive: the pure guard has no %SystemRoot%, so it refuses more than `C:\Windows\System32`, never less | C6.1 |
+
 Open (decide when the chunk starts):
 
 - ~~C2.2: IP Helper access through Microsoft's `windows` crate (`GetExtendedTcpTable`, proposed)
   or a wrapper crate.~~ Decided at C2 start: `windows` crate.
 - ~~C4.4: pause auto-refresh while the details panel or terminate dialog is open.~~ Decided
   in CD1.3: dialog and hidden window only.
-- C6: on access denied, explanation only, with no "relaunch as admin" control (proposed).
+- ~~C6: on access denied, explanation only, with no "relaunch as admin" control (proposed).~~
+  Decided at C6 start (D4).
