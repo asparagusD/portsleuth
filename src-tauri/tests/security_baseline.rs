@@ -202,6 +202,34 @@ fn installer_is_unsigned_per_user_and_has_no_updater() {
 }
 
 #[test]
+fn webview2_background_networking_stays_off() {
+    // Setting additionalBrowserArgs replaces wry's defaults, so they are listed again here.
+    // These switches stop WebView2's periodic background connections (C9.3 finding F3).
+    let conf = conf();
+    let args: Vec<&str> = conf["app"]["windows"][0]["additionalBrowserArgs"]
+        .as_str()
+        .expect("the main window sets additionalBrowserArgs")
+        .split_whitespace()
+        .collect();
+    for required in [
+        "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection",
+        "--disable-background-networking",
+        "--disable-component-update",
+        "--disable-domain-reliability",
+        "--no-pings",
+    ] {
+        assert!(
+            args.contains(&required),
+            "additionalBrowserArgs must keep {required}"
+        );
+    }
+    assert!(
+        !args.iter().any(|a| a.starts_with("--remote-debugging")),
+        "no remote debugging in the shipped config"
+    );
+}
+
+#[test]
 fn app_version_matches_in_every_manifest() {
     let conf = conf();
     let version = conf["version"]

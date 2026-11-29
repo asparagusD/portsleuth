@@ -128,10 +128,19 @@ Ending a process loses its unsaved work, so PortSleuth makes it deliberate:
 
 ## Privacy
 
-PortSleuth works entirely on your PC. It makes no network connections and has no telemetry,
-analytics, accounts or cloud services. It never reads command lines, environment variables or
-other secrets of the processes it lists. The only thing it stores is your theme choice, in the
-app's local storage.
+PortSleuth works entirely on your PC. Its own code makes no network connections and has no
+telemetry, analytics, accounts or cloud services: the window may only talk to PortSleuth's
+backend, and the backend contains no networking code. It never reads command lines,
+environment variables or other secrets of the processes it lists. The only thing it stores is
+your theme choice, in the app's local storage.
+
+The window itself is drawn by Microsoft Edge WebView2, a Windows component that PortSleuth
+does not control. In testing, a WebView2 process started by PortSleuth opened one HTTPS
+connection to a remote address within a few seconds of launch. Who receives it and what it
+sends have not been identified. PortSleuth turns off WebView2's background networking,
+component updates, reporting and pings, which stopped a second connection that otherwise
+followed about a minute later. PortSleuth's own page is not allowed to connect anywhere but
+its backend.
 
 ## Known limitations
 
@@ -146,6 +155,8 @@ app's local storage.
   level. They were not seen with the Windows setting on or heard through Narrator.
 - The Windows title bar follows the Windows theme, not the theme chosen in PortSleuth.
 - The installer is unsigned, so SmartScreen may warn about it (see Install).
+- Microsoft's WebView2 component opens one HTTPS connection at startup that PortSleuth cannot
+  turn off (see Privacy).
 
 What was tested, where and how is recorded in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
 

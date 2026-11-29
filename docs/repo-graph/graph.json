@@ -424,13 +424,13 @@
       "path": "src-tauri/tauri.conf.json",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Tauri app config: PortSleuth window (1200x760, min 960x600), strict prod CSP, dev CSP, frozen prototype, explicit capability list, dev/build hooks, unsigned per-user NSIS and MSI bundle with metadata and icons"
+      "purpose": "Tauri app config: PortSleuth window (1200x760, min 960x600, WebView2 background networking off), strict prod CSP, dev CSP, frozen prototype, explicit capability list, dev/build hooks, unsigned per-user NSIS and MSI bundle with metadata and icons"
     },
     {
       "path": "src-tauri/tests/security_baseline.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Integration tests guarding the security baseline: no plugins, no broad permissions, each command in build.rs and allow-listed, strict CSPs, frozen prototype, no command-line/environment/memory reads in src, TerminateProcess called from one file with no shell, taskkill, runas or privilege change, terminate_process takes exactly (pid, expected), unsigned per-user installer with no updater, one version in all manifests"
+      "purpose": "Integration tests guarding the security baseline: no plugins, no broad permissions, each command in build.rs and allow-listed, strict CSPs, frozen prototype, no command-line/environment/memory reads in src, TerminateProcess called from one file with no shell, taskkill, runas or privilege change, terminate_process takes exactly (pid, expected), unsigned per-user installer with no updater, WebView2 background-networking switches kept, one version in all manifests"
     },
     {
       "path": "src/App.test.tsx",

@@ -624,6 +624,7 @@ Made at the start of C9 (approved 2026-11-29):
 | WebView2 install mode | Tauri default `downloadBootstrapper`: the installer fetches WebView2 from Microsoft only when it is missing; stated in the README. The app itself makes no network calls | C9.1 |
 | Gate G3 platform | Windows 11 x64 verified; Windows 10 listed as unverified instead of claimed | C9.G |
 | Release type | Normal "Latest" release, unsigned build stated at the top of the notes | C9.4 |
+| WebView2 network (finding F3) | Window `additionalBrowserArgs` turns off background networking, component updates, domain reliability and pings (wry's default `--disable-features` kept); README states the one launch connection WebView2 still makes. User decision 2026-11-29 | C9.3 fix |
 | Installers | NSIS per user (no UAC) is the release installer; MSI also built when it builds cleanly (C9.1 brief). Placeholder template icons replaced by the app mark; macOS and Store icons dropped | C9.1 |
 
 Open (decide when the chunk starts):

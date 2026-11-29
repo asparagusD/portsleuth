@@ -49,7 +49,7 @@ F2 …) point to those passes.
 | Process details are visible | Tested-Pass | Claude | dev build, installed | 7, I6 |
 | Termination requires explicit confirmation | Tested-Pass | Claude | dev build, installed, automated | Dialog with Cancel focused, Esc cancels (C1, I7); "cancel never calls the backend" App test |
 | Termination is validated and reports success/failure | Tested-Pass | Claude | dev build, installed, automated | Success (8b, F4), already exited (11a), more privileged refused (E1b), self refused (12a). "Access denied" only in automated tests |
-| No paid API, account, cloud service or hosted backend | Tested-Pass | Claude | automated, installed | Nothing to sign up for or pay; no plugins and IPC as the only `connect-src` (security baseline tests); a fetch blocked by the CSP in the release exe (I2); no network crate in `Cargo.toml`. **But see finding F3:** PortSleuth's WebView2 processes connect to remote HTTPS addresses on their own (F5) |
+| No paid API, account, cloud service or hosted backend | Tested-Pass | Claude | automated, installed | Nothing to sign up for or pay; no plugins and IPC as the only `connect-src` (security baseline tests); a fetch blocked by the CSP in the release exe (I2); no network crate in `Cargo.toml`. **But see finding F3:** PortSleuth's WebView2 processes connected to remote HTTPS addresses on their own (F5); after the fix one connection at launch remains (F5b) |
 | The README explains installation, permissions, limitations and supported OSes | Tested-Pass | Claude | review | `README.md` sections Install, Permissions, Known limitations, Supported platforms (C9.2) |
 
 ### Remains unverified
@@ -75,7 +75,9 @@ F2 …) point to those passes.
 13. Linux: not built.
 14. The interactive uninstall from Settings, including its "delete app data" option: only the
     silent uninstall was run (F6).
-15. Who receives the WebView2 connections (finding F3) and what they carry: not identified.
+15. Who receives WebView2's launch connection (finding F3) and what it carries: not
+    identified. Whether the switches also hold on Windows 10 or other WebView2 versions: not
+    checked.
 
 ## C4.6: core scan, search and refresh flow
 
@@ -317,6 +319,7 @@ after the dialog closed, absent in three repeat runs.
 | F3 | Search in the release build (test 6) | One row for `3001`; Esc restores all | Ctrl+F focused the search; `3001` left only "Port 3001, node.exe"; Esc brought back all 21 rows | Pass |
 | F4 | Terminate after confirmation in the release build (test 8) | Process B ends; toast; A untouched | Dialog "Terminate node.exe?", B's PID, path, "Ports held 3001", warning. After Terminate node.exe: toast "node.exe terminated / PID … has ended. Port 3001 is free. The list has been refreshed."; 3001 row gone; 3000 row kept; process B exited, process A still running | Pass |
 | F5 | Network activity of PortSleuth's process tree | No remote connection (constraint 6) | Watcher on `Get-NetTCPConnection` for `portsleuth.exe` and its descendants, every 0.25–1 s. In four normal runs of the release exe (no debug port, 60–75 s each), a `msedgewebview2.exe` child opened HTTPS connections to remote addresses within 1–4 s of launch and again at about 60 s (`40.104.122.162`, `40.99.95.114`, `150.171.22.17`, `150.171.28.11`, port 443). `portsleuth.exe` itself opened none. During the F1–F4 run only the debug port's own loopback connections were seen | **Fail** (finding F3) |
+| F5b | Network activity after the fix (WebView2 switches in `additionalBrowserArgs`) | No periodic connection; at most the launch connection | Same watcher, three normal runs of the rebuilt release exe, 90 s each: one HTTPS connection per run by a `msedgewebview2.exe` child at +2.6 to +4.1 s (`40.99.33.162` twice, `40.104.210.2`, port 443), nothing after it; `portsleuth.exe` none. The rebuilt exe still shows its rows, keeps the strict CSP and ignores `?preview=token-preview` | Pass for the fix; the launch connection remains (finding F3) |
 | F6 | Uninstall | No UAC; program, shortcut and uninstall entry removed | Silent `uninstall.exe /S`: exit 0, `consent.exe` never seen; install folder, Start-menu shortcut and the HKCU uninstall entry removed. Left behind: `HKCU\Software\PortSleuth\PortSleuth` (the install folder path) and the WebView2 data folder `%LOCALAPPDATA%\dev.portsleuth.app` (48.7 MiB, created 2026-11-28 by dev runs, which share the identifier; a silent uninstall keeps app data) | Pass, with leftovers |
 
 ### Findings
@@ -328,8 +331,11 @@ after the dialog closed, absent in three repeat runs.
   `--disable-background-networking --disable-component-update --disable-domain-reliability
   --no-pings` (with Tauri's default `--disable-features` list) through
   `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` removed the connection at about 60 s but not the one
-  at launch (one run each way). This contradicts constraint 6 and the README's "makes no
-  network connections" as written; how to handle it was put to the user. Details in
+  at launch (one run each way). This contradicted constraint 6 and the README's "makes no
+  network connections". **Handled** (user decision): the switches are now the main window's
+  `additionalBrowserArgs`, guarded by a security-baseline test, and the README says that
+  PortSleuth's own code makes no connections but WebView2 opens one at launch (F5b). The
+  launch connection remains and is listed as a known limitation. Details in
   `docs/DEBUG_LOG.md`.
 - **F6:** whether the leftovers are removed by the interactive uninstall's "delete app data"
   option was not checked.

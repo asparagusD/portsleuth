@@ -33,10 +33,16 @@ newest first. The fix commit hash goes in the entry once it exists.
   gave no name, so the receiver is not identified.
 - Root cause: not confirmed. The WebView2 runtime's own network use, at least partly its
   background networking.
-- Fix: none yet. Options put to the user: change the README's privacy wording and the
-  limitation, and/or set those switches as `additionalBrowserArgs` on the window (removes the
-  60 s connection only, needs a rebuild and a new security-baseline rule). No switch was added
-  without evidence that it exists and works.
+- Fix (user decision: switches plus an honest README): the main window's
+  `additionalBrowserArgs` is wry's default `--disable-features=…` list plus
+  `--disable-background-networking --disable-component-update --disable-domain-reliability
+  --no-pings`; the default list is repeated because setting the field replaces it (wry 0.57.2
+  `webview2/mod.rs`). New baseline test `webview2_background_networking_stays_off`. README
+  Privacy and Known limitations now say WebView2 opens one connection at launch. Commit
+  `fix(build): turn off WebView2 background networking`.
+- Verified: rebuilt release, three 90 s normal runs: one connection at +2.6 to +4.1 s, none
+  after (TEST_REPORT F5b); rows, CSP and the ignored dev switches unchanged. The launch
+  connection remains: open, listed as a limitation.
 - Recognize it next time: remote connections owned by `msedgewebview2.exe` under
   `portsleuth.exe`, never by `portsleuth.exe` itself.
 
