@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bindingScope, formatStarted } from './details';
+import { bindingScope, formatStarted, groupLimitations } from './details';
 
 // Local-time dates, so the expectations hold in any time zone.
 const at = (d: number, h: number, m: number, s: number) => new Date(2026, 10, d, h, m, s).getTime();
@@ -40,5 +40,33 @@ describe('formatStarted', () => {
 
   it('returns null for a value it cannot read, instead of guessing', () => {
     expect(formatStarted('not a time', now)).toBeNull();
+  });
+});
+
+describe('groupLimitations', () => {
+  const DENIED = 'Windows denied access because the process runs under another account.';
+
+  it('says a shared reason once, naming every field', () => {
+    expect(
+      groupLimitations([
+        `Executable path unavailable: ${DENIED}`,
+        `User unavailable: ${DENIED}`,
+        'Parent PID unavailable: Windows did not report it.',
+        `Start time unavailable: ${DENIED}`,
+      ]),
+    ).toEqual([
+      `Executable path, user and start time unavailable: ${DENIED}`,
+      'Parent PID unavailable: Windows did not report it.',
+    ]);
+  });
+
+  it('joins two fields with "and", lowercases only words, and leaves other text as it is', () => {
+    expect(
+      groupLimitations([
+        'User unavailable: denied.',
+        'Parent PID unavailable: denied.',
+        'Something else entirely.',
+      ]),
+    ).toEqual(['User and parent PID unavailable: denied.', 'Something else entirely.']);
   });
 });

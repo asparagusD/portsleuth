@@ -9,6 +9,38 @@ export function bindingScope(address: string): string {
   return 'This address only';
 }
 
+/** "User" → "user", "Parent PID" → "parent PID", but "PID" stays "PID". */
+const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0]!.toLowerCase() + s.slice(1) : s);
+
+/**
+ * Backend limitations ("<Field> unavailable: <reason>") with one entry per reason: "Executable
+ * path, user and start time unavailable: Windows denied access…" instead of the same sentence
+ * three times (critique round 2). Text in another shape is kept as it is, in order.
+ */
+export function groupLimitations(limitations: string[]): string[] {
+  const byReason = new Map<string, string[]>();
+  const order: string[] = [];
+  for (const text of limitations) {
+    const m = /^(.+?) unavailable: (.+)$/.exec(text);
+    const key = m ? m[2]! : text;
+    if (!byReason.has(key)) {
+      byReason.set(key, []);
+      order.push(key);
+    }
+    if (m) byReason.get(key)!.push(m[1]!);
+  }
+  return order.map((reason) => {
+    const fields = byReason.get(reason)!;
+    if (fields.length === 0) return reason;
+    const [first, ...rest] = fields.map((f, i) => (i === 0 ? f : lowerFirst(f)));
+    const names =
+      rest.length === 0
+        ? first
+        : `${[first, ...rest.slice(0, -1)].join(', ')} and ${rest[rest.length - 1]}`;
+    return `${names} unavailable: ${reason}`;
+  });
+}
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 function startOfDay(ms: number): number {

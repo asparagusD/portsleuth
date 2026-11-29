@@ -112,13 +112,20 @@ describe('DetailsPanel', () => {
     expect(screen.getByRole('button', { name: 'Copied' })).toBeTruthy();
   });
 
-  it('partial data: "Unavailable" with the reason, and every limitation listed', async () => {
+  it('partial data: "Unavailable" with the reason, and every limitation listed by reason', async () => {
     renderPanel(5432, Promise.resolve(details(3120)));
     const limits = await screen.findByRole('list', { name: 'Limitations' });
-    expect(within(limits).getAllByRole('listitem')).toHaveLength(5);
-    expect(within(limits).getAllByRole('listitem')[1]!.textContent).toMatch(
-      /^Executable path unavailable: Windows denied access/,
-    );
+    // Five missing fields, two reasons: each reason once, naming its fields.
+    expect(
+      within(limits)
+        .getAllByRole('listitem')
+        .map((l) => l.textContent),
+    ).toEqual([
+      'Process name and parent PID unavailable: Windows did not report it for this process.',
+      expect.stringMatching(
+        /^Executable path, user and start time unavailable: Windows denied access/,
+      ),
+    ]);
     expect(screen.getByRole('heading', { name: 'Unknown process' })).toBeTruthy();
     expect(field('User').textContent).toBe('Unavailable · access denied');
     expect(field('Parent PID').textContent).toBe('Unavailable');
@@ -255,10 +262,9 @@ describe('DetailsPanel', () => {
     const limits = within(screen.getByRole('list', { name: 'Limitations' })).getAllByRole(
       'listitem',
     );
+    // One entry for the shared reason, not the same sentence three times (critique round 2).
     expect(limits.map((l) => l.textContent?.split(':')[0])).toEqual([
-      'Executable path unavailable',
-      'User unavailable',
-      'Start time unavailable',
+      'Executable path, user and start time unavailable',
     ]);
   });
 

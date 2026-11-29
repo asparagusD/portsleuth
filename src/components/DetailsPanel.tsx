@@ -5,7 +5,7 @@
 // each get a plain notice. Terminate… opens the confirmation, or stays inert with the reason.
 import { Check, Copy, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { bindingScope, formatStarted } from '../lib/details';
+import { bindingScope, formatStarted, groupLimitations } from '../lib/details';
 import { describeError } from '../lib/errors';
 import type { BindingGroup } from '../lib/grouping';
 import type { MetadataStatus, ProcessDetails } from '../lib/types';
@@ -158,7 +158,11 @@ export function DetailsPanel({
   // The live answer wins for every field; until then (or if it fails) the scan's own values.
   const p = fresh ?? group.process;
   const limitations =
-    fresh !== null ? fresh.limitations : state.status === 'none' ? [unknownReason(group)] : [];
+    fresh !== null
+      ? groupLimitations(fresh.limitations)
+      : state.status === 'none'
+        ? [unknownReason(group)]
+        : [];
   const denied = p.metadataStatus === 'permission_denied';
   // The path, user and start time are read through a process handle, so only they can be
   // "access denied" (details.rs limitations).

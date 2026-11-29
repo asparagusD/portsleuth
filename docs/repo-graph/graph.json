@@ -470,7 +470,7 @@
       "path": "src/components/DetailsPanel.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Details panel: port with Listening / Not running / Not listening tag, bindings with their scope, process name, PID, user, parent PID, start time (local plus age), metadata tag, executable path box with Copy, limitations list, in a focusable keyboard-scrollable region; skeleton while get_process_details loads, 'Unavailable' with the reason when known; any other lookup failure as a describeError line (raw text behind a collapsed Details) above the scan's values; notices for a process no longer running and for a reused PID (fresh details with another start time or path are not shown; both with Refresh), and for a port gone from the latest scan (last data kept); danger Terminate… (one element in both states, so focus survives a refresh) that opens the confirmation, or stays inert; a hint beside it is always visible and is its description: 'Asks for confirmation first.' or why it is inert (port gone, process not running, PID 0/4 protected, identity unreadable)",
+      "purpose": "Details panel: port with Listening / Not running / Not listening tag, bindings with their scope, process name, PID, user, parent PID, start time (local plus age), metadata tag, executable path box with Copy, limitations list grouped by reason, in a focusable keyboard-scrollable region; skeleton while get_process_details loads, 'Unavailable' with the reason when known; any other lookup failure as a describeError line (raw text behind a collapsed Details) above the scan's values; notices for a process no longer running and for a reused PID (fresh details with another start time or path are not shown; both with Refresh), and for a port gone from the latest scan (last data kept); danger Terminate… (one element in both states, so focus survives a refresh) that opens the confirmation, or stays inert; a hint beside it is always visible and is its description: 'Asks for confirmation first.' or why it is inert (port gone, process not running, PID 0/4 protected, identity unreadable)",
       "externals": [
         "lucide-react",
         "react"
@@ -757,7 +757,7 @@
       "path": "src/lib/details.test.ts",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "Tests bindingScope (wildcard, loopback, single address) and formatStarted (Today, Yesterday, full local date, relative age, unreadable value is null) using local-time dates",
+      "purpose": "Tests bindingScope (wildcard, loopback, single address) and formatStarted (Today, Yesterday, full local date, relative age, unreadable value is null) using local-time dates, and groupLimitations (one entry per shared reason naming every field, other text kept)",
       "externals": [
         "vitest"
       ]
@@ -766,7 +766,7 @@
       "path": "src/lib/details.ts",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "Pure details-panel helpers: bindingScope (All interfaces, Loopback only, This address only) and formatStarted (local day and time plus relative age, null when unreadable)"
+      "purpose": "Pure details-panel helpers: bindingScope (All interfaces, Loopback only, This address only) formatStarted (local day and time plus relative age, null when unreadable) and groupLimitations (backend \"<Field> unavailable: <reason>\" lines merged into one per reason)"
     },
     {
       "path": "src/lib/errors.test.ts",
