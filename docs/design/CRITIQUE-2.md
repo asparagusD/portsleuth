@@ -111,7 +111,7 @@ Ranked by severity, then by how often a user meets them.
 | 3 | P2 | Still-exiting and failed toasts contradicted themselves: "Refresh to check again. The list has been refreshed." | **Fixed** in b136e38 (C8.1c): after a rescan the toast says what it shows for the PID ("still shows PID N listening on port P", or "no longer shows PID N"). |
 | 4 | P2 | Address chips were cut mid-value (a LAN address cut after its third octet with the panel open in the real window), and with two or three addresses nothing said one was hidden. | **Fixed** in 53567b1 (C8.1d): only whole chips are shown; the rest are counted in "+N". |
 | 5 | P3 | The same 30-word "Windows denied access…" sentence repeated for path, user and start time, pushing the panel's content out at 960 px. | **Fixed** in 2e058ea (C8.1e): one entry per reason, naming every field. |
-| 6 | P1 | Terminate… eligibility in the panel disagrees with the backend. PortSleuth's own WebView2 child shows an enabled Terminate… that the guard always refuses. lsass shows "Can't verify…" rather than "protected". The service-account caution callout (Resolution 6) does not exist. | **Deferred: not polish.** Needs the backend `termination` tier on `ProcessDetails` (planned in C6.2c, moved twice), about 150 lines of Rust and UI. Safety holds, because the backend refuses; trust in the panel's claims does not. Proposed as its own follow-up. |
+| 6 | P1 | Terminate… eligibility in the panel disagrees with the backend. PortSleuth's own WebView2 child shows an enabled Terminate… that the guard always refuses. lsass shows "Can't verify…" rather than "protected". The service-account caution callout (Resolution 6) does not exist. | **Fixed** in bfcf56d and 205246e (C8.5a/b, added to C8 at the user's request): `ProcessDetails.termination` from the guard's own rules on a read-only snapshot. The WebView2 child is now inert ("PortSleuth started this process"); denied processes such as svchost and lsass say "Windows won't let PortSleuth read this process" (lsass's System32 path can't be read unelevated, so "protected" would be unconfirmed); caution processes get the dialog's service callout. |
 | 7 | P2 | A wall of amber "Partial" tags on real data (8 of 15 visible rows), outshouting the user's own processes, against PRODUCT.md principle 4. | **Fixed** in 6b0c32e (C8.1f), the needs-you adjustment: neutral outline tag in the table; the panel keeps the status colour. Changes a handoff value. |
 | 8 | P2 | Rows stretch apart at 1920 × 1080: the process starts 647 px right of the port, the PID about 1300 px away. | **Deferred to C8.2** (layout, already planned): cap the fractional columns. |
 | 9 | P3 | Ragged left edge (mark 14, status dot 12, the rest 16) and half-pixel bar contents. | **Deferred to C8.2** (decision D2 approved the 16 px edge). |
@@ -131,7 +131,7 @@ Ranked by severity, then by how often a user meets them.
   - "Unavailable" cells in the table give their reason only through `title`, which screen readers
     announce unreliably.
 - **Riley, stress tester:**
-  - Terminate… offered, then refused, for PortSleuth's own WebView2 child (finding 6).
+  - Terminate… offered, then refused, for PortSleuth's own WebView2 child (fixed by 6).
   - Chips cut mid-value (fixed by 4).
   - Toast copy contradicted itself (fixed by 3).
 - **Mid-task developer with EADDRINUSE (PRODUCT.md):**

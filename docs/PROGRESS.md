@@ -412,7 +412,7 @@ each, the rest deferred with a reason in `CRITIQUE-2.md`.
   to Claude Code by the user; it judged the amber Partial wall on real data the one adjustment to
   make (C8.1f). Deferred with reasons in `design/CRITIQUE-2.md`: the backend termination tier
   (P1, not polish: Terminate… is offered for PortSleuth's WebView2 child, which the guard always
-  refuses), the 1920 stretch and left edges (C8.2), the blast-radius line, the permission note
+  refuses; since done as C8.5), the 1920 stretch and left edges (C8.2), the blast-radius line, the permission note
   (C4.5 decision), handoff toast titles. Mock-only `?hold=scan` added to capture state 1.
 
 - [x] C8.1 critique 2
