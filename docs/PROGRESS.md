@@ -282,7 +282,17 @@ scan's one-second precision (sysinfo's own conversion, checked by a test in C6.2
 - [x] C6.3 dialog
 - [x] C6.4 wiring
 - [x] C6.5 manual pass
-- [ ] C6.G gate G2: **G2: FAIL** (2026-11-29): C6.5 test E1 is Fail. An elevated test server
+- [x] C6.G gate G2: **G2: PASS** (2026-11-29, re-run after `54638a6`). E1b: the elevated
+  server (token elevated) was refused as more privileged, with no UAC prompt, and kept running;
+  PortSleuth's token was not elevated. Re-run evidence: 7 DenyReasons (now including
+  MorePrivileged and PrivilegeUnknown) all asserted, `cargo test terminate` 43 of 43, the
+  identity-mismatch integration tests leave the child alive; `invoke` only in `src/lib/api.ts`;
+  `terminate_process` reached only from the dialog's `onConfirm`; no shell or Tauri plugin; no
+  `Command` in non-test termination code; one `TerminateProcess` call site after the guard; no
+  retry, elevation or bulk path; security baseline 9 of 9; C6.5 rows all Pass after fixes (8c,
+  11b, 12b fixed, E1b). Not rechecked in the window after `54638a6`: an unelevated terminate
+  (covered by the real-process integration test, which passed five runs).
+  - First run, kept for the record: **G2: FAIL** (2026-11-29): C6.5 test E1 is Fail. An elevated test server
   was terminated by the unelevated app (tokens read: app not elevated, server elevated; no UAC
   prompt, no elevation used); the expected permission message did not appear. Not a code
   defect found so far; resolving it needs a user decision (see DEBUG_LOG). Every other check

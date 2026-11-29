@@ -104,6 +104,7 @@ what was observed, not what was intended. Later chunks add rows; the definition-
 | 12a | PortSleuth cannot terminate itself | `terminate_guard::tests::portsleuth_never_terminates_itself` (C6.1), `terminate::tests::pid_0_pid_4_and_portsleuth_never_reach_the_os`, `terminate_tests::portsleuth_never_terminates_itself` (C6.2, real process) | Refused with "PortSleuth cannot terminate itself."; no OS call for PortSleuth's PID | All three passed (`cargo test`) | Pass | Claude | automated |
 | 12b | What the UI shows for PortSleuth's own process | Before the debug run: listening sockets of `portsleuth.exe` and its children; in the debug run: F5 and look for its rows | No row for `portsleuth.exe` | Normal run: no listening socket for `portsleuth.exe` or its WebView2 child, so no row can appear. Debug run: no `portsleuth.exe` row, but its WebView2 child (`msedgewebview2.exe`, parent `portsleuth.exe`) listened on the debug port 9223 with Terminate… enabled (finding F2; nothing confirmed) | Pass, with finding | Claude | dev build |
 | E1 | Elevated server, PortSleuth unelevated | User starts the server from a *Run as administrator* window (PID 2324, token elevated; its PowerShell token elevated); Claude: F5, 3000 row, Terminate…, Terminate node.exe | Permission message, no UAC prompt, server still running | No UAC prompt. Panel read the process fully (Metadata Complete), Terminate… enabled. Toast "node.exe terminated / PID 2324 has ended. Ports 3000, 5173 and 8080 are free. The list has been refreshed."; process exited. Windows granted the terminate right to the unelevated app (finding F1) | Fail (expectation not met; no elevation used) | Claude (user started the server) | dev build |
+| E1b | Elevated server after fix `54638a6` (gate G2 re-run) | User starts the server from a separate *Run as administrator* window (node PID 9532, token elevated); PortSleuth PID 11028 (token not elevated); Claude: F5, 3000 row, Terminate…, Terminate node.exe | Refused as more privileged; no UAC prompt; server still running | No UAC prompt. In flight both buttons disabled. Toast "Protected process / node.exe (PID 9532) runs with higher privileges than PortSleuth (for example as administrator). PortSleuth does not end it; if you trust this process, end it from an elevated tool. The list has been refreshed."; PID 9532 still running; rows still there after F5; focus on Terminate… | Pass | Claude (user started the server) | dev build |
 
 ### Failures and fixes
 
@@ -132,6 +133,8 @@ what was observed, not what was intended. Later chunks add rows; the definition-
   the real `access_denied` path is still unexercised in the dev build; it is covered only by the
   fake-terminator test (`access_denied_after_the_guard_allows_is_explained_without_elevation`).
   Exercising it needs a process of another account or a service, which this pass does not touch.
+  **Resolved at gate G2** (user decision): PortSleuth now refuses a process more privileged than
+  itself (`54638a6`); E1b shows the refusal on a real elevated server.
 - **F2 (12b): PortSleuth's own WebView2 child is not protected.** It appeared only because remote
   debugging was on; in the normal run it had no listening socket. The guard protects
   PortSleuth's own PID only. Whether to also protect PortSleuth's child processes was put to the user.
