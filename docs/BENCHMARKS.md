@@ -55,3 +55,9 @@ Target "no growth": met (warm-up, then flat). Most of the working set is WebView
 
 | Date | Commit | Installer | Size (MB) | Installed size (MB) |
 |---|---|---|---|---|
+| 2026-11-29 | C9.1 | NSIS, per user, unsigned: `PortSleuth_0.1.0_x64-setup.exe` (1,551,021 bytes) | 1.48 | 4.37 (4,577,186 bytes: `portsleuth.exe` and `uninstall.exe`) |
+| 2026-11-29 | C9.1 | MSI, unsigned: `PortSleuth_0.1.0_x64_en-US.msi` (2,211,840 bytes) | 2.11 | not installed |
+
+Both from `npm run tauri build` (release profile, LTO); the app exe alone is 4,497,920 bytes
+(4.29 MB). Sizes in MiB as reported by the bundler. WebView2 is not bundled (the installer's
+bootstrapper fetches it only when it is missing), so the installed size excludes it.

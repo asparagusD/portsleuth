@@ -195,3 +195,33 @@ was not captured: this checks what it is given, not how it voices it. Test serve
 Also re-run in the real window after the fixes: axe 0 violations on the table and panel (21 rows,
 143 contrast nodes passing); one run showed a transient `aria-valid-attr-value` incomplete right
 after the dialog closed, absent in three repeat runs.
+
+## C9.1: installer build and installed app
+
+- **Date:** 2026-11-29, branch `chunk/C9-release`, release build of the C9.1 working tree.
+- **Platform:** Windows 11 x64, unelevated.
+- **Build:** `npm run tauri build` (release profile, LTO), exit 0. First build downloaded NSIS
+  3.13, `nsis_tauri_utils` 0.5.3 and WiX 3.14 from GitHub; the bundler validated each hash.
+- **Run by Claude Code** instead of a needs-you checklist, at the user's request: a silent
+  install (`/S`), the app started through its Start-menu shortcut with WebView2 remote
+  debugging on 127.0.0.1 only, and real mouse and key events (`Input.dispatchMouseEvent`,
+  `Input.dispatchKeyEvent`). Test server: one `scripts/test-servers.mjs` process, started and
+  stopped by Claude Code. Nothing was terminated; the dialog's confirm button was never pressed.
+
+| ID | Test | Expected | Actual | Result | Environment |
+|---|---|---|---|---|---|
+| I1 | Production bundle has no mock or token preview | No mock markers; dev URL switches ignored | `check:no-mock` OK and no marker in `dist/`; in the release exe `?preview=token-preview`, `?fixture=large` and `?fixture=error` all show the real table (17 rows), no preview page | Pass | release exe |
+| I2 | Strict CSP in the release exe | `'self'` only, IPC as the only `connect-src`, no `unsafe-*` | CSP header as configured plus one Tauri hash in `script-src`; inline script, string `setTimeout` and a fetch to the app's own origin each blocked with a CSP violation; prototype frozen; no `window.__TAURI__` | Pass | release exe |
+| I3 | NSIS install, per user, no UAC | Installs without elevation | Exit code 0; `consent.exe` never seen (polled every 200 ms); uninstall entry in HKCU only, `%LOCALAPPDATA%\PortSleuth`, Start-menu shortcut created; installed size 4.37 MiB | Pass | installed |
+| I4 | Icon | App mark, not the template logo | The installed exe's icon is the magnifier mark | Pass | installed |
+| I5 | Launch from the Start menu and scan | Window with rows | Started via `PortSleuth.lnk`; 20 rows; after F5 "Scan complete · 32 sockets · 13 ms"; row "Port 3000, node.exe" with the test server's PID | Pass | installed |
+| I6 | Details | Panel with path and start time | Bindings `127.0.0.1` (loopback only), PID, user, parent PID, start time, Metadata Complete, path `C:\Program Files\nodejs\node.exe`, Terminate… "Asks for confirmation first." | Pass | installed |
+| I7 | Terminate dialog, cancelled | Dialog with process, PID, path, ports and warning; Cancel focused; Esc closes it; process keeps running | "Terminate node.exe?", PID, path, ports 3000, 5173, 8080, the immediate-termination warning; focus on Cancel; Esc closed it, focus back on Terminate…; after F5 port 3000 still listed and the process still running | Pass | installed |
+
+### Not in this pass
+
+| Check | Why | Planned |
+|---|---|---|
+| SmartScreen warning | A locally built installer has no Mark of the Web, so SmartScreen does not run; it can only be seen on a downloaded copy | After the release (C9.4) |
+| Interactive (non-silent) install and uninstall | The silent install covers the same per-user steps; uninstall is part of the gate | C9.G |
+| MSI install | Built only; its WiX source sets `InstallScope="perMachine"`, so installing it needs administrator rights (not run). NSIS is the release installer | Not planned |

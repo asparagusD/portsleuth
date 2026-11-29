@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Source for `npx tauri icon`: the AppMark (src/components/AppMark.tsx) on the dark window ground. -->
+  <rect width="1024" height="1024" rx="224" fill="#0F1114"/>
+  <g transform="translate(112 112) scale(44.44)" fill="none">
+    <circle cx="8" cy="8" r="5.75" stroke="#E7E9EC" stroke-width="1.6"/>
+    <path d="M12.3 12.3 16 16" stroke="#E7E9EC" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="8" cy="6.2" r="1.1" fill="#6CA8FF"/>
+    <circle cx="8" cy="9.8" r="1.1" fill="#6CA8FF"/>
+  </g>
+</svg>

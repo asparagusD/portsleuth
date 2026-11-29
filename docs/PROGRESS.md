@@ -472,11 +472,15 @@ each, the rest deferred with a reason in `CRITIQUE-2.md`.
 ## C9 release
 
 Time: planned 2 h / actual —
-Gate: G3 *(proposed)*: every item in the definition of done (`docs/SPEC.md` §9) is met
-on Windows 10/11 x64. The installer installs, launches and uninstalls cleanly. The test report
-separates what was tested from what is unverified.
+Gate: G3 *(approved)*: every item in the definition of done (`docs/SPEC.md` §9) is met
+on Windows 11 x64 (Windows 10 listed as unverified). The installer installs, launches and
+uninstalls cleanly. The test report separates what was tested from what is unverified.
 
-- [ ] C9.1 installer
+- [x] C9.1 installer
+- **C9.1 as built:** `npm run tauri build` makes an unsigned per-user NSIS installer and an MSI
+  (sizes in `docs/BENCHMARKS.md`); icons from the app mark. The release exe enforces the strict
+  CSP and has no mock or token preview. Installed with the NSIS installer and walked through by
+  Claude Code instead of a needs-you list (user's choice); results in `docs/TEST_REPORT.md`.
 - [ ] C9.2 README
 - [ ] C9.3 test report
 - [ ] C9.G gate G3
@@ -597,6 +601,17 @@ Made during C8:
 | Refresh age type | The age is words, so Inter 400 in secondary text (warn when stale), not 16 px mono 500 | C8.2b |
 | Panel type roles | Field labels in the label role (11.5/500); process name 14/20 at 600 (handoff .ps-procname); long values break after `.`, `:` and `\` | C8.2c |
 | Theme control | System / Dark / Light radio group in the top bar; System at first launch (user decision, over SPEC section 6 and D1's dark default); choice in localStorage `portsleuth.theme`; System follows Windows live; the native title bar is left to Windows (no new Tauri permission) | C8.3 |
+
+Made at the start of C9 (approved 2026-11-29):
+
+| Decision | Value | Where |
+|---|---|---|
+| Licence | MIT | C9.2a |
+| WebView2 install mode | Tauri default `downloadBootstrapper`: the installer fetches WebView2 from Microsoft only when it is missing; stated in the README. The app itself makes no network calls | C9.1 |
+| Gate G3 platform | Windows 11 x64 verified; Windows 10 listed as unverified instead of claimed | C9.G |
+| Release type | Normal "Latest" release, unsigned build stated at the top of the notes | C9.4 |
+| Installers | NSIS per user (no UAC) is the release installer; MSI also built when it builds cleanly (C9.1 brief). Placeholder template icons replaced by the app mark; macOS and Store icons dropped | C9.1 |
+
 Open (decide when the chunk starts):
 
 - ~~C2.2: IP Helper access through Microsoft's `windows` crate (`GetExtendedTcpTable`, proposed)
