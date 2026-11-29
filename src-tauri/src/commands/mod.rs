@@ -237,7 +237,19 @@ mod terminate_tests {
         }
     }
 
+    /// "PortSleuth" for the tests that must be allowed to end their child: an odd PID never names
+    /// a Windows process, so it is in no ancestor chain. Every child below is a child of this
+    /// test process, which the real command protects as PortSleuth's own (see the last test).
+    const NOT_AN_ANCESTOR: u32 = 4_294_967_293;
+
+    /// The full terminate flow on the real platform, with `NOT_AN_ANCESTOR` as PortSleuth.
     fn terminate(pid: u32, expected: ProcessIdentity) -> crate::models::OperationResult {
+        super::terminate::terminate_process(&CurrentAdapter, pid, &expected, NOT_AN_ANCESTOR)
+            .expect("no AppError")
+    }
+
+    /// The real command, where PortSleuth is this test process.
+    fn terminate_command(pid: u32, expected: ProcessIdentity) -> crate::models::OperationResult {
         tauri::async_runtime::block_on(terminate_process(pid, expected)).expect("no AppError")
     }
 
@@ -312,7 +324,25 @@ mod terminate_tests {
                 .to_string_lossy()
                 .into_owned(),
         };
-        let result = terminate(me, identity);
-        assert_eq!(result.message, "PortSleuth cannot terminate itself.");
+        let result = terminate_command(me, identity);
+        assert_eq!(
+            result.message,
+            "PortSleuth cannot terminate itself or a process it started."
+        );
+    }
+
+    #[test]
+    fn a_process_portsleuth_started_is_refused_and_keeps_running() {
+        // Like PortSleuth's WebView2 child: started by the process the command runs in.
+        let mut child = Disposable::listener();
+        let identity = child.scanned_identity();
+        let result = terminate_command(child.pid(), identity);
+        assert!(!result.success);
+        assert_eq!(result.outcome, crate::models::Outcome::Protected);
+        assert_eq!(
+            result.message,
+            "PortSleuth cannot terminate itself or a process it started."
+        );
+        assert!(child.is_running());
     }
 }

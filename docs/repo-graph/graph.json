@@ -279,7 +279,7 @@
       "path": "src-tauri/src/commands/mod.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri commands, the whole IPC surface (plus the terminate and terminate_guard submodules): ping, async scan_listening_ports, get_process_details and terminate_process(pid, expected identity) on blocking workers, and read-only is_main_window_minimized (query error counts as not minimised); errors are AppError; Windows tests read our own process and terminate disposable Node children they start",
+      "purpose": "Tauri commands, the whole IPC surface (plus the terminate and terminate_guard submodules): ping, async scan_listening_ports, get_process_details and terminate_process(pid, expected identity) on blocking workers, and read-only is_main_window_minimized (query error counts as not minimised); errors are AppError; Windows tests read our own process and terminate disposable Node children they start (with a PortSleuth PID outside their ancestry), plus the real command refusing a child of the calling process",
       "commandsDefined": [
         "get_process_details",
         "is_main_window_minimized",
@@ -298,7 +298,7 @@
       "path": "src-tauri/src/commands/terminate_guard.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Pure termination guard (SPEC §5.5, constraint 3): check_termination_allowed(current snapshot, scan-time identity, own PID) refuses PID 0/4, PortSleuth itself, a gone process, csrss/wininit/winlogon/services/lsass/smss in System32 on any drive (path under X:/Windows/System32, case-insensitive), and a changed or unreadable start time or path; no OS calls; one test per rule"
+      "purpose": "Pure termination guard (SPEC §5.5, constraint 3): check_termination_allowed(current snapshot, scan-time identity, own PID) refuses PID 0/4, PortSleuth itself, a gone process, a process PortSleuth started (its PID in the snapshot's ancestors; ancestors_of walks parents that started before their child, stopping at a gap, loop or 32 levels), csrss/wininit/winlogon/services/lsass/smss in System32 on any drive (path under X:/Windows/System32, case-insensitive), and a changed or unreadable start time or path; no OS calls; one test per rule"
     },
     {
       "path": "src-tauri/src/details.rs",
@@ -365,7 +365,7 @@
       "path": "src-tauri/src/platform/windows/terminate.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Windows termination: one handle (terminate, limited query, synchronize) reads start time (sysinfo conversion) and exe path, runs the guard, calls TerminateProcess and waits up to 2 s for exit; gone, access denied (query-only handle picks the message) and other errors reported, never retried or elevated"
+      "purpose": "Windows termination: one handle (terminate, limited query, synchronize) reads start time (sysinfo conversion), exe path and the ancestor chain (sysinfo parent PIDs and start times), runs the guard, calls TerminateProcess and waits up to 2 s for exit; gone, access denied (query-only handle picks the message) and other errors reported, never retried or elevated"
     },
     {
       "path": "src-tauri/src/scan.rs",

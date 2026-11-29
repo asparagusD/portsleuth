@@ -11,6 +11,38 @@ pub struct ProcessSnapshot {
     /// RFC 3339 UTC, to the second, in the same form as `ProcessIdentity::start_time`.
     pub start_time: Option<String>,
     pub exe_path: Option<String>,
+    /// Parent, grandparent, ... as `ancestors_of` reads them; PortSleuth among them means
+    /// PortSleuth started this process (its WebView2 child, for example).
+    pub ancestors: Vec<u32>,
+}
+
+/// How far up `ancestors_of` walks; real process trees are far shallower.
+pub const MAX_ANCESTORS: usize = 32;
+
+/// The chain of parents above `pid`, nearest first. `lookup` gives a PID's parent PID and start
+/// time (seconds). A parent counts only if it started no later than its child: Windows keeps a
+/// child's parent PID after the parent exits, and that PID may since name another process. The
+/// walk also stops at a missing parent, a loop, or `MAX_ANCESTORS`.
+pub fn ancestors_of(pid: u32, lookup: &impl Fn(u32) -> Option<(Option<u32>, u64)>) -> Vec<u32> {
+    let mut chain = Vec::new();
+    let Some((mut parent, mut child_start)) = lookup(pid) else {
+        return chain;
+    };
+    while let Some(ppid) = parent {
+        if chain.len() >= MAX_ANCESTORS || ppid == pid || chain.contains(&ppid) {
+            break;
+        }
+        let Some((next, start)) = lookup(ppid) else {
+            break;
+        };
+        if start > child_start {
+            break;
+        }
+        chain.push(ppid);
+        parent = next;
+        child_start = start;
+    }
+    chain
 }
 
 /// Why a termination is refused.
@@ -18,7 +50,7 @@ pub struct ProcessSnapshot {
 pub enum DenyReason {
     /// No process with this PID is running any more.
     AlreadyExited,
-    /// The PID is PortSleuth's own.
+    /// The PID is PortSleuth's own, or PortSleuth started the process (it is an ancestor).
     SelfProtection,
     /// PID 0 (System Idle Process) or PID 4 (System).
     SystemProcess,
@@ -39,9 +71,9 @@ pub const CRITICAL_NAMES: [&str; 6] = [
 ];
 
 /// Decides whether the process may be terminated. Checks run strongest first: PID 0/4 and
-/// PortSleuth itself (even if the process can't be read), then a gone process, then a
-/// critical process by its current path, then the identity. Anything that can't be confirmed
-/// is refused.
+/// PortSleuth itself (even if the process can't be read), then a gone process, then a process
+/// PortSleuth started, then a critical process by its current path, then the identity.
+/// Anything that can't be confirmed is refused.
 pub fn check_termination_allowed(
     current: Option<ProcessSnapshot>,
     expected: &ProcessIdentity,
@@ -55,6 +87,9 @@ pub fn check_termination_allowed(
         return Err(DenyReason::SelfProtection);
     }
     let current = current.ok_or(DenyReason::AlreadyExited)?;
+    if current.ancestors.contains(&self_pid) {
+        return Err(DenyReason::SelfProtection);
+    }
     if current.exe_path.as_deref().is_some_and(is_critical) {
         return Err(DenyReason::CriticalProcess);
     }
@@ -106,6 +141,7 @@ mod tests {
             pid,
             start_time: Some(STARTED.to_owned()),
             exe_path: Some(exe.to_owned()),
+            ancestors: vec![9120, 15332],
         })
     }
 
@@ -119,6 +155,59 @@ mod tests {
     #[test]
     fn a_normal_matching_process_is_allowed() {
         assert_eq!(check(snapshot(18452, NODE), &identity(18452, NODE)), Ok(()));
+    }
+
+    #[test]
+    fn a_process_portsleuth_started_is_protected() {
+        // PortSleuth's WebView2 child, or anything below it, even with a perfect identity match.
+        let exe = r"C:\Program Files (x86)\Microsoft\EdgeWebView\Application\msedgewebview2.exe";
+        for ancestors in [vec![ME], vec![8112, ME, 5624]] {
+            let mut child = snapshot(8116, exe).unwrap();
+            child.ancestors = ancestors.clone();
+            assert_eq!(
+                check(Some(child), &identity(8116, exe)),
+                Err(DenyReason::SelfProtection),
+                "{ancestors:?}"
+            );
+        }
+    }
+
+    /// Parent PID and start time (seconds) per PID, as the platform would read them.
+    fn table(rows: &[(u32, Option<u32>, u64)]) -> impl Fn(u32) -> Option<(Option<u32>, u64)> {
+        let rows = rows.to_vec();
+        move |pid| rows.iter().find(|r| r.0 == pid).map(|r| (r.1, r.2))
+    }
+
+    #[test]
+    fn ancestors_follow_parents_that_started_before_their_child() {
+        let lookup = table(&[(100, Some(200), 50), (200, Some(300), 40), (300, None, 30)]);
+        assert_eq!(ancestors_of(100, &lookup), [200, 300]);
+    }
+
+    #[test]
+    fn ancestors_stop_at_a_parent_that_exited_or_whose_pid_was_reused() {
+        // 200 is gone.
+        assert_eq!(
+            ancestors_of(100, &table(&[(100, Some(200), 50)])),
+            Vec::<u32>::new()
+        );
+        // 200 started after 100, so it reused the PID of 100's real (exited) parent.
+        let reused = table(&[
+            (100, Some(200), 50),
+            (200, Some(7720), 60),
+            (7720, None, 10),
+        ]);
+        assert_eq!(ancestors_of(100, &reused), Vec::<u32>::new());
+    }
+
+    #[test]
+    fn ancestors_end_on_a_loop_or_after_a_bounded_depth() {
+        let looped = table(&[(100, Some(200), 50), (200, Some(100), 50)]);
+        assert_eq!(ancestors_of(100, &looped), [200]);
+        let long: Vec<(u32, Option<u32>, u64)> = (1..=100)
+            .map(|p| (p, Some(p + 1), 1000 - u64::from(p)))
+            .collect();
+        assert_eq!(ancestors_of(1, &table(&long)).len(), MAX_ANCESTORS);
     }
 
     #[test]

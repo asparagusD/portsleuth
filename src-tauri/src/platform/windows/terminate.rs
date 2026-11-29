@@ -6,6 +6,7 @@
 
 use std::time::{Duration, UNIX_EPOCH};
 
+use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 use windows::Win32::Foundation::{
     CloseHandle, E_ACCESSDENIED, ERROR_INVALID_PARAMETER, FILETIME, HANDLE, WAIT_OBJECT_0,
 };
@@ -19,7 +20,7 @@ use windows::core::{HRESULT, PWSTR};
 use crate::commands::terminate::EXIT_WAIT_SECONDS;
 use crate::platform::TerminateOutcome;
 use crate::scan::rfc3339_utc;
-use crate::terminate_guard::{DenyReason, ProcessSnapshot};
+use crate::terminate_guard::{DenyReason, ProcessSnapshot, ancestors_of};
 
 /// Exit code given to the terminated process.
 const EXIT_CODE: u32 = 1;
@@ -115,6 +116,21 @@ fn snapshot(pid: u32, handle: &Handle) -> Option<ProcessSnapshot> {
         pid,
         start_time: start_time(handle),
         exe_path: exe_path(handle),
+        ancestors: ancestors(pid),
+    })
+}
+
+/// The process's parents, read from the process list (parent PID and start time only; no
+/// other field is requested). If sysinfo cannot start, the chain is empty; the scan then has no
+/// identities either, so the UI offers no Terminate at all.
+fn ancestors(pid: u32) -> Vec<u32> {
+    let Ok(mut system) = System::new() else {
+        return Vec::new();
+    };
+    system.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing());
+    ancestors_of(pid, &|p| {
+        let process = system.process(Pid::from_u32(p))?;
+        Some((process.parent().map(Pid::as_u32), process.start_time()))
     })
 }
 

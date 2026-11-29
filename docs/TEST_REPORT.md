@@ -134,8 +134,15 @@ what was observed, not what was intended. Later chunks add rows; the definition-
   Exercising it needs a process of another account or a service, which this pass does not touch.
 - **F2 (12b): PortSleuth's own WebView2 child is not protected.** It appeared only because remote
   debugging was on; in the normal run it had no listening socket. The guard protects
-  PortSleuth's own PID only. Whether to also protect PortSleuth's child processes is open (user
-  decision).
+  PortSleuth's own PID only. Whether to also protect PortSleuth's child processes was put to the user.
+  **Fixed after this pass** (user decision, 2026-11-29; commit `fix(terminate): refuse processes
+  PortSleuth started`): the snapshot read right before terminating now includes the process's
+  ancestor chain (a parent counts only if it started before its child), and the guard refuses
+  the process when PortSleuth's PID is in it, with "PortSleuth cannot terminate itself or a
+  process it started." Covered by pure guard tests and a real-process test in which the command
+  refuses a child of the calling process and the child keeps running. Not rechecked in the
+  window: confirming on PortSleuth's own WebView2 child would aim at a process that is not a
+  test server.
 
 ### Not in this pass
 

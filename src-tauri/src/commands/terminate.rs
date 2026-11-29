@@ -84,7 +84,7 @@ pub fn outcome_message(outcome: &TerminateOutcome, pid: u32, name: &str) -> Oper
         ),
         TerminateOutcome::Refused(DenyReason::SelfProtection) => (
             Outcome::Protected,
-            "PortSleuth cannot terminate itself.".to_owned(),
+            "PortSleuth cannot terminate itself or a process it started.".to_owned(),
         ),
     };
     OperationResult {
@@ -141,6 +141,7 @@ mod tests {
                     pid,
                     start_time: Some(STARTED.to_owned()),
                     exe_path: Some(NODE.to_owned()),
+                    ancestors: vec![9120],
                 }),
                 then,
             )
@@ -215,7 +216,7 @@ mod tests {
             (
                 Refused(DenyReason::SelfProtection),
                 false,
-                "PortSleuth cannot terminate itself.",
+                "PortSleuth cannot terminate itself or a process it started.",
             ),
         ];
         for (outcome, success, message) in cases {
@@ -300,7 +301,10 @@ mod tests {
             ME,
             &node(ME),
         );
-        assert_eq!(me.message, "PortSleuth cannot terminate itself.");
+        assert_eq!(
+            me.message,
+            "PortSleuth cannot terminate itself or a process it started."
+        );
         let system = run(&Fake::running(4, TerminateOutcome::Terminated), 4, &node(4));
         assert!(system.message.contains("protected Windows process"));
     }
@@ -322,6 +326,21 @@ mod tests {
             result
                 .message
                 .contains("PortSleuth does not elevate itself")
+        );
+    }
+
+    #[test]
+    fn a_process_portsleuth_started_is_refused_without_terminating() {
+        let mut fake = Fake::running(18452, TerminateOutcome::Terminated);
+        if let Some(current) = fake.current.as_mut() {
+            current.ancestors = vec![ME];
+        }
+        let result = run(&fake, 18452, &node(18452));
+        assert!(fake.asked.get() && !fake.terminated.get());
+        assert_eq!(result.outcome, Outcome::Protected);
+        assert_eq!(
+            result.message,
+            "PortSleuth cannot terminate itself or a process it started."
         );
     }
 
