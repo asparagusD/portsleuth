@@ -37,7 +37,8 @@ export function StatusBar({
   autoRefreshPaused?: boolean;
 }) {
   return (
-    <footer className="flex h-7 shrink-0 items-center gap-4 border-t border-line bg-surface px-3 text-[11.5px] whitespace-nowrap text-fg-2">
+    // Inset divider and 16 px edge, as in the top bar (C8.2b).
+    <footer className="flex h-7 shrink-0 items-center gap-4 bg-surface px-4 text-[11.5px] whitespace-nowrap text-fg-2 shadow-[inset_0_1px_0_var(--border)]">
       {/* A failure remounts as an alert so screen readers announce it at once; the whole
           segment turns error-coloured (handoff .ps-status--error) and keeps the full text in a
           title when it truncates. */}

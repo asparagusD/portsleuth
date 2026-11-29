@@ -621,6 +621,10 @@ describe('App shell', () => {
       );
       expect(value.getAttribute('title')).toMatch(/^Last refreshed .*\d{2}:\d{2}:\d{2}/);
       expect(value.className).not.toContain('text-warn');
+      // Words, not a count: interface type at regular weight, quieter than the counts (C8.2b).
+      expect(value.className).toContain('font-sans');
+      expect(value.className).toContain('font-normal');
+      expect(value.className).toContain('text-fg-2');
     });
 
     it('marks Last refreshed in the warn colour after 5 minutes', async () => {
