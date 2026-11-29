@@ -481,7 +481,11 @@ uninstalls cleanly. The test report separates what was tested from what is unver
   (sizes in `docs/BENCHMARKS.md`); icons from the app mark. The release exe enforces the strict
   CSP and has no mock or token preview. Installed with the NSIS installer and walked through by
   Claude Code instead of a needs-you list (user's choice); results in `docs/TEST_REPORT.md`.
-- [ ] C9.2 README
+- [x] C9.2 README
+- **C9.2 as built:** `README.md` with every section of the brief. Two deviations, both to stay
+  factual: Windows 10 is "expected to work; not tested yet" (gate G3 decision) instead of
+  "tested", and the SmartScreen note says "may warn" without quoting its wording, which is only
+  seen on a downloaded copy (after C9.4). No licence section until `LICENSE` exists.
 - [ ] C9.3 test report
 - [ ] C9.G gate G3
 - [ ] C9.4 release

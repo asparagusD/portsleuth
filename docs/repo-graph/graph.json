@@ -90,6 +90,12 @@
       "purpose": "Project instructions for Claude Code: hard safety constraints, working method, checks, commit format, git workflow and skill rules"
     },
     {
+      "path": "README.md",
+      "kind": "file",
+      "layer": "config",
+      "purpose": "User-facing README: what PortSleuth does with two mock screenshots, features, supported platforms, unsigned per-user install and SmartScreen note, build from source, permissions, safety, privacy, known limitations from TEST_REPORT, links to project docs"
+    },
+    {
       "path": "design/HANDOFF_SUMMARY.md",
       "kind": "file",
       "layer": "config",
