@@ -496,8 +496,37 @@ uninstalls cleanly. The test report separates what was tested from what is unver
   and all 11 definition-of-done items Tested-Pass (Windows 11 only), 15 items under "Remains
   unverified". The final checks (F1–F6) ran on the installed build by Claude Code at the user's
   request. Finding F3: PortSleuth's WebView2 processes connect to remote HTTPS addresses on
-  their own, which contradicts the README's privacy wording; open, put to the user.
-- [ ] C9.G gate G3
+  their own, which contradicted the README's privacy wording; fixed in part by `f1abe02`
+  (WebView2 background networking off, README corrected), one launch connection remains.
+- [ ] C9.G gate G3: **G3: FAIL** (2026-11-29): one network connection at launch, made by
+  Microsoft's WebView2 runtime inside PortSleuth's process tree (finding F3). Every other item
+  passes. Waiting for the user to accept it as a known limitation or ask for more work.
+
+  Gate run on the rebuilt release (`f1abe02`), Windows 11 x64, unelevated, by Claude Code:
+  installer installed silently, app started from its Start-menu shortcut and driven over a
+  127.0.0.1 debug port with real input events; test servers started and stopped by Claude Code;
+  nothing terminated in this run.
+
+  | Item | Result | Evidence |
+  |---|---|---|
+  | Launches on Windows from the installed build | Pass | NSIS install (1,551,228 bytes) exit 0, no `consent.exe`; Start-menu launch, 20 rows. Windows 10 not tested (approved wording) |
+  | Lists listening TCP ports (G1 PASS) | Pass | G1 cross-check against `netstat` (C2.G); 20 rows in the gate run; TEST_REPORT 1a, I5, F1 |
+  | Associates PIDs where permitted | Pass | PIDs match `netstat` (1a); System and svchost keep their PIDs (F2) |
+  | Names and available metadata; "Unavailable" where blocked | Pass | PID 4 panel in the gate run: User and Started "Unavailable · access denied", Metadata "Partial · access denied", a limitation line per field; svchost (F2) |
+  | Search | Pass | `3001` → one row, Esc → all rows on the installed build (F3); 6a–6c |
+  | Quick filters | Pass | Common dev ports: 3 rows (3000, 5173, 8080), all in the list; Unknown process: 0 rows, count 0; All: 20 rows again |
+  | Refresh | Pass | F5 sent one `scan_listening_ports` request (IPC traffic watched over the debug port) |
+  | Auto-refresh | Pass | Switch on: scans 5,029 and 5,034 ms apart; switch off: no scan in 7 s. Pause while minimised: X3 (dev build) |
+  | Refresh failure keeps data | Pass, mock and automated only | Reducer test "error after success keeps data" and the App banner-over-kept-results test; browser mock (C4.4, C4.5). A real backend failure was never forced |
+  | Details panel shows every field or a limitation | Pass | I6 (all fields), F2 and the gate run (each missing field with its reason) |
+  | Termination: confirmation, identity re-check, protected refusal, results, refresh (G2 PASS) | Pass | G2 (C6.G); C1, 8b, 8c, 11a, 11b, E1b, 12a; F4 on the installed build |
+  | No paid API, account, cloud service or telemetry | Pass | Nothing to sign up for; no plugins; IPC the only `connect-src` (security baseline) |
+  | No network call | **Fail** | `git grep -nE 'fetch\(\|https?://\|XMLHttpRequest\|WebSocket\|sendBeacon\|EventSource' -- src` (tests excluded): no hits. `src-tauri` hits are not network code: two comment URLs in `Cargo.toml`, the SVG namespace in `app-mark.svg`, `fetch_table` (reads the Windows TCP table) in `platform/windows/mod.rs`, the schema URL, `devUrl` and the two CSP strings in `tauri.conf.json`, and the CSP assertion in `security_baseline.rs`. No network crate. But WebView2 opens one HTTPS connection at launch (TEST_REPORT F5b) |
+  | README: installation, permissions, limitations, platforms | Pass | Sections Install, Permissions, Known limitations (with the WebView2 connection), Supported platforms |
+  | Benchmarks within budget | Pass | Installed release: first rows in median 409 ms (min 397, max 448, 10 runs; budget 1.5 s). Scan median 8.6 ms, idle CPU 0.03 %, flat memory (C7.3) |
+  | `npm run verify` green | Pass | 387 frontend tests, 111 Rust tests, `check:no-mock` OK, `graph:check` OK |
+  | CI green on main | Pass | `main` at `3bf380c`: success; `chunk/C9-release` at `f1abe02`: success |
+  | Installs, launches and uninstalls cleanly (gate text) | Pass | Silent uninstall exit 0, no `consent.exe`; program, shortcut, uninstall and Run entries removed. Kept by design: the install-path key and WebView2 app data, which the generated `installer.nsi` deletes only when "delete app data" is ticked in the interactive uninstall |
 - [ ] C9.4 release
 
 ## Decisions

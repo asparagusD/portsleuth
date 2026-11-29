@@ -24,6 +24,8 @@ calls (socket tables, process snapshot, user list), not in PortSleuth's code.
 |---|---|---|---|---|
 | 2026-11-29 | C7.3 | debug (`tauri build --debug --no-bundle`, bundled frontend) | min 416, median 429, max 605 (10 runs; 605 is the first, cold) | `node scripts/bench-window.mjs launch <exe> 10`: from spawning the exe to the first labelled table row, read over the WebView2 debug port (127.0.0.1) every 5 ms; real scan data |
 
+| 2026-11-29 | C9.G (`f1abe02`) | release, installed with the NSIS installer | min 397, median 409, max 448 (10 runs) | `node scripts/bench-window.mjs launch <installed portsleuth.exe> 10`, same method |
+
 Target < 1.5 s: met.
 
 ## Filter latency (250 rows, keystroke → table updated)
