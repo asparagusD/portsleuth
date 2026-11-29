@@ -2,7 +2,7 @@
 // once, then the process as get_process_details reads it now. A missing field says
 // "Unavailable" (with the reason when known) and the Limitations list explains each one in
 // full; nothing is guessed. A process that has exited and a port gone from the latest scan
-// each get a plain notice. Terminate is shown but inert until C6.
+// each get a plain notice. Terminate… opens the confirmation, or stays inert with the reason.
 import { Check, Copy, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { bindingScope, formatStarted } from '../lib/details';
@@ -126,6 +126,7 @@ export function DetailsPanel({
   busy,
   onRefresh,
   onClose,
+  onTerminate,
   now: fixedNow,
 }: {
   group: BindingGroup;
@@ -137,6 +138,8 @@ export function DetailsPanel({
   busy: boolean;
   onRefresh: () => void;
   onClose: () => void;
+  /** Opens the terminate confirmation for this group's process. */
+  onTerminate: () => void;
   /** Fixed clock for the start time's relative age (tests); otherwise a minute clock. */
   now?: number;
 }) {
@@ -157,6 +160,17 @@ export function DetailsPanel({
   // "access denied" (details.rs limitations).
   const missingHandleField = denied ? 'Unavailable · access denied' : 'Unavailable';
   const started = p.startTime === null ? null : formatStarted(p.startTime, now);
+  // Why Terminate… is inert, or null when it opens the confirmation. The backend re-checks
+  // everything; this only avoids offering what it would refuse (Resolution 6 hints).
+  const blocked = gone
+    ? 'This port is no longer listening. Refresh to see what holds it now.'
+    : notRunning || reused
+      ? 'This process is no longer running.'
+      : group.pid === 0 || group.pid === KERNEL_PID
+        ? 'Protected Windows process. PortSleuth never ends it.'
+        : group.process.processIdentity === null
+          ? "Can't verify this process's identity, so PortSleuth won't terminate it."
+          : null;
 
   return (
     <TooltipProvider>
@@ -342,22 +356,27 @@ export function DetailsPanel({
         </div>
 
         <footer className="flex shrink-0 items-center gap-3 border-t border-line px-4 py-3">
+          {/* One element in both states, so focus survives a refresh that makes it inert
+              (C6.5). aria-disabled rather than disabled, so it stays focusable and its tooltip
+              is reachable by keyboard. */}
           <Tooltip>
             <TooltipTrigger asChild>
-              {/* aria-disabled rather than disabled, so it stays focusable and its tooltip
-                  is reachable by keyboard. It has no action until C6. */}
               <Button
                 variant="danger"
-                aria-disabled="true"
-                onClick={(e) => e.preventDefault()}
-                className="cursor-not-allowed opacity-45 hover:bg-transparent"
+                aria-disabled={blocked === null ? undefined : 'true'}
+                onClick={(e) => (blocked === null ? onTerminate() : e.preventDefault())}
+                className={cn(
+                  blocked !== null && 'cursor-not-allowed opacity-45 hover:bg-transparent',
+                )}
               >
                 Terminate…
               </Button>
             </TooltipTrigger>
-            <TooltipContent side="top" align="start">
-              Available in a later step
-            </TooltipContent>
+            {blocked !== null && (
+              <TooltipContent side="top" align="start">
+                {blocked}
+              </TooltipContent>
+            )}
           </Tooltip>
         </footer>
       </div>

@@ -1,12 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window. No core or plugin APIs. allow-ping: bridge health check shown on the main page. allow-scan-listening-ports: read-only list of listening TCP sockets and owning PIDs (the app's main data). allow-is-main-window-minimized: read-only check whether the main window is minimised, so auto-refresh can pause (WebView2 does not report minimising to the page). allow-get-process-details: read-only fields of one process chosen by the user (name, path, user, parent PID, start time) for the details panel; never command lines or environment.",
+  "description": "Main window. No core or plugin APIs. allow-ping: bridge health check shown on the main page. allow-scan-listening-ports: read-only list of listening TCP sockets and owning PIDs (the app's main data). allow-is-main-window-minimized: read-only check whether the main window is minimised, so auto-refresh can pause (WebView2 does not report minimising to the page). allow-get-process-details: read-only fields of one process chosen by the user (name, path, user, parent PID, start time) for the details panel; never command lines or environment. allow-terminate-process: terminates one process the user confirmed, taking only its PID and scan-time identity; Rust re-checks the identity and refuses protected processes right before TerminateProcess; no shell, no elevation.",
   "windows": ["main"],
   "permissions": [
     "allow-ping",
     "allow-scan-listening-ports",
     "allow-is-main-window-minimized",
-    "allow-get-process-details"
+    "allow-get-process-details",
+    "allow-terminate-process"
   ]
 }

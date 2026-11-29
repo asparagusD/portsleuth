@@ -62,9 +62,24 @@ export interface ProcessDetails {
   limitations: string[];
 }
 
-/** Outcome of an action such as terminating a process. */
+/** What a terminate request ended in (Rust `Outcome`), so the UI never parses `message`. */
+export type TerminateOutcome =
+  | 'terminated'
+  | 'still_exiting'
+  | 'access_denied'
+  | 'already_exited'
+  | 'identity_changed'
+  /** PID 0/4, a critical Windows process, or PortSleuth itself. */
+  | 'protected'
+  | 'failed';
+
+/**
+ * Outcome of an action such as terminating a process. `outcome` was added in C6.4 to SPEC
+ * §7's { success, message }; `success` is true only for a confirmed exit.
+ */
 export interface OperationResult {
   success: boolean;
+  outcome: TerminateOutcome;
   message: string;
 }
 

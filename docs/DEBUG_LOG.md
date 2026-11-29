@@ -3,6 +3,7 @@
 Step 7 of the `debug-protocol` skill: one entry per failure that needed investigation,
 newest first. The fix commit hash goes in the entry once it exists.
 
+
 ## Template
 
 ```
@@ -14,6 +15,30 @@ newest first. The fix commit hash goes in the entry once it exists.
 ```
 
 ## Entries
+
+## 2026-11-29 · C6.G · Gate G2: an elevated process was terminated by the unelevated app (C6.5 E1)
+- Reproduce: C6.5 E1. Test server started by the user from a Run as administrator window (node PID 2324; `TokenElevation` read: elevated). PortSleuth from `npm run tauri dev` (PID 20348; `TokenElevation`: not elevated). Confirmed Terminate: toast "node.exe terminated", process exited, no `consent.exe` seen in 10 s.
+- Hypotheses: H2 PortSleuth was elevated: refuted (token). H3 the server was not elevated: refuted (token). H1, remaining: Windows grants the terminate right on a same-user elevated process to an unelevated one, likely because process integrity checks block write-type rights and terminate is not one (observed; not confirmed in Microsoft documentation). PortSleuth used no elevation, so constraint 2 holds.
+- Fix (user decision: refuse elevated targets): the snapshot read right before terminating now compares the process's token integrity level with PortSleuth's own, and the guard refuses a strictly higher level (`MorePrivileged`) or an unreadable one (`PrivilegeUnknown`), after the identity check; shown as a protected process. Commit `fix(terminate): refuse processes more privileged than PortSleuth`; E1 rerun recorded in the gate re-run.
+- Recognize it next time: a test expects "access denied" from a same-user elevated process; check `TokenElevation` on both sides and whether Windows grants the right at all before suspecting the app.
+
+## 2026-11-29 · C6.5 · Focus fell to the page after an "already exited" result
+- Reproduce: C6.5 real-window pass, test 11: dialog open on the server (PID 17224), server stopped with Ctrl+C, Terminate confirmed; the toast was right, but `document.activeElement` was `BODY`.
+- Root cause: the dialog handed focus back to Terminate… correctly, but when the rescan marked the port gone, the panel rendered a different element for the inert button (a separate branch wrapped in a tooltip), so the focused button was removed. Same family as the success-focus entry below.
+- Fix: `DetailsPanel` renders one Terminate… button in both states and only toggles `aria-disabled`, its click and the tooltip content. New App test (rescan answering after the render, the button focused as a real click does): fails without the fix, passes with it. Real window, server PID 23840: focus stays on the now-inert Terminate…, whose tooltip explains why. Separate `fix(ui)` commit before the C6.5 report.
+- Recognize it next time: focus is lost when a control switches between enabled and disabled looks; check whether the two looks are different elements.
+
+## 2026-11-29 · C6.5 · Focus fell to the page after a successful terminate
+- Reproduce: C6.5 real-window pass (`npm run tauri dev` with WebView2 remote debugging, this run only), test servers terminated from the dialog twice (PIDs 25104 and 19740); afterwards `document.activeElement` was `BODY`. The C6.4 App test passed.
+- Root cause: the refocus ran as soon as the dialog closed, onto the selected row from the old scan; the rescan (a real IPC round trip) then removed that row and focus fell to the page. In jsdom the mocked rescan resolved before React rendered, so the row was already gone and the test could not see it.
+- Fix: `useTerminate` calls a new `onRescanned` after the rescan that follows a confirmed exit, and App moves focus to the table only then (the table gives its first row the tab stop when the selection is gone). New App test with a rescan that answers after the render: failed before the fix, passes after. Real window, server PID 22308: focus on a table row. Separate `fix(ui)` commit before the C6.5 report.
+- Recognize it next time: focus is right in tests but lost in the app after an async refresh; check whether the element was focused before the data that removes it arrived.
+
+## 2026-11-29 · C6.2 · New terminate baseline test flagged a doc comment
+- Reproduce: `cargo test --test security_baseline`; `terminate_has_one_os_call_site_and_no_shell_or_elevation` panicked: "platform/windows/mod.rs contains `powershell`".
+- Root cause: the new test matched whole files, and that module's doc comment says "no shell, no PowerShell, no netstat"; no code calls PowerShell.
+- Fix: the new test checks code lines only (lines starting with `//` are skipped), for both the banned words and the `TerminateProcess(` call site; 9 of 9 baseline tests pass. Same commit as C6.2.
+- Recognize it next time: a text-scan test fails on a file whose only match is a comment promising the opposite.
 
 ## 2026-11-29 · C5.3 · `npm run tauri dev` failed: Vite could not listen on 1420
 - Reproduce: starting `tauri dev` for the C5.3 real-window check ended with "The beforeDevCommand terminated with a non-zero status code"; Vite's own error was the listen failure on port 1420.

@@ -69,3 +69,88 @@ what was observed, not what was intended. Later chunks add rows; the definition-
 - The scan-failure states (SPEC §6 state 6) were checked in the browser mock and automated tests
   (C4.4, C4.5); a real backend failure was not forced in the dev build.
 - A window covered by other windows still counts as visible, so auto-refresh continues there.
+
+## C6.5: termination
+
+- **Date:** 2026-11-29, branch `chunk/C6-terminate`; app code as of `3c0c6d0` (C6.4), plus the
+  fixes `d6e46ac` and `03bc38c` found by this pass where marked.
+- **Platform:** Windows 11 x64. PortSleuth ran unelevated (token elevation read: not elevated).
+- **Test servers:** only `node scripts/test-servers.mjs` (one process listening on
+  `127.0.0.1:3000`, `0.0.0.0:8080` and `[::1]:5173`). Claude Code started and stopped each one,
+  except the elevated server in E1, which the user started from a separate *Run as administrator*
+  window. No other process was terminated.
+- **Environments:**
+  - *dev build*: `npm run tauri dev`, the real Rust backend in a WebView2 window. For this pass
+    only, WebView2 remote debugging was on (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`, port 9223 on
+    localhost), and Claude Code drove the window through the DevTools Protocol with real mouse
+    and key events (`Input.dispatchMouseEvent`, `Input.dispatchKeyEvent`), at the user's request,
+    instead of a needs-you checklist;
+  - *automated*: `npm run verify` (Vitest and cargo test).
+- **UAC:** during every confirm, a watcher polled for `consent.exe` (the UAC prompt) every
+  200 ms; it never appeared.
+- **In scope:** SPEC §9 tests 7, 8, 11 and 12, plus the protected row, Cancel, and a server
+  started elevated (E1).
+
+| ID | Test | Steps | Expected | Actual | Result | Tested by | Environment |
+|---|---|---|---|---|---|---|---|
+| 7 | Select a process and verify its details | Server 1 (PID 25104); click the 3000 row | Panel with name, PID, path, start time, metadata | `node.exe`, PID 25104, user and parent PID read, "Started Today 07:43:06", Metadata Complete, path `C:\Program Files\nodejs\node.exe`, Terminate… enabled | Pass | Claude | dev build |
+| P1 | Protected row offers no termination | Click the 445 row (System, PID 4); click Terminate…; hover | Inert, with the protected hint; no dialog | `aria-disabled="true"`; no dialog; tooltip "Protected Windows process. PortSleuth never ends it." | Pass | Claude | dev build |
+| C1 | Cancel leaves the process running | Server 1: 3000 row, Terminate…; read the dialog; press Esc | Dialog with process, PID, path, ports held and the warning; Cancel focused; Esc closes only the dialog | "Terminate node.exe?", PID 25104, path, Ports held 3000, 5173, 8080, the immediate-termination warning; focus on Cancel; Esc closed the dialog, the panel stayed, focus returned to Terminate…; server still listening | Pass | Claude | dev build |
+| 8a | Terminate a disposable test server after confirmation | Server 1: Terminate…, then Terminate node.exe | Process ends; success toast; rows gone; no UAC | Server 1 exited; rows 3000, 5173 and 8080 gone; panel closed; no UAC. The driver script crashed before reading the toast (see Failures), and the success toast had left after 5 s. Focus ended on the page | Pass (toast in 8b), focus Fail | Claude | dev build |
+| 8b | Terminate a disposable test server after confirmation (rerun) | Server 2 (PID 19740): F5, 3000 row, Terminate…, Terminate node.exe | As 8a, with the toast read | In flight: "Terminating node.exe…" and Cancel both disabled, `aria-busy="true"`, focus on the dialog. After: toast "node.exe terminated / PID 19740 has ended. Ports 3000, 5173 and 8080 are free. The list has been refreshed."; rows gone; panel closed; process exited; no UAC; toast gone after 5 s. Focus ended on the page | Pass, focus Fail | Claude | dev build |
+| 8c | Focus after a successful terminate, after fix `d6e46ac` | Server 3 (PID 22308): same steps | Focus on the table | Same toast and rows as 8b; focus on the first table row | Pass | Claude | dev build |
+| 11a | Process exits between scan and termination | Server 4 (PID 17224): open the dialog; Ctrl+C in the server's terminal ("Stopped."); click Terminate node.exe | "Already exited" toast; list refreshed; nothing else terminated | Toast "node.exe already exited / node.exe (PID 17224) is no longer running. The list has been refreshed."; rows gone; panel kept with its "no longer listening" notice. Focus ended on the page | Pass, focus Fail | Claude | dev build |
+| 11b | Focus after "already exited", after fix `03bc38c` | Server 5 (PID 23840): same steps | Focus stays on Terminate… | Same toast; focus on the now inert Terminate…, tooltip "This port is no longer listening. Refresh to see what holds it now." | Pass | Claude | dev build |
+| 12a | PortSleuth cannot terminate itself | `terminate_guard::tests::portsleuth_never_terminates_itself` (C6.1), `terminate::tests::pid_0_pid_4_and_portsleuth_never_reach_the_os`, `terminate_tests::portsleuth_never_terminates_itself` (C6.2, real process) | Refused with "PortSleuth cannot terminate itself."; no OS call for PortSleuth's PID | All three passed (`cargo test`) | Pass | Claude | automated |
+| 12b | What the UI shows for PortSleuth's own process | Before the debug run: listening sockets of `portsleuth.exe` and its children; in the debug run: F5 and look for its rows | No row for `portsleuth.exe` | Normal run: no listening socket for `portsleuth.exe` or its WebView2 child, so no row can appear. Debug run: no `portsleuth.exe` row, but its WebView2 child (`msedgewebview2.exe`, parent `portsleuth.exe`) listened on the debug port 9223 with Terminate… enabled (finding F2; nothing confirmed) | Pass, with finding | Claude | dev build |
+| E1 | Elevated server, PortSleuth unelevated | User starts the server from a *Run as administrator* window (PID 2324, token elevated; its PowerShell token elevated); Claude: F5, 3000 row, Terminate…, Terminate node.exe | Permission message, no UAC prompt, server still running | No UAC prompt. Panel read the process fully (Metadata Complete), Terminate… enabled. Toast "node.exe terminated / PID 2324 has ended. Ports 3000, 5173 and 8080 are free. The list has been refreshed."; process exited. Windows granted the terminate right to the unelevated app (finding F1) | Fail (expectation not met; no elevation used) | Claude (user started the server) | dev build |
+| E1b | Elevated server after fix `54638a6` (gate G2 re-run) | User starts the server from a separate *Run as administrator* window (node PID 9532, token elevated); PortSleuth PID 11028 (token not elevated); Claude: F5, 3000 row, Terminate…, Terminate node.exe | Refused as more privileged; no UAC prompt; server still running | No UAC prompt. In flight both buttons disabled. Toast "Protected process / node.exe (PID 9532) runs with higher privileges than PortSleuth (for example as administrator). PortSleuth does not end it; if you trust this process, end it from an elevated tool. The list has been refreshed."; PID 9532 still running; rows still there after F5; focus on Terminate… | Pass | Claude (user started the server) | dev build |
+
+### Failures and fixes
+
+- **8a, 8b → `d6e46ac`:** after a successful terminate, focus moved to the selected row as soon as
+  the dialog closed, and the rescan then removed that row, so focus fell to the page. Focus now
+  moves only after the rescan (`onRescanned`). New App test with a rescan that answers after the
+  render. Details in `docs/DEBUG_LOG.md`.
+- **11a → `03bc38c`:** after "already exited", focus returned to Terminate…, but the rescan
+  swapped it for a different (inert) element. The panel now keeps one button and toggles its
+  state. New App test. Details in `docs/DEBUG_LOG.md`.
+- **Test tooling:** the first run of 8a lost its toast reading because a shell-quoted expression
+  in Claude Code's DevTools driver did not parse; the terminate itself ran. 8b repeated it with
+  the expressions moved into a file.
+- **E1 setup:** two attempts ran the "elevated" server in this app's Terminal panel, which runs
+  unelevated (parent `claude.exe`); Claude Code stopped those two test-server copies. An earlier
+  quick check that opened a full handle to the server was not a valid elevation test (it also
+  opened the elevated process); elevation was then read from the process token.
+
+### Findings
+
+- **F1 (E1): an unelevated PortSleuth can terminate an elevated process of the same user.**
+  `OpenProcess(PROCESS_TERMINATE …)` and `TerminateProcess` succeeded on an elevated node.exe from
+  the unelevated app, with no UAC prompt and no privilege change (constraint 2 holds). The likely
+  cause is that the integrity check that blocks writes "up" to a higher-integrity process does
+  not cover the terminate right; this was observed, not confirmed in Microsoft documentation. So
+  the real `access_denied` path is still unexercised in the dev build; it is covered only by the
+  fake-terminator test (`access_denied_after_the_guard_allows_is_explained_without_elevation`).
+  Exercising it needs a process of another account or a service, which this pass does not touch.
+  **Resolved at gate G2** (user decision): PortSleuth now refuses a process more privileged than
+  itself (`54638a6`); E1b shows the refusal on a real elevated server.
+- **F2 (12b): PortSleuth's own WebView2 child is not protected.** It appeared only because remote
+  debugging was on; in the normal run it had no listening socket. The guard protects
+  PortSleuth's own PID only. Whether to also protect PortSleuth's child processes was put to the user.
+  **Fixed after this pass** (user decision, 2026-11-29; commit `fix(terminate): refuse processes
+  PortSleuth started`): the snapshot read right before terminating now includes the process's
+  ancestor chain (a parent counts only if it started before its child), and the guard refuses
+  the process when PortSleuth's PID is in it, with "PortSleuth cannot terminate itself or a
+  process it started." Covered by pure guard tests and a real-process test in which the command
+  refuses a child of the calling process and the child keeps running. Not rechecked in the
+  window: confirming on PortSleuth's own WebView2 child would aim at a process that is not a
+  test server.
+
+### Not in this pass
+
+| Check | Why | Planned |
+|---|---|---|
+| Real "Permission denied" toast | Windows allowed the only safe candidate (F1); other accounts' processes are out of bounds | Open |
+| Service-process caution callout in the dialog | Needs a backend caution tier, not built | Open |
+| SPEC §9 test 9 (restricted metadata) as a recorded row | Seen throughout (Partial rows, panel limitations) but not run as its own test here | C9.3 |

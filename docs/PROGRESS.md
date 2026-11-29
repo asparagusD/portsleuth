@@ -238,12 +238,83 @@ Gate: G2 *(proposed)*: only a disposable test process can be terminated, and onl
 confirmation. Protected, exited, identity-changed and denied cases each refuse with the right
 message. PortSleuth cannot terminate itself. The manual pass is done by the user.
 
-- [ ] C6.1 guard
-- [ ] C6.2 command
-- [ ] C6.3 dialog
-- [ ] C6.4 wiring
-- [ ] C6.5 manual pass
-- [ ] C6.G gate G2
+Plan approved 2026-11-29: about 1,550 lines in about 10 commits, honest estimate 3.75 h (25% over
+the planned 3 h, under the 50% stop rule). One process handle is held from the identity check
+to `TerminateProcess`, so the PID cannot be reused in between; start times are compared at the
+scan's one-second precision (sysinfo's own conversion, checked by a test in C6.2b).
+
+- **C6.1** (~190): pure guard with one test per rule. The C6.1 brief fixed its shape:
+  `commands/terminate_guard.rs`, `check_termination_allowed(current, expected, self_pid)` with
+  `DenyReason` AlreadyExited, SelfProtection, SystemProcess, CriticalProcess, IdentityChanged.
+  The details-panel tier (allowed, caution, protected, unverifiable) moves to C6.2c.
+- **C6.2a** (~200): `terminate` in the platform adapter, `platform/windows/terminate.rs`,
+  Linux stub, new error kinds; fake-adapter tests.
+- **C6.2b** (~190): Windows integration tests on child processes the test starts itself
+  (terminated, stale start time, stale path, exited, self, denied via a self-locked helper).
+- **C6.2c** (~200): `terminate_process(pid, expected)` command, permission and capability,
+  `termination` tier on `ProcessDetails`, `api.ts`, mock `?terminate=`; baseline tests (one
+  `TerminateProcess` call site, no shell, `runas` or privilege changes).
+- **C6.2 as built:** the C6.2 brief asked for one commit covering C6.2a, b and c, with
+  `terminate_process` returning `OperationResult` for every outcome (supersedes D1). Not in it,
+  moved: the details-panel `termination` tier (C6.3 or C6.4) and the real access-denied test
+  (C6.5, `locked_listener`).
+- **C6.3** (~200): `TerminateDialog.tsx`: Cancel focused, Esc cancels, Enter never terminates.
+- **C6.3 as built:** dialog state lives in App (so auto-refresh already pauses while it is open);
+  Terminate… is inert with its reason for a gone port, an exited process, PID 0/4 and an
+  unreadable identity. Still for C6.4: the service-process caution callout (needs the backend
+  tier) and busy state while terminating.
+- **C6.4 as built:** one commit (brief), not C6.4a/b. `OperationResult` gained `outcome` so the
+  toast never parses text; useScan gained `rescan` so the refresh after a result is never
+  dropped by a running scan. Design review found two majors, both fixed: focus fell to the page
+  after a success, and persistent toasts covered the panel footer. Still open: the
+  service-process caution callout (needs a backend tier).
+- **C6.5 as built:** run by Claude Code over WebView2 remote debugging at the user's request;
+  two focus fixes (`d6e46ac`, `03bc38c`). Findings for the user: an unelevated PortSleuth could
+  terminate an elevated process of the same user (no elevation used), so the real
+  access-denied toast is unexercised; PortSleuth's WebView2 child is not protected.
+- **C6.4a** (~200): `useTerminate.ts` and `Toaster.tsx`. **C6.4b** (~180): wiring in App and
+  the details panel, rescan after the outcome, auto-refresh, F5 and arrows paused in the dialog.
+- **C6.5** (~110): manual pass (needs you) with `examples/locked_listener.rs` for the denied case.
+- **C6.G** (~40): gate G2, a table of every rule against its test.
+
+- [x] C6.1 guard
+- [x] C6.2 command
+- [x] C6.3 dialog
+- [x] C6.4 wiring
+- [x] C6.5 manual pass
+- [x] C6.G gate G2: **G2: PASS** (2026-11-29, re-run after `54638a6`). E1b: the elevated
+  server (token elevated) was refused as more privileged, with no UAC prompt, and kept running;
+  PortSleuth's token was not elevated. Re-run evidence: 7 DenyReasons (now including
+  MorePrivileged and PrivilegeUnknown) all asserted, `cargo test terminate` 43 of 43, the
+  identity-mismatch integration tests leave the child alive; `invoke` only in `src/lib/api.ts`;
+  `terminate_process` reached only from the dialog's `onConfirm`; no shell or Tauri plugin; no
+  `Command` in non-test termination code; one `TerminateProcess` call site after the guard; no
+  retry, elevation or bulk path; security baseline 9 of 9; C6.5 rows all Pass after fixes (8c,
+  11b, 12b fixed, E1b). Not rechecked in the window after `54638a6`: an unelevated terminate
+  (covered by the real-process integration test, which passed five runs).
+  - First run, kept for the record: **G2: FAIL** (2026-11-29): C6.5 test E1 is Fail. An elevated test server
+  was terminated by the unelevated app (tokens read: app not elevated, server elevated; no UAC
+  prompt, no elevation used); the expected permission message did not appear. Not a code
+  defect found so far; resolving it needs a user decision (see DEBUG_LOG). Every other check
+  passed, with evidence:
+  - DenyReason tests: all 5 variants asserted in guard and orchestration tests; `cargo test
+    terminate` 36 of 36, including `a_wrong_start_time_is_refused_and_the_child_keeps_running`
+    and `a_wrong_path_is_refused_and_the_child_keeps_running` (child asserted alive).
+  - `invoke`: every call and the only import of `@tauri-apps/api/core` are in
+    `src/lib/api.ts` (`git grep "invoke("` matches only a comment, since calls are written
+    `invoke<T>(`; the wider search was used).
+  - One UI path: `graph:query src/lib/api.ts` lists `terminate_process`; its only caller is
+    `useTerminate.confirm` (`useTerminate.ts:45`), whose only caller is the dialog's
+    `onConfirm` (`App.tsx:263`).
+  - No shell or Tauri plugin in Cargo.toml, package.json, capabilities or tauri.conf.json (only
+    dev tooling `@vitejs/plugin-react`, `eslint-plugin-react-hooks`); no `Command` in the three
+    termination files (the only `std::process::Command` spawns test children in
+    `#[cfg(all(test, windows))] mod terminate_tests`); security baseline 9 of 9.
+  - One `TerminateProcess` call site (`windows/terminate.rs:70`), reached only after the guard
+    passes on the same handle; the denied path never terminates; no retry loop; no elevation
+    API; single PID per command and per confirm.
+  - C6.5: 7, P1, C1, 8c, 11b, 12a Pass; focus failures in 8a, 8b, 11a fixed (`d6e46ac`,
+    `03bc38c`) and rechecked; 12b finding fixed (`0d9c13e`); **E1 Fail**.
 
 ## C7 hardening
 
@@ -353,10 +424,26 @@ Made at the start of C4 (approved 2026-11-29):
 | State copy | Handoff copy kept where factual; the scan-failed text shows the backend's own message instead of the handoff's guessed cause ("Windows didn't return the TCP listener table"); no-match names the active search or filter | C4.5 |
 | Status-bar warnings | `ScanResult.warnings` word for word, quiet tertiary text without the triangle (D2), cut to one line with the full text on hover; it gives way before the scan status | C4.5 |
 
+Made at the start of C6 (approved 2026-11-29):
+
+| Decision | Value | Where |
+|---|---|---|
+| Terminate result (D1) | ~~Refusals as new AppError kinds~~ Superseded by the C6.2 brief: every outcome is an `OperationResult` (`success` plus the message); AppError only for an internal or bridge failure | C6.2 |
+| Success toast (D2) | SHAPE title, termination-safety body; "Port P is free" only when the rescan no longer lists P | C6.4 |
+| Wait for exit (D3) | Up to 2 s after `TerminateProcess`; if still running, "Terminate requested; still exiting", no retry | C6.2a |
+| Access denied (D4) | Explanation only, no "relaunch as admin" control | C6.4 |
+| Operation outcome | `OperationResult.outcome` (terminated, still_exiting, access_denied, already_exited, identity_changed, protected, failed) added to SPEC §7's `{ success, message }`; `success` only for a confirmed exit | C6.4 |
+| Toasts | Newest on top, at most 3; success leaves after 5 s, others stay until dismissed; bottom right, beside the panel while it is open; body is the backend message plus whether the list refreshed | C6.4 |
+| Unverifiable hint | "Can't verify this process's identity, so PortSleuth won't terminate it." (C6.4 brief, replacing Resolution 6's wording); PID 0/4 keep the protected hint | C6.4 |
+| More privileged processes | Also refused: a process at a higher Windows integrity level than PortSleuth (elevated while PortSleuth is not, or SYSTEM), or one whose level cannot be compared; checked after the identity, shown as a protected process. Windows itself allowed the unelevated app to end an elevated process (C6.5 E1); user decision 2026-11-29 at gate G2 | C6.G |
+| Processes PortSleuth started | Also protected: the guard refuses a process whose ancestor chain (parents that started before their child, at most 32) contains PortSleuth's PID, e.g. its WebView2 child; message "PortSleuth cannot terminate itself or a process it started." (finding F2, user decision 2026-11-29) | C6.5 |
+| Critical-process path | Any drive's `\Windows\System32` and its subfolders, case-insensitive: the pure guard has no %SystemRoot%, so it refuses more than `C:\Windows\System32`, never less | C6.1 |
+
 Open (decide when the chunk starts):
 
 - ~~C2.2: IP Helper access through Microsoft's `windows` crate (`GetExtendedTcpTable`, proposed)
   or a wrapper crate.~~ Decided at C2 start: `windows` crate.
 - ~~C4.4: pause auto-refresh while the details panel or terminate dialog is open.~~ Decided
   in CD1.3: dialog and hidden window only.
-- C6: on access denied, explanation only, with no "relaunch as admin" control (proposed).
+- ~~C6: on access denied, explanation only, with no "relaunch as admin" control (proposed).~~
+  Decided at C6 start (D4).

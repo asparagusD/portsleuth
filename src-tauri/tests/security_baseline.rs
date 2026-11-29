@@ -236,3 +236,60 @@ fn no_code_reads_command_lines_environment_or_process_memory() {
         }
     }
 }
+
+#[test]
+fn terminate_has_one_os_call_site_and_no_shell_or_elevation() {
+    // CLAUDE.md constraints 2 and 4: one narrow terminate path, no shell, no privilege changes.
+    let banned = [
+        "taskkill",
+        "runas",
+        "ShellExecute",
+        "AdjustTokenPrivileges",
+        "SeDebugPrivilege",
+        "cmd.exe",
+        "powershell",
+    ];
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut files = Vec::new();
+    rust_sources(&src, &mut files);
+    let mut terminate_sites = Vec::new();
+    for file in files {
+        // Code only: doc comments may say "no shell, no taskkill".
+        let text: String = std::fs::read_to_string(&file)
+            .expect("read source")
+            .lines()
+            .filter(|line| !line.trim_start().starts_with("//"))
+            .collect::<Vec<_>>()
+            .join(
+                "
+",
+            );
+        for pattern in banned {
+            assert!(
+                !text.to_lowercase().contains(&pattern.to_lowercase()),
+                "{} contains `{pattern}`",
+                file.display()
+            );
+        }
+        if text.contains("TerminateProcess(") {
+            terminate_sites.push(file.strip_prefix(&src).unwrap().to_owned());
+        }
+    }
+    assert_eq!(
+        terminate_sites,
+        [std::path::Path::new("platform")
+            .join("windows")
+            .join("terminate.rs")],
+        "TerminateProcess is called only by the Windows terminate module"
+    );
+}
+
+#[test]
+fn terminate_command_takes_only_a_pid_and_the_expected_identity() {
+    let commands = include_str!("../src/commands/mod.rs");
+    let signature = "pub async fn terminate_process(\n    pid: u32,\n    expected: ProcessIdentity,\n) -> Result<OperationResult, AppError> {";
+    assert!(
+        commands.contains(signature),
+        "terminate_process must take exactly (pid, expected)"
+    );
+}

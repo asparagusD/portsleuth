@@ -5,6 +5,9 @@ pub mod models;
 pub mod platform;
 pub mod scan;
 
+// Public so the terminate command (C6.2) and its integration tests share one guard.
+pub use commands::terminate_guard;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Dev builds only: debug logs (scan timing) to stderr when RUST_LOG asks for them, e.g.
@@ -19,7 +22,8 @@ pub fn run() {
             commands::ping,
             commands::scan_listening_ports,
             commands::is_main_window_minimized,
-            commands::get_process_details
+            commands::get_process_details,
+            commands::terminate_process
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

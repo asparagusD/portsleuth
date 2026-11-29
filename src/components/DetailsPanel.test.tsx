@@ -27,6 +27,7 @@ function renderPanel(
   api.getProcessDetails.mockReturnValue(answer);
   const onClose = vi.fn();
   const onRefresh = vi.fn();
+  const onTerminate = vi.fn();
   render(
     <DetailsPanel
       group={group(port)}
@@ -35,10 +36,11 @@ function renderPanel(
       busy={busy}
       onRefresh={onRefresh}
       onClose={onClose}
+      onTerminate={onTerminate}
       now={NOW}
     />,
   );
-  return { onClose, onRefresh };
+  return { onClose, onRefresh, onTerminate };
 }
 
 const NOT_FOUND = {
@@ -230,14 +232,37 @@ describe('DetailsPanel', () => {
     ]);
   });
 
-  it('Terminate is present, danger-styled and inert, with its tooltip', async () => {
-    renderPanel(3000, Promise.resolve(details(18452)));
+  it('Terminate… opens the confirmation for a process whose identity was read', () => {
+    const { onTerminate } = renderPanel(3000, Promise.resolve(details(18452)));
     const terminate = screen.getByRole('button', { name: 'Terminate…' });
-    expect(terminate.getAttribute('aria-disabled')).toBe('true');
+    expect(terminate.hasAttribute('aria-disabled')).toBe(false);
     expect(terminate.className).toContain('text-destructive');
     fireEvent.click(terminate);
+    expect(onTerminate).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [5432, "Can't verify this process's identity, so PortSleuth won't terminate it."],
+    [445, 'Protected Windows process. PortSleuth never ends it.'],
+  ])('Terminate… is inert for port %i, with the reason in its tooltip', async (port, hint) => {
+    const { onTerminate } = renderPanel(port, new Promise(() => {}));
+    const terminate = screen.getByRole('button', { name: 'Terminate…' });
+    expect(terminate.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(terminate);
+    expect(onTerminate).not.toHaveBeenCalled();
     fireEvent.focus(terminate);
-    expect((await screen.findByRole('tooltip')).textContent).toBe('Available in a later step');
+    expect((await screen.findByRole('tooltip')).textContent).toBe(hint);
+  });
+
+  it('Terminate… is inert once the port is gone from the scan', async () => {
+    const { onTerminate } = renderPanel(3000, new Promise(() => {}), { gone: true });
+    const terminate = screen.getByRole('button', { name: 'Terminate…' });
+    fireEvent.click(terminate);
+    expect(onTerminate).not.toHaveBeenCalled();
+    fireEvent.focus(terminate);
+    expect((await screen.findByRole('tooltip')).textContent).toBe(
+      'This port is no longer listening. Refresh to see what holds it now.',
+    );
   });
 
   it('the close button calls onClose', () => {

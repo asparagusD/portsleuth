@@ -1,5 +1,6 @@
 // Window layout (SHAPE.md §3): top bar, then the main column beside an optional details
-// panel, then the status bar. The panel slot renders only when something is selected.
+// panel, then the status bar. The panel slot renders only when something is selected; the
+// dialog slot holds the terminate confirmation, which draws in the top layer over everything.
 import type { ReactNode } from 'react';
 
 export function AppShell({
@@ -7,11 +8,13 @@ export function AppShell({
   main,
   details,
   statusBar,
+  dialog = null,
 }: {
   topBar: ReactNode;
   main: ReactNode;
   details: ReactNode | null;
   statusBar: ReactNode;
+  dialog?: ReactNode;
 }) {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-bg">
@@ -28,6 +31,7 @@ export function AppShell({
         )}
       </div>
       {statusBar}
+      {dialog}
     </div>
   );
 }

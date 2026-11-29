@@ -3,6 +3,7 @@
 //! PowerShell, no netstat. Process metadata lives in `metadata.rs`.
 
 mod metadata;
+mod terminate;
 
 use std::collections::HashMap;
 use std::mem::{offset_of, size_of};
@@ -15,9 +16,10 @@ use windows::Win32::NetworkManagement::IpHelper::{
 };
 use windows::Win32::Networking::WinSock::{ADDRESS_FAMILY, AF_INET, AF_INET6};
 
-use super::{PlatformAdapter, ProcessFacts, RawListener};
+use super::{PlatformAdapter, ProcessFacts, ProcessTerminator, RawListener, TerminateOutcome};
 use crate::errors::AppError;
 use crate::models::Platform;
+use crate::terminate_guard::{DenyReason, ProcessSnapshot};
 
 /// Platform name reported to the frontend.
 pub const NAME: &str = "windows";
@@ -41,6 +43,16 @@ impl PlatformAdapter for WindowsAdapter {
 
     fn process_metadata(&self, pids: &[u32]) -> HashMap<u32, ProcessFacts> {
         metadata::process_metadata(pids)
+    }
+}
+
+impl ProcessTerminator for WindowsAdapter {
+    fn terminate(
+        &self,
+        pid: u32,
+        check: &dyn Fn(Option<ProcessSnapshot>) -> Result<(), DenyReason>,
+    ) -> Result<TerminateOutcome, AppError> {
+        Ok(terminate::terminate(pid, check))
     }
 }
 

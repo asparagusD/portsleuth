@@ -8,10 +8,19 @@ const api = vi.hoisted(() => ({
   scanListeningPorts: vi.fn(),
   isMainWindowMinimized: vi.fn().mockResolvedValue(false),
   getProcessDetails: vi.fn(),
+  terminateProcess: vi.fn(),
 }));
 vi.mock('./lib/api', () => api);
 
 const PING = { ok: true, platform: 'windows', version: '0.1.0' };
+
+// jsdom has no showModal/close; stand in with the open attribute only.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.setAttribute('open', '');
+};
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  this.removeAttribute('open');
+};
 
 function summaryValue(label: string): string | null {
   const strip = screen.getByRole('region', { name: 'Scan summary' });
@@ -90,6 +99,7 @@ describe('App shell', () => {
       api.ping.mockResolvedValue(PING);
       api.scanListeningPorts.mockReset().mockResolvedValue(scanFixture('default'));
       api.getProcessDetails.mockReset().mockReturnValue(new Promise(() => {}));
+      api.terminateProcess.mockReset();
     });
 
     const panel = () => screen.queryByRole('complementary', { name: 'Port details' });
@@ -111,6 +121,226 @@ describe('App shell', () => {
       });
       expect(panel()).toBeNull();
       expect(document.activeElement).toBe(row('Port 5173, node.exe, PID 21036'));
+    });
+
+    it('Terminate… opens the confirmation; Esc there closes only the dialog', async () => {
+      render(<App />);
+      await screen.findByText('Scan complete · 7 sockets · 12 ms');
+      fireEvent.click(row('Port 3000, node.exe, PID 18452'));
+      fireEvent.click(within(panel()!).getByRole('button', { name: 'Terminate…' }));
+      const dialog = screen.getByRole('alertdialog', { name: 'Terminate node.exe?' });
+      expect(
+        within(dialog).getByText('Ports held', { selector: 'dt' }).nextElementSibling?.textContent,
+      ).toBe('3000');
+      // The window-level Esc (close the panel) stays out of the dialog's way.
+      fireEvent.keyDown(within(dialog).getByRole('button', { name: /^Cancel/ }), { key: 'Escape' });
+      expect(panel()).not.toBeNull();
+      fireEvent(dialog, new Event('cancel', { cancelable: true }));
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(panel()).not.toBeNull();
+    });
+
+    const NODE_IDENTITY = scanFixture('default').sockets.find(
+      (s) => s.pid === 18452,
+    )!.processIdentity;
+    /** The default scan without node.exe (PID 18452), as a rescan sees it after success. */
+    const withoutNode = () => {
+      const fixture = scanFixture('default');
+      return { ...fixture, sockets: fixture.sockets.filter((s) => s.pid !== 18452) };
+    };
+
+    async function confirmTerminate() {
+      render(<App />);
+      await screen.findByText('Scan complete · 7 sockets · 12 ms');
+      fireEvent.click(row('Port 3000, node.exe, PID 18452'));
+      fireEvent.click(within(panel()!).getByRole('button', { name: 'Terminate…' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Terminate node.exe' }));
+    }
+
+    const toasts = () => screen.getByRole('region', { name: 'Notifications' });
+
+    it.each([
+      {
+        outcome: 'access_denied',
+        message:
+          'Windows denied access to terminate node.exe (PID 18452). It belongs to another user or runs with higher privileges; PortSleuth does not elevate itself.',
+        title: 'Permission denied',
+      },
+      {
+        outcome: 'already_exited',
+        message: 'node.exe (PID 18452) is no longer running.',
+        title: 'node.exe already exited',
+      },
+      {
+        outcome: 'identity_changed',
+        message:
+          'PID 18452 now belongs to a different process than the one you selected. Nothing was terminated.',
+        title: 'Terminate cancelled',
+      },
+      {
+        outcome: 'protected',
+        message:
+          'node.exe (PID 18452) is a protected Windows process. PortSleuth never terminates it.',
+        title: 'Protected process',
+      },
+    ])(
+      '$outcome: an alert toast with the reason, then a rescan',
+      async ({ outcome, message, title }) => {
+        api.terminateProcess.mockResolvedValue({ success: false, outcome, message });
+        await confirmTerminate();
+        const alert = await within(toasts()).findByRole('alert');
+        expect(alert.textContent).toContain(title);
+        expect(alert.textContent).toContain(message + ' The list has been refreshed.');
+        expect(api.terminateProcess).toHaveBeenCalledOnce();
+        expect(api.terminateProcess).toHaveBeenCalledWith(18452, NODE_IDENTITY);
+        expect(api.scanListeningPorts).toHaveBeenCalledTimes(2);
+        expect(screen.queryByRole('alertdialog')).toBeNull();
+        // A failure keeps the panel open on the row.
+        expect(panel()).not.toBeNull();
+      },
+    );
+
+    it('success: a status toast says the port is free and the list refreshed; the panel closes', async () => {
+      api.terminateProcess.mockResolvedValue({
+        success: true,
+        outcome: 'terminated',
+        message: 'Terminated node.exe (PID 18452).',
+      });
+      api.scanListeningPorts
+        .mockReset()
+        .mockResolvedValueOnce(scanFixture('default'))
+        .mockResolvedValueOnce(withoutNode());
+      await confirmTerminate();
+      const status = await within(toasts()).findByRole('status');
+      expect(status.textContent).toContain('node.exe terminated');
+      expect(status.textContent).toContain(
+        'PID 18452 has ended. Port 3000 is free. The list has been refreshed.',
+      );
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(panel()).toBeNull();
+      expect(screen.queryByRole('row', { name: 'Port 3000, node.exe, PID 18452' })).toBeNull();
+      // Focus lands on the table, not on the page (its row and the panel are gone).
+      const grid = screen.getByRole('grid', { name: 'Listening ports' });
+      expect(document.activeElement?.getAttribute('role')).toBe('row');
+      expect(grid.contains(document.activeElement)).toBe(true);
+    });
+
+    it('success: focus lands on the table after a slow rescan removes the row (C6.5)', async () => {
+      // As in the real window: the rescan answers after React has rendered the closed dialog.
+      let rescanned!: (r: unknown) => void;
+      api.terminateProcess.mockResolvedValue({
+        success: true,
+        outcome: 'terminated',
+        message: 'Terminated node.exe (PID 18452).',
+      });
+      api.scanListeningPorts
+        .mockReset()
+        .mockResolvedValueOnce(scanFixture('default'))
+        .mockReturnValueOnce(new Promise((resolve) => (rescanned = resolve)));
+      await confirmTerminate();
+      await act(async () => {});
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      await act(async () => rescanned(withoutNode()));
+      expect(screen.queryByRole('row', { name: 'Port 3000, node.exe, PID 18452' })).toBeNull();
+      const grid = screen.getByRole('grid', { name: 'Listening ports' });
+      expect(document.activeElement?.getAttribute('role')).toBe('row');
+      expect(grid.contains(document.activeElement)).toBe(true);
+    });
+
+    it('already exited: focus stays on Terminate… when the rescan makes it inert (C6.5)', async () => {
+      let rescanned!: (r: unknown) => void;
+      api.terminateProcess.mockResolvedValue({
+        success: false,
+        outcome: 'already_exited',
+        message: 'node.exe (PID 18452) is no longer running.',
+      });
+      api.scanListeningPorts
+        .mockReset()
+        .mockResolvedValueOnce(scanFixture('default'))
+        .mockReturnValueOnce(new Promise((resolve) => (rescanned = resolve)));
+      render(<App />);
+      await screen.findByText('Scan complete · 7 sockets · 12 ms');
+      fireEvent.click(row('Port 3000, node.exe, PID 18452'));
+      const terminate = within(panel()!).getByRole('button', { name: 'Terminate…' });
+      // A real click focuses the button; jsdom's fireEvent.click does not.
+      terminate.focus();
+      fireEvent.click(terminate);
+      fireEvent.click(screen.getByRole('button', { name: 'Terminate node.exe' }));
+      await act(async () => {});
+      expect(document.activeElement).toBe(terminate);
+      await act(async () => rescanned(withoutNode()));
+      // The port is gone, so the button is inert now, but it is the same element with focus.
+      expect(terminate.isConnected).toBe(true);
+      expect(terminate.getAttribute('aria-disabled')).toBe('true');
+      expect(document.activeElement).toBe(terminate);
+    });
+
+    it('success without a confirmed free port or refresh says only what is known', async () => {
+      api.terminateProcess.mockResolvedValue({
+        success: true,
+        outcome: 'terminated',
+        message: 'Terminated node.exe (PID 18452).',
+      });
+      api.scanListeningPorts
+        .mockReset()
+        .mockResolvedValueOnce(scanFixture('default'))
+        .mockRejectedValueOnce({ kind: 'scan_failed', message: 'boom' });
+      await confirmTerminate();
+      const status = await within(toasts()).findByRole('status');
+      expect(status.textContent).toContain('PID 18452 has ended. The list could not be refreshed.');
+      expect(status.textContent).not.toContain('is free');
+    });
+
+    it('in flight: progress shown and the dialog cannot be dismissed until the answer', async () => {
+      let answer!: (r: unknown) => void;
+      api.terminateProcess.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      await confirmTerminate();
+      const dialog = screen.getByRole('alertdialog');
+      expect(within(dialog).getByRole('button', { name: 'Terminating node.exe…' })).toHaveProperty(
+        'disabled',
+        true,
+      );
+      fireEvent(dialog, new Event('cancel', { cancelable: true }));
+      fireEvent.keyDown(dialog, { key: 'Escape' });
+      expect(screen.getByRole('alertdialog')).toBe(dialog);
+      expect(panel()).not.toBeNull();
+      await act(async () =>
+        answer({
+          success: false,
+          outcome: 'already_exited',
+          message: 'node.exe (PID 18452) is no longer running.',
+        }),
+      );
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(api.terminateProcess).toHaveBeenCalledOnce();
+    });
+
+    it('a bridge failure is reported as not ended, and the list still refreshes', async () => {
+      api.terminateProcess.mockRejectedValue({ kind: 'ipc', message: 'Command not allowed.' });
+      await confirmTerminate();
+      const alert = await within(toasts()).findByRole('alert');
+      expect(alert.textContent).toContain('PortSleuth did not end node.exe');
+      expect(alert.textContent).toContain('Command not allowed. The list has been refreshed.');
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(2);
+    });
+
+    it('cancel never calls the backend', async () => {
+      render(<App />);
+      await screen.findByText('Scan complete · 7 sockets · 12 ms');
+      fireEvent.click(row('Port 3000, node.exe, PID 18452'));
+      fireEvent.click(within(panel()!).getByRole('button', { name: 'Terminate…' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Cancel/ }));
+      expect(api.terminateProcess).not.toHaveBeenCalled();
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(1);
+    });
+
+    it('F5 starts no scan while the dialog is open, and still never reloads', async () => {
+      render(<App />);
+      await screen.findByText('Scan complete · 7 sockets · 12 ms');
+      fireEvent.click(row('Port 3000, node.exe, PID 18452'));
+      fireEvent.click(within(panel()!).getByRole('button', { name: 'Terminate…' }));
+      expect(fireEvent.keyDown(window, { key: 'F5' })).toBe(false);
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(1);
     });
 
     it('Esc in a filled search clears the search first and leaves the panel open', async () => {

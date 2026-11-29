@@ -130,7 +130,7 @@
       "path": "docs/TEST_REPORT.md",
       "kind": "file",
       "layer": "docs",
-      "purpose": "Test report: per test the steps, expected and observed results, pass/fail/not tested, who tested and where (dev build, backend, browser mock, automated); C4.6 covers SPEC section 9 tests 1-6 and 10"
+      "purpose": "Test report: per test the steps, expected and observed results, pass/fail/not tested, who tested and where (dev build, backend, browser mock, automated); C4.6 covers SPEC section 9 tests 1-6 and 10; C6.5 covers tests 7, 8, 11 and 12, the protected row, Cancel and an elevated server, with findings (elevated process terminable, WebView2 child unprotected)"
     },
     {
       "path": "docs/design/BRIEF.md",
@@ -248,19 +248,19 @@
       "path": "src-tauri/Cargo.toml",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Rust crate manifest: portsleuth bin plus portsleuth_lib, Tauri 2 (no plugins), serde, thiserror, log, env_logger (debug only), windows 0.62.2 and sysinfo 0.40.3 on Windows, size-optimised release profile"
+      "purpose": "Rust crate manifest: portsleuth bin plus portsleuth_lib, Tauri 2 (no plugins), serde, thiserror, log, env_logger (debug only), windows 0.62.2 (IP Helper, WinSock, Security for token integrity, Threading) and sysinfo 0.40.3 on Windows, size-optimised release profile"
     },
     {
       "path": "src-tauri/build.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Cargo build script: runs tauri-build with an app manifest listing commands (ping, scan_listening_ports, is_main_window_minimized, get_process_details) so each needs an allow-<command> permission"
+      "purpose": "Cargo build script: runs tauri-build with an app manifest listing commands (ping, scan_listening_ports, is_main_window_minimized, get_process_details, terminate_process) so each needs an allow-<command> permission"
     },
     {
       "path": "src-tauri/capabilities/default.json",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Only capability, for the main window: no core or plugin APIs, just allow-ping, allow-scan-listening-ports, allow-is-main-window-minimized and allow-get-process-details, each with its reason"
+      "purpose": "Only capability, for the main window: no core or plugin APIs, just allow-ping, allow-scan-listening-ports, allow-is-main-window-minimized, allow-get-process-details and allow-terminate-process, each with its reason"
     },
     {
       "path": "src-tauri/examples/scan_json.rs",
@@ -279,13 +279,26 @@
       "path": "src-tauri/src/commands/mod.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri commands, the whole IPC surface: ping, async scan_listening_ports and get_process_details on blocking workers, and read-only is_main_window_minimized (query error counts as not minimised); errors are AppError; Windows tests read our own process",
+      "purpose": "Tauri commands, the whole IPC surface (plus the terminate and terminate_guard submodules): ping, async scan_listening_ports, get_process_details and terminate_process(pid, expected identity) on blocking workers, and read-only is_main_window_minimized (query error counts as not minimised); errors are AppError; Windows tests read our own process and terminate disposable Node children they start (with a PortSleuth PID outside their ancestry), plus the real command refusing a child of the calling process",
       "commandsDefined": [
         "get_process_details",
         "is_main_window_minimized",
         "ping",
-        "scan_listening_ports"
+        "scan_listening_ports",
+        "terminate_process"
       ]
+    },
+    {
+      "path": "src-tauri/src/commands/terminate.rs",
+      "kind": "file",
+      "layer": "commands",
+      "purpose": "Terminate flow behind terminate_process: refuses a PID that differs from the identity, PID 0/4 and PortSleuth itself before any OS call, runs the guard through the platform terminator, and maps every outcome and DenyReason to an OperationResult with its Outcome kind and message (success only for a confirmed exit); fake-terminator tests"
+    },
+    {
+      "path": "src-tauri/src/commands/terminate_guard.rs",
+      "kind": "file",
+      "layer": "commands",
+      "purpose": "Pure termination guard (SPEC §5.5, constraint 3): check_termination_allowed(current snapshot, scan-time identity, own PID) refuses PID 0/4, PortSleuth itself, a gone process, a process PortSleuth started (its PID in the snapshot's ancestors; ancestors_of walks parents that started before their child, stopping at a gap, loop or 32 levels), csrss/wininit/winlogon/services/lsass/smss in System32 on any drive (path under X:/Windows/System32, case-insensitive), a changed or unreadable start time or path, and then a process more privileged than PortSleuth or whose privilege cannot be compared; no OS calls; one test per rule"
     },
     {
       "path": "src-tauri/src/details.rs",
@@ -303,12 +316,13 @@
       "path": "src-tauri/src/lib.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri builder: debug-only env_logger, declares the backend modules (platform, scan and details public), registers ping, scan_listening_ports, is_main_window_minimized and get_process_details, runs the app; test asserts the window config",
+      "purpose": "Tauri builder: debug-only env_logger, declares the backend modules (platform, scan and details public; terminate_guard re-exported), registers ping, scan_listening_ports, is_main_window_minimized, get_process_details and terminate_process, runs the app; test asserts the window config",
       "commandsRegistered": [
         "get_process_details",
         "is_main_window_minimized",
         "ping",
-        "scan_listening_ports"
+        "scan_listening_ports",
+        "terminate_process"
       ]
     },
     {
@@ -321,19 +335,19 @@
       "path": "src-tauri/src/models.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "IPC data types (camelCase on the wire): PingResponse, ListeningSocket, ScanResult, ProcessDetails (with limitations), OperationResult, MetadataStatus and ProcessIdentity with from_parts; tests pin exact JSON keys and enum strings"
+      "purpose": "IPC data types (camelCase on the wire): PingResponse, ListeningSocket, ScanResult, ProcessDetails (with limitations), OperationResult (success, outcome, message) with the Outcome enum, MetadataStatus and ProcessIdentity with from_parts; tests pin exact JSON keys and enum strings"
     },
     {
       "path": "src-tauri/src/platform/linux.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Linux adapter stub: LinuxAdapter lists nothing and reads no metadata; every operation returns a not_implemented AppError until Linux support lands"
+      "purpose": "Linux adapter stub: LinuxAdapter lists nothing, reads no metadata and terminates nothing; every operation returns a not_implemented AppError until Linux support lands"
     },
     {
       "path": "src-tauri/src/platform/mod.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Platform adapter entry: PlatformAdapter trait (platform, list_listeners, process_metadata), RawListener, ProcessFacts with normalization, and the Windows or Linux module compiled as current/CurrentAdapter"
+      "purpose": "Platform adapter entry: PlatformAdapter trait (platform, list_listeners, process_metadata), ProcessTerminator trait with TerminateOutcome (terminated, still exiting, refused, access denied, failed), RawListener, ProcessFacts with normalization, and the Windows or Linux module compiled as current/CurrentAdapter"
     },
     {
       "path": "src-tauri/src/platform/windows/metadata.rs",
@@ -345,7 +359,13 @@
       "path": "src-tauri/src/platform/windows/mod.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Windows adapter: GetExtendedTcpTable listener tables (IPv4 and IPv6) read into a bounds-checked buffer, pure port/address normalization and LISTEN filtering; delegates process metadata to metadata.rs"
+      "purpose": "Windows adapter: GetExtendedTcpTable listener tables (IPv4 and IPv6) read into a bounds-checked buffer, pure port/address normalization and LISTEN filtering; delegates process metadata to metadata.rs and termination to terminate.rs"
+    },
+    {
+      "path": "src-tauri/src/platform/windows/terminate.rs",
+      "kind": "file",
+      "layer": "platform",
+      "purpose": "Windows termination: one handle (terminate, limited query, synchronize) reads start time (sysinfo conversion), exe path, the ancestor chain (sysinfo parent PIDs and start times) and whether its token integrity level is above PortSleuth's, runs the guard, calls TerminateProcess and waits up to 2 s for exit; gone, access denied (query-only handle picks the message) and other errors reported, never retried or elevated"
     },
     {
       "path": "src-tauri/src/scan.rs",
@@ -363,13 +383,13 @@
       "path": "src-tauri/tests/security_baseline.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Integration tests guarding the security baseline: no plugins, no broad permissions, each command in build.rs and allow-listed, strict CSPs, frozen prototype, no command-line/environment/memory reads in src"
+      "purpose": "Integration tests guarding the security baseline: no plugins, no broad permissions, each command in build.rs and allow-listed, strict CSPs, frozen prototype, no command-line/environment/memory reads in src, TerminateProcess called from one file with no shell, taskkill, runas or privilege change, terminate_process takes exactly (pid, expected)"
     },
     {
       "path": "src/App.test.tsx",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "App tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel until a row opens, the panel following arrow keys, Esc closing it and refocusing the row, Esc clearing a filled search first, an exited process whose panel Refresh rescans and keeps the panel as gone; local search and filters without rescans, Ctrl+F and Esc, no-match note; Last refreshed age, tooltip and stale colour; Refresh progress with rows kept; F5 without reload; auto-refresh switch and paused note; SPEC section 6 states: skeleton while loading, no ports, no matches by search and by filter, failure with and without earlier results",
+      "purpose": "App tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel until a row opens, the panel following arrow keys, Esc closing it and refocusing the row, Esc clearing a filled search first, an exited process whose panel Refresh rescans and keeps the panel as gone, Terminate… opening the confirmation with Esc closing only the dialog; each terminate result (denied, exited, changed, protected, success with the port free, focus on the table after a slow rescan removes the row, focus kept on Terminate… when an exited result makes it inert, success without a refresh, bridge failure) as its toast after one call with the scan identity and a rescan; in-flight progress with no dismissal; cancel never calls the backend; F5 inert while the dialog is open; local search and filters without rescans, Ctrl+F and Esc, no-match note; Last refreshed age, tooltip and stale colour; Refresh progress with rows kept; F5 without reload; auto-refresh switch and paused note; SPEC section 6 states: skeleton while loading, no ports, no matches by search and by filter, failure with and without earlier results",
       "externals": [
         "@testing-library/react",
         "vitest"
@@ -379,7 +399,7 @@
       "path": "src/App.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Root component: platform ping, scan state from useScan, Refresh and F5, auto-refresh paused while hidden or a dialog is open, search and quick filters with Ctrl+F, the table, failure banner and empty, no-match, loading or failure state it shows, and the details panel for the opened group (arrows update it, Esc or Close shuts it and refocuses the row; kept open as gone when a refresh no longer finds it)",
+      "purpose": "Root component: platform ping, scan state from useScan, Refresh and F5, auto-refresh paused while hidden or a dialog is open, search and quick filters with Ctrl+F, the table, failure banner and empty, no-match, loading or failure state it shows, and the details panel for the opened group (arrows update it, Esc or Close shuts it and refocuses the row; kept open as gone when a refresh no longer finds it), and terminating through useTerminate (confirmation with name, PID, path, ports held and the scan identity; Esc and F5 belong to the dialog while it is open; on success the panel closes and focus returns to the table) with result toasts beside the panel",
       "externals": [
         "react"
       ]
@@ -404,7 +424,7 @@
       "path": "src/components/AppShell.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Window layout: top bar, main column with an optional details panel slot (312/360 px), status bar",
+      "purpose": "Window layout: top bar, main column with an optional details panel slot (312/360 px), status bar, and a dialog slot for the terminate confirmation",
       "externals": [
         "react"
       ]
@@ -413,7 +433,7 @@
       "path": "src/components/DetailsPanel.test.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Tests the details panel with a mocked api: port and bindings at once with a loading status, full data with mono copyable path and no limitations, Copy then Copied, partial data with 'Unavailable · access denied' and five limitations, PID 4 as 'None · kernel process', a SYSTEM service shaped like the real svchost, no lookup without a PID, the not-running notice with Refresh (inert while scanning), a reused PID never shown as the port owner, a path differing only in case kept as the same process, other failures showing the backend message, the gone-from-scan notice, inert danger Terminate with its tooltip, Close",
+      "purpose": "Tests the details panel with a mocked api: port and bindings at once with a loading status, full data with mono copyable path and no limitations, Copy then Copied, partial data with 'Unavailable · access denied' and five limitations, PID 4 as 'None · kernel process', a SYSTEM service shaped like the real svchost, no lookup without a PID, the not-running notice with Refresh (inert while scanning), a reused PID never shown as the port owner, a path differing only in case kept as the same process, other failures showing the backend message, the gone-from-scan notice, Terminate… opening the confirmation when the identity was read and inert with the right tooltip for an unreadable identity, PID 4 and a port gone from the scan, Close",
       "externals": [
         "@testing-library/react",
         "vitest"
@@ -423,7 +443,7 @@
       "path": "src/components/DetailsPanel.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Details panel: port with Listening / Not running / Not listening tag, bindings with their scope, process name, PID, user, parent PID, start time (local plus age), metadata tag, executable path box with Copy, limitations list; scan data until get_process_details answers, 'Unavailable' with the reason when known; notices for a process no longer running and for a reused PID (fresh details with another start time or path are not shown; both with Refresh), and for a port gone from the latest scan (last data kept); Terminate shown danger-styled but inert with an 'Available in a later step' tooltip",
+      "purpose": "Details panel: port with Listening / Not running / Not listening tag, bindings with their scope, process name, PID, user, parent PID, start time (local plus age), metadata tag, executable path box with Copy, limitations list; scan data until get_process_details answers, 'Unavailable' with the reason when known; notices for a process no longer running and for a reused PID (fresh details with another start time or path are not shown; both with Refresh), and for a port gone from the latest scan (last data kept); danger Terminate… (one element in both states, so focus survives a refresh) that opens the confirmation, or stays inert with its reason in a tooltip (port gone, process not running, PID 0/4 protected, identity unreadable: \"Can't verify this process's identity, so PortSleuth won't terminate it.\")",
       "externals": [
         "lucide-react",
         "react"
@@ -473,6 +493,32 @@
         "lucide-react",
         "react"
       ]
+    },
+    {
+      "path": "src/components/TerminateDialog.test.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Tests the terminate confirmation: nothing without a target, fields in mono, immediate-termination warning in the description, Unavailable path, Cancel focused with the default ring, Esc cancels, Enter on open and on Terminate never confirms while click and Space do, backdrop versus padding clicks, focus back to the opener, exactly two actions, and the busy state (disabled, progress, not dismissible)",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/components/TerminateDialog.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Terminate confirmation (alertdialog on the native dialog): process name, PID, path or Unavailable, ports held, warn callout that Windows ends it immediately and unsaved data is lost; danger Terminate <name> and default-focused Cancel with Esc; Enter on Terminate blocked, Esc and backdrop click cancel, focus returns to the opener if it is still on the page; busy: both buttons disabled, Terminating… progress and a status line, focus held on the dialog, no dismissal; two actions only",
+      "externals": [
+        "lucide-react",
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/Toaster.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Toast stack: bottom right above the status bar, moved beside the details panel while it is open so persistent failures never cover it; newest on top; success as status, other results as alert, each dismissable"
     },
     {
       "path": "src/components/Toolbar.test.tsx",
@@ -636,7 +682,7 @@
       "path": "src/lib/api.test.ts",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "Tests api.ts: invoke inside Tauri (ping, scan, is_main_window_minimized, get_process_details with its PID, error pass-through, ipc wrapping); mock with 300 ms delay, fixtures and details errors outside it",
+      "purpose": "Tests api.ts: invoke inside Tauri (ping, scan, is_main_window_minimized, get_process_details with its PID, terminate_process with only PID and identity, error pass-through, ipc wrapping); mock with 300 ms delay, fixtures, details errors and terminate outcomes outside it",
       "externals": [
         "vitest"
       ]
@@ -645,7 +691,7 @@
       "path": "src/lib/api.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "The only invoke caller: typed wrappers for ping, scan, get_process_details and is_main_window_minimized that use the mock in Vite dev outside Tauri and reject with an AppError",
+      "purpose": "The only invoke caller: typed wrappers for ping, scan, get_process_details, is_main_window_minimized and terminateProcess(pid, expected identity) that use the mock in Vite dev outside Tauri and reject with an AppError",
       "externals": [
         "@tauri-apps/api/core"
       ],
@@ -653,7 +699,8 @@
         "get_process_details",
         "is_main_window_minimized",
         "ping",
-        "scan_listening_ports"
+        "scan_listening_ports",
+        "terminate_process"
       ]
     },
     {
@@ -705,7 +752,7 @@
       "path": "src/lib/mock/backend.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping, scan and process details with a 300 ms delay, scans stamped with the current time; ?fixture= picks the scenario, flaky fails every scan after the first; details reject PID 0 and unknown PIDs like Rust; minimised answered from page visibility"
+      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping, scan, process details and terminate with a 300 ms delay, scans stamped with the current time; ?fixture= picks the scenario, flaky fails every scan after the first; details reject PID 0 and unknown PIDs like Rust; terminate answers with the Rust outcomes and messages, ?terminate=denied|exited|changed|protected|still forces one; minimised answered from page visibility"
     },
     {
       "path": "src/lib/mock/fixtures.test.ts",
@@ -738,10 +785,16 @@
       "purpose": "Pure sorting of binding groups by port, address, process, PID or user; missing values last; ties keep port then PID; header toggle helper"
     },
     {
+      "path": "src/lib/terminateToast.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "TerminateTarget and ToastContent types, and the pure terminate-result toast: title and tone per outcome, the backend message as the body for refusals, \"PID N has ended\" plus only the ports the rescan shows free on success, and whether the list refreshed"
+    },
+    {
       "path": "src/lib/types.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "IPC contract types mirroring models.rs and errors.rs: PingResponse, ListeningSocket, ScanResult, ProcessDetails (with limitations), OperationResult, MetadataStatus, ProcessIdentity, AppErrorKind (incl. timeout, scan_busy, invalid_pid, process_not_found, internal) and AppError"
+      "purpose": "IPC contract types mirroring models.rs and errors.rs: PingResponse, ListeningSocket, ScanResult, ProcessDetails (with limitations), OperationResult with TerminateOutcome, MetadataStatus, ProcessIdentity, AppErrorKind (incl. timeout, scan_busy, invalid_pid, process_not_found, internal) and AppError"
     },
     {
       "path": "src/lib/utils.ts",
@@ -805,7 +858,7 @@
       "path": "src/state/useScan.test.ts",
       "kind": "file",
       "layer": "state",
-      "purpose": "Tests the scan reducer (every transition, error after success keeps data, starts ignored while in flight) and the useScan hook (launch scan, derived groups and counts, no overlapping scans, no update after unmount)",
+      "purpose": "Tests the scan reducer (every transition, error after success keeps data, starts ignored while in flight) and the useScan hook (launch scan, derived groups and counts, no overlapping scans, no update after unmount); rescan after an in-flight scan returns the fresh result, and null on failure",
       "externals": [
         "@testing-library/react",
         "vitest"
@@ -815,7 +868,35 @@
       "path": "src/state/useScan.ts",
       "kind": "file",
       "layer": "state",
-      "purpose": "Scan state: pure reducer (idle, loading, refreshing, success, error; last good result kept on failure; attempt and success times) and the useScan hook that scans at launch, blocks overlapping scans and derives binding groups and summary counts",
+      "purpose": "Scan state: pure reducer (idle, loading, refreshing, success, error; last good result kept on failure; attempt and success times) and the useScan hook that scans at launch, blocks overlapping scans and derives binding groups and summary counts; rescan waits for any running scan, scans again and resolves with its result or null",
+      "externals": [
+        "react"
+      ]
+    },
+    {
+      "path": "src/state/useTerminate.ts",
+      "kind": "file",
+      "layer": "state",
+      "purpose": "Confirmed-termination flow: open and cancel the confirmation, one terminate_process(pid, scan identity) per confirm guarded by a ref, busy while in flight, then close, onTerminated on a confirmed exit, rescan, a result toast, then onRescanned after a confirmed exit (focus moves only once the terminated rows are gone); never retries",
+      "externals": [
+        "react"
+      ]
+    },
+    {
+      "path": "src/state/useToasts.test.ts",
+      "kind": "file",
+      "layer": "state",
+      "purpose": "Fake-timer tests for the toast queue: newest first and at most three, success leaves after 5 s while a failure stays until dismissed, no timers left after unmount",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/state/useToasts.ts",
+      "kind": "file",
+      "layer": "state",
+      "purpose": "Toast queue: newest first, at most 3, success auto-dismissed after 5 s, other results kept until dismissed, timers cleared on dismiss and unmount",
       "externals": [
         "react"
       ]
@@ -933,6 +1014,16 @@
   "edges": [
     {
       "from": "src-tauri/src/commands/mod.rs",
+      "to": "src-tauri/src/commands/terminate.rs",
+      "kind": "mod"
+    },
+    {
+      "from": "src-tauri/src/commands/mod.rs",
+      "to": "src-tauri/src/commands/terminate_guard.rs",
+      "kind": "mod"
+    },
+    {
+      "from": "src-tauri/src/commands/mod.rs",
       "to": "src-tauri/src/details.rs",
       "kind": "use"
     },
@@ -954,6 +1045,26 @@
     {
       "from": "src-tauri/src/commands/mod.rs",
       "to": "src-tauri/src/scan.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/commands/terminate.rs",
+      "to": "src-tauri/src/errors.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/commands/terminate.rs",
+      "to": "src-tauri/src/models.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/commands/terminate.rs",
+      "to": "src-tauri/src/platform/mod.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/commands/terminate_guard.rs",
+      "to": "src-tauri/src/models.rs",
       "kind": "use"
     },
     {
@@ -1062,6 +1173,26 @@
       "kind": "mod"
     },
     {
+      "from": "src-tauri/src/platform/windows/mod.rs",
+      "to": "src-tauri/src/platform/windows/terminate.rs",
+      "kind": "mod"
+    },
+    {
+      "from": "src-tauri/src/platform/windows/terminate.rs",
+      "to": "src-tauri/src/commands/terminate.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/platform/windows/terminate.rs",
+      "to": "src-tauri/src/platform/mod.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/platform/windows/terminate.rs",
+      "to": "src-tauri/src/scan.rs",
+      "kind": "use"
+    },
+    {
       "from": "src-tauri/src/scan.rs",
       "to": "src-tauri/src/errors.rs",
       "kind": "use"
@@ -1118,6 +1249,16 @@
     },
     {
       "from": "src/App.tsx",
+      "to": "src/components/TerminateDialog.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
+      "to": "src/components/Toaster.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
       "to": "src/components/Toolbar.tsx",
       "kind": "import"
     },
@@ -1148,12 +1289,27 @@
     },
     {
       "from": "src/App.tsx",
+      "to": "src/lib/terminateToast.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
       "to": "src/state/useAutoRefresh.ts",
       "kind": "import"
     },
     {
       "from": "src/App.tsx",
       "to": "src/state/useScan.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
+      "to": "src/state/useTerminate.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
+      "to": "src/state/useToasts.ts",
       "kind": "import"
     },
     {
@@ -1334,6 +1490,51 @@
     {
       "from": "src/components/TableStates.tsx",
       "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TerminateDialog.test.tsx",
+      "to": "src/components/TerminateDialog.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TerminateDialog.tsx",
+      "to": "src/components/ui/button.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TerminateDialog.tsx",
+      "to": "src/components/ui/dialog.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TerminateDialog.tsx",
+      "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TerminateDialog.tsx",
+      "to": "src/components/ui/kbd.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/TerminateDialog.tsx",
+      "to": "src/lib/terminateToast.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/Toaster.tsx",
+      "to": "src/components/ui/toast.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/Toaster.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/Toaster.tsx",
+      "to": "src/state/useToasts.ts",
       "kind": "import"
     },
     {
@@ -1557,6 +1758,11 @@
       "kind": "import"
     },
     {
+      "from": "src/lib/api.test.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
       "from": "src/lib/api.ts",
       "to": "src-tauri/src/commands/mod.rs",
       "kind": "invoke"
@@ -1667,6 +1873,11 @@
       "kind": "import"
     },
     {
+      "from": "src/lib/terminateToast.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
       "from": "src/main.tsx",
       "to": "src/App.tsx",
       "kind": "import"
@@ -1737,6 +1948,31 @@
       "kind": "import"
     },
     {
+      "from": "src/state/useTerminate.ts",
+      "to": "src/lib/api.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useTerminate.ts",
+      "to": "src/lib/terminateToast.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useTerminate.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useToasts.test.ts",
+      "to": "src/state/useToasts.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useToasts.ts",
+      "to": "src/lib/terminateToast.ts",
+      "kind": "import"
+    },
+    {
       "from": "tools/repo_graph/build.mjs",
       "to": "tools/repo_graph/lib.mjs",
       "kind": "import"
@@ -1796,6 +2032,18 @@
     },
     {
       "name": "scan_listening_ports",
+      "definedIn": [
+        "src-tauri/src/commands/mod.rs"
+      ],
+      "registeredIn": [
+        "src-tauri/src/lib.rs"
+      ],
+      "invokedFrom": [
+        "src/lib/api.ts"
+      ]
+    },
+    {
+      "name": "terminate_process",
       "definedIn": [
         "src-tauri/src/commands/mod.rs"
       ],
