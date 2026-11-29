@@ -32,6 +32,9 @@ Read `docs/SPEC.md` section 5.5 first. These rules apply to Rust, the IPC layer 
 - Any process PortSleuth started, such as its WebView2 child: PortSleuth's PID is in the
   process's parent chain. A parent counts only if it started no later than its child, so a
   reused parent PID never creates a link (`ancestors_of` in `terminate_guard.rs`).
+- Any process at a higher Windows integrity level than PortSleuth (elevated while PortSleuth is
+  not, or SYSTEM), or whose level cannot be read. Windows itself lets an unelevated process
+  end an elevated one of the same user (C6.5 E1), so PortSleuth refuses it.
 - PID 0 (System Idle Process) and PID 4 (System).
 - `csrss.exe`, `wininit.exe`, `winlogon.exe`, `services.exe`, `lsass.exe` and `smss.exe`,
   when their executable is in `%SystemRoot%\System32` (case-insensitive full path compare).
@@ -39,7 +42,7 @@ Read `docs/SPEC.md` section 5.5 first. These rules apply to Rust, the IPC layer 
 ## Identity check, right before terminating
 
 1. Open the process by PID. If it no longer exists, the result is **exited**.
-2. Read its creation time, executable path and parent chain now.
+2. Read its creation time, executable path, parent chain and token integrity level now.
 3. Compare them with the identity captured at scan time: the PID and start time must match
    exactly, and the path must match case-insensitively. Any mismatch, or an unreadable start
    time, is **identity changed**; do not terminate.

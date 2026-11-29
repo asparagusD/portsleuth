@@ -10,9 +10,13 @@ use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 use windows::Win32::Foundation::{
     CloseHandle, E_ACCESSDENIED, ERROR_INVALID_PARAMETER, FILETIME, HANDLE, WAIT_OBJECT_0,
 };
+use windows::Win32::Security::{
+    GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, TOKEN_MANDATORY_LABEL,
+    TOKEN_QUERY, TokenIntegrityLevel,
+};
 use windows::Win32::System::Threading::{
-    GetProcessTimes, OpenProcess, PROCESS_ACCESS_RIGHTS, PROCESS_NAME_WIN32,
-    PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
+    GetCurrentProcess, GetProcessTimes, OpenProcess, OpenProcessToken, PROCESS_ACCESS_RIGHTS,
+    PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
     QueryFullProcessImageNameW, TerminateProcess, WaitForSingleObject,
 };
 use windows::core::{HRESULT, PWSTR};
@@ -100,8 +104,10 @@ fn denied(
         Open::Denied | Open::Failed(_) => return TerminateOutcome::AccessDenied,
     };
     match check(current) {
+        // Windows already refused, so nothing could be terminated either way; "access denied"
+        // says more than "could not compare privileges" (often unreadable for other accounts).
+        Err(DenyReason::PrivilegeUnknown) | Ok(()) => TerminateOutcome::AccessDenied,
         Err(reason) => TerminateOutcome::Refused(reason),
-        Ok(()) => TerminateOutcome::AccessDenied,
     }
 }
 
@@ -117,7 +123,59 @@ fn snapshot(pid: u32, handle: &Handle) -> Option<ProcessSnapshot> {
         start_time: start_time(handle),
         exe_path: exe_path(handle),
         ancestors: ancestors(pid),
+        more_privileged: more_privileged(handle),
     })
+}
+
+/// Whether the process runs at a higher integrity level than PortSleuth (elevated while
+/// PortSleuth is not, or SYSTEM); None when either level cannot be read.
+fn more_privileged(handle: &Handle) -> Option<bool> {
+    // SAFETY: GetCurrentProcess returns a pseudo-handle that needs no closing.
+    let own = integrity_rid(unsafe { GetCurrentProcess() });
+    compare_levels(integrity_rid(handle.0), own)
+}
+
+/// Strictly higher counts; the same level never does.
+fn compare_levels(target: Option<u32>, own: Option<u32>) -> Option<bool> {
+    Some(target? > own?)
+}
+
+/// The mandatory integrity level of a process's token, as its RID (0x2000 medium, 0x3000 high,
+/// 0x4000 system). Needs only limited-query rights on the process and query on its token.
+fn integrity_rid(process: HANDLE) -> Option<u32> {
+    let mut raw = HANDLE::default();
+    // SAFETY: `process` is a live process handle; `raw` is a valid out-pointer.
+    unsafe { OpenProcessToken(process, TOKEN_QUERY, &mut raw) }.ok()?;
+    let token = Handle(raw);
+    let mut len = 0u32;
+    // SAFETY: a size query with no buffer; it fails with ERROR_INSUFFICIENT_BUFFER by design.
+    let _ = unsafe { GetTokenInformation(token.0, TokenIntegrityLevel, None, 0, &mut len) };
+    if len == 0 {
+        return None;
+    }
+    // u64 elements keep the buffer aligned for the pointer inside TOKEN_MANDATORY_LABEL.
+    let mut buffer = vec![0u64; usize::try_from(len).ok()?.div_ceil(8)];
+    // SAFETY: `buffer` holds at least `len` bytes and outlives the call.
+    unsafe {
+        GetTokenInformation(
+            token.0,
+            TokenIntegrityLevel,
+            Some(buffer.as_mut_ptr().cast()),
+            len,
+            &mut len,
+        )
+    }
+    .ok()?;
+    // SAFETY: on success the buffer starts with a TOKEN_MANDATORY_LABEL whose SID points into
+    // the same buffer, which stays alive until the end of this function.
+    unsafe {
+        let label = &*buffer.as_ptr().cast::<TOKEN_MANDATORY_LABEL>();
+        let count = *GetSidSubAuthorityCount(label.Label.Sid);
+        if count == 0 {
+            return None;
+        }
+        Some(*GetSidSubAuthority(label.Label.Sid, u32::from(count) - 1))
+    }
 }
 
 /// The process's parents, read from the process list (parent PID and start time only; no
@@ -161,4 +219,57 @@ fn exe_path(handle: &Handle) -> Option<String> {
     .ok()?;
     let path = String::from_utf16_lossy(buffer.get(..usize::try_from(len).ok()?)?);
     (!path.is_empty()).then_some(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::process::{Command, Stdio};
+
+    const MEDIUM_RID: u32 = 0x2000;
+    const HIGH_RID: u32 = 0x3000;
+    const SYSTEM_RID: u32 = 0x4000;
+
+    #[test]
+    fn our_own_integrity_level_is_readable_and_at_least_medium() {
+        // SAFETY: GetCurrentProcess returns a pseudo-handle that needs no closing.
+        let me = integrity_rid(unsafe { GetCurrentProcess() }).expect("our own token is readable");
+        assert!(me >= MEDIUM_RID, "integrity RID {me:#x}");
+    }
+
+    #[test]
+    fn a_child_we_started_is_not_more_privileged_than_us() {
+        let mut child = Command::new("node")
+            .args(["-e", "setTimeout(()=>{},60000)"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("node is on PATH");
+        let pid = child.id();
+        let verdict = match open(pid, PROCESS_QUERY_LIMITED_INFORMATION) {
+            Open::Handle(handle) => more_privileged(&handle),
+            _ => panic!("our own child can be opened"),
+        };
+        let _ = child.kill();
+        let _ = child.wait();
+        assert_eq!(verdict, Some(false));
+    }
+
+    #[test]
+    fn only_a_strictly_higher_level_counts_as_more_privileged() {
+        assert_eq!(compare_levels(Some(HIGH_RID), Some(MEDIUM_RID)), Some(true));
+        assert_eq!(compare_levels(Some(SYSTEM_RID), Some(HIGH_RID)), Some(true));
+        assert_eq!(
+            compare_levels(Some(MEDIUM_RID), Some(MEDIUM_RID)),
+            Some(false)
+        );
+        assert_eq!(compare_levels(Some(HIGH_RID), Some(HIGH_RID)), Some(false));
+        assert_eq!(
+            compare_levels(Some(MEDIUM_RID), Some(HIGH_RID)),
+            Some(false)
+        );
+        assert_eq!(compare_levels(None, Some(MEDIUM_RID)), None);
+        assert_eq!(compare_levels(Some(MEDIUM_RID), None), None);
+    }
 }

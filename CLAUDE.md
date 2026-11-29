@@ -28,7 +28,8 @@ Commands marked C1 do not exist until the scaffold chunk; do not claim to have r
 1. Never terminate automatically or because a filter matches; explicit confirmation always; no "kill all".
 2. Never escalate privileges; no UAC prompts.
 3. Re-check identity (pid + startTime + exePath) right before terminating; never terminate
-   PortSleuth, a process PortSleuth started (e.g. its WebView2 child), PID 0/4 or critical
+   PortSleuth, a process PortSleuth started (e.g. its WebView2 child), a process more
+   privileged than PortSleuth (higher integrity level, e.g. elevated), PID 0/4 or critical
    Windows processes (csrss, wininit, winlogon, services, lsass, smss in System32).
 4. Frontend never runs shell commands; only `src/lib/api.ts` calls `invoke`; backend uses OS
    APIs or fixed commands with separate args; no shell plugin.
@@ -107,7 +108,7 @@ Notes:
 - **Binding group:** the sockets sharing (port, PID), e.g. `0.0.0.0:3000` and `[::]:3000`, shown as one row.
 - **Metadata status:** `available` | `partial` (some fields Unavailable) | `permission_denied` | `unknown` (no PID or process gone).
 - **Process identity:** (pid, startTime, exePath), captured at scan time and re-checked before termination.
-- **Protected process:** PortSleuth itself, any process it started (PortSleuth's PID in its parent chain), PID 0/4, or a critical System32 process (constraint 3); never terminable.
+- **Protected process:** PortSleuth itself, any process it started (PortSleuth's PID in its parent chain), any process at a higher integrity level than PortSleuth, PID 0/4, or a critical System32 process (constraint 3); never terminable.
 - **Repo graph:** `docs/repo-graph/`, generated from the code plus `purposes.json`, kept current by `graph:check`.
 
 ## Skills

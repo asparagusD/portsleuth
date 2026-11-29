@@ -14,6 +14,9 @@ pub struct ProcessSnapshot {
     /// Parent, grandparent, ... as `ancestors_of` reads them; PortSleuth among them means
     /// PortSleuth started this process (its WebView2 child, for example).
     pub ancestors: Vec<u32>,
+    /// Whether the process runs at a higher Windows integrity level than PortSleuth (for
+    /// example elevated while PortSleuth is not); None when the two could not be compared.
+    pub more_privileged: Option<bool>,
 }
 
 /// How far up `ancestors_of` walks; real process trees are far shallower.
@@ -58,6 +61,10 @@ pub enum DenyReason {
     CriticalProcess,
     /// The start time or path differs from the scan, or can no longer be read.
     IdentityChanged,
+    /// The process runs with higher privileges than PortSleuth (C6.G, user decision).
+    MorePrivileged,
+    /// PortSleuth could not compare the process's privileges with its own.
+    PrivilegeUnknown,
 }
 
 /// Critical Windows processes (CLAUDE.md constraint 3), refused when they run from System32.
@@ -72,8 +79,8 @@ pub const CRITICAL_NAMES: [&str; 6] = [
 
 /// Decides whether the process may be terminated. Checks run strongest first: PID 0/4 and
 /// PortSleuth itself (even if the process can't be read), then a gone process, then a process
-/// PortSleuth started, then a critical process by its current path, then the identity.
-/// Anything that can't be confirmed is refused.
+/// PortSleuth started, then a critical process by its current path, then the identity, then a
+/// process more privileged than PortSleuth. Anything that can't be confirmed is refused.
 pub fn check_termination_allowed(
     current: Option<ProcessSnapshot>,
     expected: &ProcessIdentity,
@@ -101,7 +108,13 @@ pub fn check_termination_allowed(
     if current.pid != expected.pid || !same_start || !same_path {
         return Err(DenyReason::IdentityChanged);
     }
-    Ok(())
+    // Windows lets an unelevated process end an elevated one of the same user (C6.5 E1), so
+    // PortSleuth refuses that itself; it never acts above its own privileges.
+    match current.more_privileged {
+        Some(false) => Ok(()),
+        Some(true) => Err(DenyReason::MorePrivileged),
+        None => Err(DenyReason::PrivilegeUnknown),
+    }
 }
 
 /// True for a critical name anywhere under `<drive>:\Windows\System32`, compared without case.
@@ -142,6 +155,7 @@ mod tests {
             start_time: Some(STARTED.to_owned()),
             exe_path: Some(exe.to_owned()),
             ancestors: vec![9120, 15332],
+            more_privileged: Some(false),
         })
     }
 
@@ -170,6 +184,38 @@ mod tests {
                 "{ancestors:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_process_more_privileged_than_portsleuth_is_refused() {
+        // E1: an elevated server, PortSleuth unelevated, identity matching exactly.
+        let mut elevated = snapshot(2324, NODE).unwrap();
+        elevated.more_privileged = Some(true);
+        assert_eq!(
+            check(Some(elevated), &identity(2324, NODE)),
+            Err(DenyReason::MorePrivileged)
+        );
+    }
+
+    #[test]
+    fn a_process_whose_privilege_cannot_be_compared_is_refused() {
+        let mut unknown = snapshot(2324, NODE).unwrap();
+        unknown.more_privileged = None;
+        assert_eq!(
+            check(Some(unknown), &identity(2324, NODE)),
+            Err(DenyReason::PrivilegeUnknown)
+        );
+    }
+
+    #[test]
+    fn a_changed_identity_is_reported_before_privilege() {
+        // A PID reused by an elevated process: "identity changed" is the accurate reason.
+        let mut reused = snapshot(2324, r"C:\Python312\python.exe").unwrap();
+        reused.more_privileged = Some(true);
+        assert_eq!(
+            check(Some(reused), &identity(2324, NODE)),
+            Err(DenyReason::IdentityChanged)
+        );
     }
 
     /// Parent PID and start time (seconds) per PID, as the platform would read them.

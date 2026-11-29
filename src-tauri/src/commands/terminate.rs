@@ -86,6 +86,21 @@ pub fn outcome_message(outcome: &TerminateOutcome, pid: u32, name: &str) -> Oper
             Outcome::Protected,
             "PortSleuth cannot terminate itself or a process it started.".to_owned(),
         ),
+        TerminateOutcome::Refused(DenyReason::MorePrivileged) => (
+            Outcome::Protected,
+            format!(
+                "{name} (PID {pid}) runs with higher privileges than PortSleuth (for example \
+                 as administrator). PortSleuth does not end it; if you trust this process, end \
+                 it from an elevated tool."
+            ),
+        ),
+        TerminateOutcome::Refused(DenyReason::PrivilegeUnknown) => (
+            Outcome::Protected,
+            format!(
+                "PortSleuth could not confirm that {name} (PID {pid}) runs without higher \
+                 privileges than PortSleuth, so it was not terminated."
+            ),
+        ),
     };
     OperationResult {
         // Only a confirmed exit is a success.
@@ -142,6 +157,7 @@ mod tests {
                     start_time: Some(STARTED.to_owned()),
                     exe_path: Some(NODE.to_owned()),
                     ancestors: vec![9120],
+                    more_privileged: Some(false),
                 }),
                 then,
             )
@@ -218,6 +234,19 @@ mod tests {
                 false,
                 "PortSleuth cannot terminate itself or a process it started.",
             ),
+            (
+                Refused(DenyReason::MorePrivileged),
+                false,
+                "node.exe (PID 18452) runs with higher privileges than PortSleuth (for example \
+                 as administrator). PortSleuth does not end it; if you trust this process, end \
+                 it from an elevated tool.",
+            ),
+            (
+                Refused(DenyReason::PrivilegeUnknown),
+                false,
+                "PortSleuth could not confirm that node.exe (PID 18452) runs without higher \
+                 privileges than PortSleuth, so it was not terminated.",
+            ),
         ];
         for (outcome, success, message) in cases {
             let result = outcome_message(&outcome, 18452, "node.exe");
@@ -242,6 +271,8 @@ mod tests {
             (Refused(DenyReason::SystemProcess), Outcome::Protected),
             (Refused(DenyReason::CriticalProcess), Outcome::Protected),
             (Refused(DenyReason::SelfProtection), Outcome::Protected),
+            (Refused(DenyReason::MorePrivileged), Outcome::Protected),
+            (Refused(DenyReason::PrivilegeUnknown), Outcome::Protected),
         ];
         for (outcome, kind) in cases {
             let result = outcome_message(&outcome, 18452, "node.exe");
@@ -341,6 +372,22 @@ mod tests {
         assert_eq!(
             result.message,
             "PortSleuth cannot terminate itself or a process it started."
+        );
+    }
+
+    #[test]
+    fn a_more_privileged_process_is_refused_without_terminating() {
+        let mut fake = Fake::running(18452, TerminateOutcome::Terminated);
+        if let Some(current) = fake.current.as_mut() {
+            current.more_privileged = Some(true);
+        }
+        let result = run(&fake, 18452, &node(18452));
+        assert!(fake.asked.get() && !fake.terminated.get());
+        assert_eq!(result.outcome, Outcome::Protected);
+        assert!(
+            result
+                .message
+                .contains("runs with higher privileges than PortSleuth")
         );
     }
 

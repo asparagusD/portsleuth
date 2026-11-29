@@ -248,7 +248,7 @@
       "path": "src-tauri/Cargo.toml",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Rust crate manifest: portsleuth bin plus portsleuth_lib, Tauri 2 (no plugins), serde, thiserror, log, env_logger (debug only), windows 0.62.2 and sysinfo 0.40.3 on Windows, size-optimised release profile"
+      "purpose": "Rust crate manifest: portsleuth bin plus portsleuth_lib, Tauri 2 (no plugins), serde, thiserror, log, env_logger (debug only), windows 0.62.2 (IP Helper, WinSock, Security for token integrity, Threading) and sysinfo 0.40.3 on Windows, size-optimised release profile"
     },
     {
       "path": "src-tauri/build.rs",
@@ -298,7 +298,7 @@
       "path": "src-tauri/src/commands/terminate_guard.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Pure termination guard (SPEC §5.5, constraint 3): check_termination_allowed(current snapshot, scan-time identity, own PID) refuses PID 0/4, PortSleuth itself, a gone process, a process PortSleuth started (its PID in the snapshot's ancestors; ancestors_of walks parents that started before their child, stopping at a gap, loop or 32 levels), csrss/wininit/winlogon/services/lsass/smss in System32 on any drive (path under X:/Windows/System32, case-insensitive), and a changed or unreadable start time or path; no OS calls; one test per rule"
+      "purpose": "Pure termination guard (SPEC §5.5, constraint 3): check_termination_allowed(current snapshot, scan-time identity, own PID) refuses PID 0/4, PortSleuth itself, a gone process, a process PortSleuth started (its PID in the snapshot's ancestors; ancestors_of walks parents that started before their child, stopping at a gap, loop or 32 levels), csrss/wininit/winlogon/services/lsass/smss in System32 on any drive (path under X:/Windows/System32, case-insensitive), a changed or unreadable start time or path, and then a process more privileged than PortSleuth or whose privilege cannot be compared; no OS calls; one test per rule"
     },
     {
       "path": "src-tauri/src/details.rs",
@@ -365,7 +365,7 @@
       "path": "src-tauri/src/platform/windows/terminate.rs",
       "kind": "file",
       "layer": "platform",
-      "purpose": "Windows termination: one handle (terminate, limited query, synchronize) reads start time (sysinfo conversion), exe path and the ancestor chain (sysinfo parent PIDs and start times), runs the guard, calls TerminateProcess and waits up to 2 s for exit; gone, access denied (query-only handle picks the message) and other errors reported, never retried or elevated"
+      "purpose": "Windows termination: one handle (terminate, limited query, synchronize) reads start time (sysinfo conversion), exe path, the ancestor chain (sysinfo parent PIDs and start times) and whether its token integrity level is above PortSleuth's, runs the guard, calls TerminateProcess and waits up to 2 s for exit; gone, access denied (query-only handle picks the message) and other errors reported, never retried or elevated"
     },
     {
       "path": "src-tauri/src/scan.rs",

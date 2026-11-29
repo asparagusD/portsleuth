@@ -425,6 +425,7 @@ Made at the start of C6 (approved 2026-11-29):
 | Operation outcome | `OperationResult.outcome` (terminated, still_exiting, access_denied, already_exited, identity_changed, protected, failed) added to SPEC §7's `{ success, message }`; `success` only for a confirmed exit | C6.4 |
 | Toasts | Newest on top, at most 3; success leaves after 5 s, others stay until dismissed; bottom right, beside the panel while it is open; body is the backend message plus whether the list refreshed | C6.4 |
 | Unverifiable hint | "Can't verify this process's identity, so PortSleuth won't terminate it." (C6.4 brief, replacing Resolution 6's wording); PID 0/4 keep the protected hint | C6.4 |
+| More privileged processes | Also refused: a process at a higher Windows integrity level than PortSleuth (elevated while PortSleuth is not, or SYSTEM), or one whose level cannot be compared; checked after the identity, shown as a protected process. Windows itself allowed the unelevated app to end an elevated process (C6.5 E1); user decision 2026-11-29 at gate G2 | C6.G |
 | Processes PortSleuth started | Also protected: the guard refuses a process whose ancestor chain (parents that started before their child, at most 32) contains PortSleuth's PID, e.g. its WebView2 child; message "PortSleuth cannot terminate itself or a process it started." (finding F2, user decision 2026-11-29) | C6.5 |
 | Critical-process path | Any drive's `\Windows\System32` and its subfolders, case-insensitive: the pure guard has no %SystemRoot%, so it refuses more than `C:\Windows\System32`, never less | C6.1 |
 

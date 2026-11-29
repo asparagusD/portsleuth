@@ -29,6 +29,8 @@ env_logger = { version = "=0.11.11", default-features = false }
 windows = { version = "=0.62.2", features = [
   "Win32_NetworkManagement_IpHelper",
   "Win32_Networking_WinSock",
+  # Token integrity level, so PortSleuth refuses processes more privileged than itself (C6.G).
+  "Win32_Security",
   "Win32_System_Threading",
 ] }
 # Process name, path, user, parent and start time for the scanned PIDs only. 0.40.4 is
