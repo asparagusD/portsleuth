@@ -2,7 +2,14 @@
 // grid with one tab stop: arrows, Home and End move the selection, Enter or a click opens the
 // row. Headers sort; ties keep port, then PID, so rows do not jump between refreshes.
 import { ArrowDown, ArrowUp, ChevronRight } from 'lucide-react';
-import { type KeyboardEvent, type ReactNode, useMemo, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { BindingGroup } from '../lib/grouping';
 import { DEFAULT_SORT, nextSort, type SortColumn, sortGroups } from '../lib/sortGroups';
 import { cn } from '../lib/utils';
@@ -19,6 +26,9 @@ const HIDE_NARROW = '@max-[701px]:hidden';
 // left-aligned users no longer read as one value.
 export const USER_COLUMN = `pl-2 ${HIDE_NARROW}`;
 const MAX_CHIPS = 4;
+// Chip gap (gap-1) and the room "+N" takes (its padding, up to "+99" in 11.5 px mono, a gap).
+const GAP = 4;
+const PLUS_WIDTH = 34;
 
 /** Why a process name could not be shown (PRODUCT.md: say why, never guess). */
 export function unknownReason(g: BindingGroup): string {
@@ -50,16 +60,42 @@ function Unavailable({ title }: { title: string }) {
 
 function Addresses({ addresses }: { addresses: string[] }) {
   const shown = addresses.slice(0, MAX_CHIPS);
-  const rest = addresses.slice(MAX_CHIPS);
-  // Chips that do not fit are clipped, but "+N" never is, and every address is on hover (C7.1:
-  // seven addresses at 960 px hid the "+3" entirely).
+  const box = useRef<HTMLSpanElement>(null);
+  // How many whole chips fit. A chip that would be cut is hidden and counted in "+N" instead
+  // (critique round 2: "192.168.0." with no sign that anything was hidden). Without layout
+  // (tests), every chip counts as fitting.
+  const [fit, setFit] = useState(shown.length);
+  useLayoutEffect(() => {
+    const cell = box.current?.parentElement;
+    if (!cell || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      // Hidden chips are out of the flow but keep their width, so this needs no re-render.
+      const widths = [...box.current!.children].map((c) => (c as HTMLElement).offsetWidth);
+      let n = widths.length;
+      const needs = (k: number) =>
+        widths.slice(0, k).reduce((sum, w) => sum + w + GAP, 0) +
+        (k < addresses.length ? PLUS_WIDTH : -GAP);
+      while (n > 0 && needs(n) > cell.clientWidth) n -= 1;
+      setFit(n);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(cell);
+    return () => observer.disconnect();
+  }, [addresses]);
+  const rest = addresses.slice(fit);
+  // "+N" is never clipped, and every address is on hover (C7.1: seven addresses at 960 px hid
+  // the "+3" entirely).
   return (
     <span className="flex min-w-0 gap-1" title={addresses.join(', ')}>
-      <span className="flex min-w-0 gap-1 overflow-hidden">
-        {shown.map((a) => (
+      <span ref={box} className="relative flex min-w-0 gap-1 overflow-hidden">
+        {shown.map((a, i) => (
           <span
             key={a}
-            className="num inline-flex h-5 shrink-0 items-center rounded-sm border border-line bg-inset px-1.5 text-[11.5px] text-fg-2"
+            aria-hidden={i >= fit || undefined}
+            className={cn(
+              'num inline-flex h-5 shrink-0 items-center rounded-sm border border-line bg-inset px-1.5 text-[11.5px] text-fg-2',
+              i >= fit && 'invisible absolute',
+            )}
           >
             {a}
           </span>

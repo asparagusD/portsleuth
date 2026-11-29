@@ -490,7 +490,7 @@
       "path": "src/components/PortTable.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Ports table: ARIA grid of binding groups (port, address chips, process with Unknown/Partial labels and reasons, PID, user, chevron), sortable headers with aria-sort, roving focus with arrows, Home, End and Enter, User column 8 px further from PID and hidden at 700 px container width; reserved scrollbar gutter keeps head and rows aligned; empty slot rendered outside the grid",
+      "purpose": "Ports table: ARIA grid of binding groups (port, address chips: up to four whole chips that fit, measured with a ResizeObserver, and \"+N\" for the rest; process with Unknown/Partial labels and reasons, PID, user, chevron), sortable headers with aria-sort, roving focus with arrows, Home, End and Enter, rows carry data-key for the search's arrow-down handoff, User column 8 px further from PID and hidden at 700 px container width; reserved scrollbar gutter keeps head and rows aligned; empty slot rendered outside the grid",
       "externals": [
         "lucide-react",
         "react"

@@ -140,4 +140,39 @@ describe('PortTable', () => {
       '0.0.0.0, ::, 127.0.0.1, ::1, 192.168.1.20, 10.0.0.5',
     );
   });
+
+  it('hides a chip that would be cut and counts it in +N (critique round 2)', () => {
+    // jsdom has no layout: each chip is 60 px wide and the cell 140 px, so two chips fit only
+    // without "+N" (60 + 4 + 60 = 124) and one fits with it (60 + 4 + 34 = 98).
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private cb: () => void) {}
+        observe() {
+          this.cb();
+        }
+        disconnect() {}
+      },
+    );
+    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(60);
+    const cell = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(140);
+    try {
+      const two = groupBindings(
+        ['192.168.0.10', '192.168.0.11', '10.0.0.5'].map((localAddress) => ({
+          ...scanFixture('default').sockets[0]!,
+          localAddress,
+        })),
+      );
+      render(<PortTable groups={two} selectedKey={null} onSelect={() => {}} onOpen={() => {}} />);
+      expect(screen.getByText('+2').getAttribute('title')).toBe('192.168.0.11, 10.0.0.5');
+      const hidden = screen.getByText('192.168.0.11');
+      expect(hidden.className).toContain('invisible');
+      expect(hidden.getAttribute('aria-hidden')).toBe('true');
+      expect(screen.getByText('192.168.0.10').className).not.toContain('invisible');
+    } finally {
+      width.mockRestore();
+      cell.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
 });
