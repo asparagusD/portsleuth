@@ -120,8 +120,16 @@ function OpenDialog({ target, busy, onCancel, onConfirm }: { target: TerminateTa
           )}
           <span className="truncate">{busy ? `Terminating ${name}…` : `Terminate ${name}`}</span>
         </Button>
-        <Button isDefault data-autofocus disabled={busy} onClick={onCancel}>
-          Cancel <Kbd>Esc</Kbd>
+        {/* The keycap is visual; screen readers get Esc from aria-keyshortcuts, so the button
+            is read as "Cancel", not "Cancel Esc" (UI Automation check, C7.2). */}
+        <Button
+          isDefault
+          data-autofocus
+          disabled={busy}
+          aria-keyshortcuts="Escape"
+          onClick={onCancel}
+        >
+          Cancel <Kbd aria-hidden="true">Esc</Kbd>
         </Button>
       </DialogFooter>
     </Dialog>

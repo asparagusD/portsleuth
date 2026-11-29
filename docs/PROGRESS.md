@@ -352,8 +352,10 @@ local debug port only for measurement runs; D5 no RTL or translation (English on
   their tints; focus fell to the page after dismissing a toast; filter buttons named "All6"; an
   empty rowgroup when the table has no rows; the status bar announced every auto-refresh; the
   panel's scrolling body unreachable by keyboard when Copy is disabled (real window only).
-  Needs you (CLAUDE.md GUI rule): the Narrator pass in `docs/TEST_REPORT.md`. Ticked now at the
-  C7.2 brief's request, before those results; any failure there reopens C7.2.
+  The screen-reader pass was then run by Claude Code at the UI Automation layer instead of a
+  needs-you Narrator list (user request): three more fixes in C7.2e (the row count announced on
+  every auto-refresh scan, the panel opening silently, Cancel read as "Cancel Esc"); all six
+  checks pass. Narrator's own speech was not captured.
 
 - [x] C7.1 errors
 - [x] C7.2 accessibility

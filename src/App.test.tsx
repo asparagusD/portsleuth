@@ -89,9 +89,13 @@ describe('App shell', () => {
     expect(screen.queryByText(/partial metadata/)).toBeNull();
   });
 
-  it('reads quick filters with their counts, and announces the row count (C7.2)', async () => {
+  it('reads quick filters with their counts; announces the count only for a search or filter (C7.2)', async () => {
     api.ping.mockResolvedValue(PING);
-    api.scanListeningPorts.mockResolvedValue(scanFixture('default'));
+    const fixture = scanFixture('default');
+    api.scanListeningPorts.mockResolvedValueOnce(fixture).mockResolvedValueOnce({
+      ...fixture,
+      sockets: fixture.sockets.filter((s) => s.port !== 8080),
+    });
     render(<App />);
     await screen.findByText('Scan complete · 7 sockets · 12 ms');
     // Accessible names keep a separator between the label and its count.
@@ -99,13 +103,24 @@ describe('App shell', () => {
     expect(screen.getByRole('button', { name: 'All, 6' }).getAttribute('aria-pressed')).toBe(
       'true',
     );
+    // The visible count is plain text: a rescan that changes it is not read out.
     const count = screen.getByText('6 ports');
-    expect(count.getAttribute('role')).toBe('status');
+    expect(count.getAttribute('role')).toBeNull();
+    const announcer = screen.getByTestId('result-announcer');
+    expect(announcer.getAttribute('role')).toBe('status');
+    expect(announcer.textContent).toBe('');
     fireEvent.click(screen.getByRole('button', { name: 'Common dev ports, 4' }));
     expect(count.textContent).toBe('4 of 6 ports');
-    // Narrow main column: visually hidden but still in the accessibility tree.
-    expect(count.className).toContain('@max-[701px]:sr-only');
-    expect(count.className).not.toContain('hidden');
+    expect(announcer.textContent).toBe('Showing 4 of 6 ports');
+    // A rescan (as auto-refresh does) changes the count but announces nothing new.
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'F5' });
+    });
+    await screen.findByText('Scan complete · 6 sockets · 12 ms');
+    expect(count.textContent).toBe('3 of 5 ports');
+    expect(announcer.textContent).toBe('Showing 4 of 6 ports');
+    fireEvent.click(screen.getByRole('button', { name: 'All, 5' }));
+    expect(announcer.textContent).toBe('Showing 5 ports');
   });
 
   it('names the Refresh button "Refresh" and exposes F5 as its shortcut', () => {
@@ -133,6 +148,24 @@ describe('App shell', () => {
 
     const panel = () => screen.queryByRole('complementary', { name: 'Port details' });
     const row = (label: string) => screen.getByRole('row', { name: label });
+
+    it('announces the panel when Enter opens it, since focus stays on the row (C7.2)', async () => {
+      render(<App />);
+      await screen.findByText('Scan complete · 7 sockets · 12 ms');
+      const announcer = screen.getByTestId('panel-announcer');
+      expect(announcer.getAttribute('role')).toBe('status');
+      expect(announcer.textContent).toBe('');
+      const r = row('Port 3000, node.exe, PID 18452');
+      r.focus();
+      fireEvent.keyDown(r, { key: 'Enter' });
+      expect(panel()).not.toBeNull();
+      expect(announcer.textContent).toBe('Details for port 3000 open. Press Tab to read them.');
+      fireEvent.keyDown(r, { key: 'ArrowDown' });
+      expect(announcer.textContent).toBe('Details for port 5173 open. Press Tab to read them.');
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(panel()).toBeNull();
+      expect(announcer.textContent).toBe('');
+    });
 
     it('opens on a row click, follows ↑ / ↓, and Esc closes it and refocuses the row', async () => {
       render(<App />);

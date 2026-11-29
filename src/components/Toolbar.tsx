@@ -2,7 +2,7 @@
 // count. Everything here filters rows already in memory; it never starts a scan. The quick
 // filters are conveniences only: they narrow the view and label nothing.
 import { Search } from 'lucide-react';
-import type { KeyboardEvent, Ref } from 'react';
+import { useState, type KeyboardEvent, type Ref } from 'react';
 import type { QuickFilter } from '../lib/filter';
 import { cn } from '../lib/utils';
 import { iconProps } from './ui/icon';
@@ -38,6 +38,14 @@ export function Toolbar({
   searchRef?: Ref<HTMLInputElement>;
 }) {
   const filled = query !== '';
+  // What the live region says: the row count right after the user changes the search or a
+  // filter, never after a rescan (auto-refresh changed the count every 5 s on a real system,
+  // found with UI Automation in C7.2). Adjusted during render, React's pattern for state that
+  // follows props.
+  const [spoken, setSpoken] = useState({ query, filter, text: '' });
+  if (spoken.query !== query || spoken.filter !== filter) {
+    setSpoken({ query, filter, text: label ? `Showing ${label}` : '' });
+  }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key !== 'Escape' || (!filled && filter === 'all')) return;
@@ -97,13 +105,11 @@ export function Toolbar({
             );
           })}
         </div>
-        {/* Announced after each search or filter change ("2 of 6 ports"). Visually hidden, not
-            removed, when the main column is narrow, so it is still read out there. */}
-        <span
-          role="status"
-          className="ml-auto text-sm whitespace-nowrap text-fg-3 @max-[701px]:sr-only"
-        >
+        <span className="ml-auto text-sm whitespace-nowrap text-fg-3 @max-[701px]:hidden">
           {label}
+        </span>
+        <span role="status" data-testid="result-announcer" className="sr-only">
+          {spoken.text}
         </span>
       </div>
     </div>

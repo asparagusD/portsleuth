@@ -236,6 +236,12 @@ function App() {
             busy={result === null && state.phase !== 'error'}
             empty={tableState()}
           />
+          {/* Enter opens the panel but keeps focus on the row, so say that it opened (Narrator
+              heard nothing otherwise; UI Automation check, C7.2). Always mounted, so the change
+              is announced; a rescan keeps the same port and says nothing new. */}
+          <p role="status" data-testid="panel-announcer" className="sr-only">
+            {opened ? `Details for port ${opened.port} open. Press Tab to read them.` : ''}
+          </p>
         </>
       }
       details={

@@ -173,16 +173,25 @@ what was observed, not what was intended. Later chunks add rows; the definition-
 | A7 | Focus after closing the panel, Esc, Cancel, Dismiss | browser mock | Row regains focus each time; Dismiss dropped focus to the page before C7.2b |
 | A8 | Reduced motion | code review and `motion.test.ts` | Global rule removes all animation and transitions; every animated cue has a non-motion twin. Not seen with the OS setting on (no emulation in these tools) |
 
-### Needs you: Narrator pass (Windows built-in screen reader)
+### Screen-reader pass (run by Claude Code instead of a needs-you list, at the user's request)
 
-Run `npm run tauri dev`, start Narrator with Ctrl+Win+Enter, and note what is read:
+Narrator reads what Windows UI Automation (UIA) exposes, so the six checks were run at that layer
+in the real window (`npm run tauri dev`): a read-only UIA listener (UIAutomationClient, in
+PowerShell) logged focus changes and `LiveRegionChanged` events while real key events reached
+the page over the WebView2 debug port (127.0.0.1 only). Focus events need the window active, so
+it was brought to the front for steps 1, 5 and 6. Narrator itself was not started and its speech
+was not captured: this checks what it is given, not how it voices it. Test server: one
+`scripts/test-servers.mjs` process; nothing was terminated.
 
-1. Tab to the table: a row reads as "Port 3000, node.exe, PID …" and says it is selected or not.
-2. Type `3000` in the search: the count ("1 of N ports") is read after you stop typing.
-3. Tab to Common dev ports: read as "Common dev ports, N", with its pressed state.
-4. Turn auto-refresh on and wait 15 s: no repeated "Scanning…" or "Scan complete".
-5. Enter on a row, then Tab: Close details, the information region, Copy, Terminate… are reached;
-   say whether opening the panel itself was announced (not expected; tell me if it is a problem).
-6. Terminate… on a disposable test server (`node scripts/test-servers.mjs`), then Esc: the dialog
-   title and warning are read, Cancel is focused; Esc closes it and focus is back on Terminate….
+| ID | Step | Expected | UIA observed | Result |
+|---|---|---|---|---|
+| N1 | Tab into the table | Row read with its label and selection | FOCUS row "Port 135, svchost.exe, PID 1772" selected=False | Pass |
+| N2 | Ctrl+F, type `3000`, Esc | Count read after typing | LIVE "1 of 21 ports" (twice, one change); "21 ports" after Esc. After fix: "Showing 10 of 21 ports", "Showing 1 of 21 ports", "Showing 21 ports" | Pass |
+| N3 | Tab to the filters | Name with count, pressed state | toggle button "All , 21" toggle=On; "Common dev ports , 3" toggle=Off | Pass |
+| N4 | Auto-refresh on for 15 s or more | Nothing repeated | Status bar: no events. **Toolbar count: "26 ports", "22 ports", "24 ports" as scans changed it (fail)**. After fix: 17 s and 30 s runs with no events, including while the count went 21 → 18 when the test servers stopped. Control: a scan with auto-refresh off was read ("Scanning…", "Scan complete · 33 sockets · 13 ms") | Pass after fix |
+| N5 | Enter on a row, then Tab | Close, region, Copy, Terminate…; is opening announced? | Tab order as expected (Close details, region "Port and process information", Copy path, Terminate…). **Opening was silent.** After fix: LIVE "Details for port 3000 open. Press Tab to read them." | Pass after fix |
+| N6 | Terminate… on the test server, then Esc | Dialog title and warning read, Cancel focused, Esc back to Terminate… | LIVE alert dialog "Terminate node.exe?"; FOCUS **button "Cancel Esc"** (keycap read aloud); Esc → FOCUS "Terminate…"; server still listening. After fix: button "Cancel" accel="Escape". Warning: Chromium's computed description of the dialog is the full warning (accessibility tree); the managed UIA client cannot read the FullDescription property, so it was confirmed there instead | Pass after fix |
 
+Also re-run in the real window after the fixes: axe 0 violations on the table and panel (21 rows,
+143 contrast nodes passing); one run showed a transient `aria-valid-attr-value` incomplete right
+after the dialog closed, absent in three repeat runs.
