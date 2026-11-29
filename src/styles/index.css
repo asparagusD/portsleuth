@@ -121,6 +121,15 @@
     height: 100%;
   }
 
+  /* Before main.tsx sets data-theme (only the empty page can paint that early), a light Windows
+     setting already gets the light ground, so System never flashes dark (C8.3). Same value as
+     the light --bg. */
+  @media (prefers-color-scheme: light) {
+    html:not([data-theme]) body {
+      background: oklch(0.9729 0.0029 264.5);
+    }
+  }
+
   body {
     background: var(--bg);
     color: var(--text);

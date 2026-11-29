@@ -23,6 +23,7 @@ import type { BindingGroup } from './lib/grouping';
 import type { TerminateTarget } from './lib/terminateToast';
 import { useAutoRefresh, useDocumentVisible } from './state/useAutoRefresh';
 import { useScan } from './state/useScan';
+import { useTheme } from './state/useTheme';
 import { useTerminate } from './state/useTerminate';
 import { useToasts } from './state/useToasts';
 
@@ -74,6 +75,7 @@ function App() {
   // Off at every launch, never persisted (Resolution 1).
   const [autoRefresh, setAutoRefresh] = useState(false);
   const visibleWindow = useDocumentVisible();
+  const [theme, setTheme] = useTheme();
   const toasts = useToasts();
   // Bumped after the rescan that follows a confirmed exit: focus then goes to the table, whose
   // terminated rows are already gone (focusing earlier lands on a row the rescan removes, and
@@ -216,6 +218,8 @@ function App() {
           onAutoRefreshChange={setAutoRefresh}
           refreshing={isScanning}
           onRefresh={() => void scan()}
+          theme={theme}
+          onThemeChange={setTheme}
         />
       }
       main={

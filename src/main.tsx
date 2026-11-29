@@ -1,7 +1,11 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { applyTheme, readThemeChoice } from './state/useTheme';
 import './styles/index.css';
+
+// Before anything renders, so the first frame is already in the saved (or system) theme.
+applyTheme(readThemeChoice());
 
 const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
 

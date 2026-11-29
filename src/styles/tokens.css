@@ -1,7 +1,7 @@
 /* Design tokens. Names and values come from the design handoff
    (design/handoff/project/portsleuth.css), converted from hex to OKLCH with no visual change;
-   the original hex is in each comment. Dark is the default; light is defined for C8.3 and
-   applies with data-theme="light" on <html> or on any subtree (the token preview shows both).
+   the original hex is in each comment. Dark is the :root default; light applies with
+   data-theme="light" on <html> (set by useTheme, C8.3) or on any subtree (the token preview).
    Components never read these directly: the Tailwind theme in index.css maps them to
    utilities (and to shadcn's variable names). */
 

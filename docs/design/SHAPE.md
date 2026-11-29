@@ -118,4 +118,4 @@ tooltip. Up to about 4 addresses per row as chips; beyond that, "+N".
     ("Today", "Yesterday") when recent (C5.2).
   - Copy for other terminate failures (for example a protected process reached via a stale
     row): generic "PortSleuth did not end {name}" plus the backend's reason (C6.3).
-  - Theme control: none in the MVP; follow dark default (C8.3 decides).
+  - Theme control: System / Dark / Light radio group in the top bar, before Auto-refresh; System at first launch (C8.3).

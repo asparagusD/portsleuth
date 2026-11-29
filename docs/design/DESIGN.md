@@ -15,8 +15,8 @@ the built system.
 - **Impeccable mode: Operate.** The user completes a task; scanability, consistency and
   native expectations outrank expression. Brand lives in precise details: the app mark,
   the mono data type, one blue accent.
-- **World: established by the handoff.** Dark by default (light defined, switch optional,
-  C8.3). Neutral cool-grey surfaces separated by 1 px borders, flat except toast and dialog.
+- **World: established by the handoff.** Dark and light themes from the same tokens; a System / Dark / Light control in the top
+  bar, System at first launch (C8.3, user decision). Neutral cool-grey surfaces separated by 1 px borders, flat except toast and dialog.
   Inter for interface text, JetBrains Mono for data, `tabular-nums` everywhere.
 
 ## Taste-skill dials

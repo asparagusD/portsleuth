@@ -9,6 +9,8 @@ import { iconProps } from './ui/icon';
 import { Kbd } from './ui/kbd';
 import { Switch } from './ui/switch';
 import { cn } from '../lib/utils';
+import type { ThemeChoice } from '../state/useTheme';
+import { ThemeControl } from './ThemeControl';
 
 export function TopBar({
   platform,
@@ -16,7 +18,11 @@ export function TopBar({
   onAutoRefreshChange,
   refreshing,
   onRefresh,
+  theme,
+  onThemeChange,
 }: {
+  theme: ThemeChoice;
+  onThemeChange: (theme: ThemeChoice) => void;
   platform: string | null;
   autoRefresh: boolean;
   onAutoRefreshChange: (on: boolean) => void;
@@ -32,6 +38,7 @@ export function TopBar({
       <h1 className="font-semibold tracking-[0.01em]">PortSleuth</h1>
       {platform && <Badge>{platform}</Badge>}
       <span className="flex-1" />
+      <ThemeControl value={theme} onChange={onThemeChange} />
       <div className="flex h-7 items-center gap-2 px-1.5 text-sm text-fg-2">
         <label className="flex items-center gap-2">
           <Switch checked={autoRefresh} onCheckedChange={onAutoRefreshChange} />

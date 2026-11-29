@@ -427,7 +427,18 @@ each, the rest deferred with a reason in `CRITIQUE-2.md`.
   after separators instead of mid-token. Not checked at real 125% scaling.
 
 - [x] C8.2 type+layout
-- [ ] C8.3 theme (optional)
+- **C8.3 as built:** one commit. The user chose to add the theme control and to default to
+  System (the brief's choice; D1 and SPEC section 6 said dark by default, so this is a user
+  decision over the spec, recorded below). `useTheme` keeps the choice in localStorage behind
+  try/catch (System when storage fails or holds anything else) and follows
+  `prefers-color-scheme` live on System; `main.tsx` applies it before the first render, and a
+  CSS fallback gives a light-OS page the light ground before any script runs. axe in the
+  browser mock with the OS emulated light: 0 violations in all nine states (loading, results,
+  empty, no match, partial panel, failure with and without kept results, dialog with the
+  caution callout, success and denied toasts); no token values changed. Not checked in the real
+  window; the native title bar follows Windows, not the in-app choice.
+
+- [x] C8.3 theme (optional)
 - [ ] C8.4 final polish+screenshots
 - [x] C8.5 termination tier (critique 2 finding 6)
 
@@ -465,7 +476,7 @@ Defaults from the C0 opener:
 | Process metadata | `sysinfo` crate | kept |
 | Termination | `TerminateProcess`, no auto-escalation | kept |
 | Auto-refresh | Off by default; 5 s when on | kept |
-| Theme | Dark by default | kept |
+| Theme | Dark by default | **changed**: System by default with a System / Dark / Light control, by user decision on 2026-11-29 (C8.3); supersedes D1's "Dark stays the default" |
 | Fonts | Bundled locally | kept |
 | Installer | Unsigned NSIS | kept |
 | GitHub repo | "portsleuth", private | **changed**: public (`asparagusD/portsleuth`), by user decision on 2026-11-28 |
@@ -568,6 +579,7 @@ Made during C8:
 | Bar dividers and edge | Top and status bars use inset 1 px lines instead of borders, so their 44 / 28 px are all content; every left edge at 16 px (D2) | C8.2b |
 | Refresh age type | The age is words, so Inter 400 in secondary text (warn when stale), not 16 px mono 500 | C8.2b |
 | Panel type roles | Field labels in the label role (11.5/500); process name 14/20 at 600 (handoff .ps-procname); long values break after `.`, `:` and `\` | C8.2c |
+| Theme control | System / Dark / Light radio group in the top bar; System at first launch (user decision, over SPEC section 6 and D1's dark default); choice in localStorage `portsleuth.theme`; System follows Windows live; the native title bar is left to Windows (no new Tauri permission) | C8.3 |
 Open (decide when the chunk starts):
 
 - ~~C2.2: IP Helper access through Microsoft's `windows` crate (`GetExtendedTcpTable`, proposed)
