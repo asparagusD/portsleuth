@@ -18,6 +18,15 @@ pub enum AppError {
     /// A scan that timed out is still running, so a new one is not started on top of it.
     #[error("An earlier scan is still running. Try again in a moment.")]
     ScanBusy,
+    /// A PID that cannot name a process with details (0 is the System Idle placeholder).
+    #[error("PID {pid} does not identify a process whose details can be read.")]
+    InvalidPid { pid: u32 },
+    /// No process with this PID is running; it may have exited since the last scan.
+    #[error("No process with PID {pid} is running. It may have exited since the last scan.")]
+    ProcessNotFound { pid: u32 },
+    /// A background worker stopped unexpectedly (a panic; release builds abort instead).
+    #[error("PortSleuth hit an internal error: {reason}")]
+    Internal { reason: String },
 }
 
 impl AppError {
@@ -28,6 +37,9 @@ impl AppError {
             Self::ScanFailed { .. } => "scan_failed",
             Self::Timeout { .. } => "timeout",
             Self::ScanBusy => "scan_busy",
+            Self::InvalidPid { .. } => "invalid_pid",
+            Self::ProcessNotFound { .. } => "process_not_found",
+            Self::Internal { .. } => "internal",
         }
     }
 }
@@ -78,5 +90,21 @@ mod tests {
             serde_json::to_string(&err).unwrap(),
             r#"{"kind":"scan_failed","message":"Could not list listening ports: GetExtendedTcpTable returned 87"}"#
         );
+    }
+
+    #[test]
+    fn details_errors_serialize_to_exact_kind_and_message() {
+        assert_eq!(
+            serde_json::to_string(&AppError::InvalidPid { pid: 0 }).unwrap(),
+            r#"{"kind":"invalid_pid","message":"PID 0 does not identify a process whose details can be read."}"#
+        );
+        assert_eq!(
+            serde_json::to_string(&AppError::ProcessNotFound { pid: 18452 }).unwrap(),
+            r#"{"kind":"process_not_found","message":"No process with PID 18452 is running. It may have exited since the last scan."}"#
+        );
+        let internal = AppError::Internal {
+            reason: "worker stopped".to_owned(),
+        };
+        assert_eq!(internal.kind(), "internal");
     }
 }

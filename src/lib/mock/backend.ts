@@ -3,8 +3,8 @@
 // tools/check_no_mock.mjs). Pick a fixture with ?fixture=empty|error|large|flaky. `flaky`
 // answers the first scan with the default data and fails every later one, to show that a
 // failed refresh keeps the last results.
-import type { AppError, PingResponse, ScanResult } from '../types';
-import { type FixtureName, scanFixture } from './fixtures';
+import type { AppError, PingResponse, ProcessDetails, ScanResult } from '../types';
+import { detailsFixture, type FixtureName, scanFixture } from './fixtures';
 
 /** Artificial latency so loading states are visible. */
 export const MOCK_DELAY_MS = 300;
@@ -53,4 +53,26 @@ export async function scanListeningPorts(): Promise<ScanResult> {
     ...scanFixture(fixture === 'flaky' ? 'default' : fixture),
     scannedAt: nowStamp(),
   };
+}
+
+/** Details from the current fixture's sockets, with the Rust error kinds for 0 and unknown PIDs. */
+export async function getProcessDetails(pid: number): Promise<ProcessDetails> {
+  await delay();
+  const fixture = currentFixture();
+  const details =
+    pid === 0
+      ? null
+      : detailsFixture(fixture === 'error' || fixture === 'flaky' ? 'default' : fixture, pid);
+  if (details) return details;
+  const error: AppError =
+    pid === 0
+      ? {
+          kind: 'invalid_pid',
+          message: 'PID 0 does not identify a process whose details can be read.',
+        }
+      : {
+          kind: 'process_not_found',
+          message: `No process with PID ${pid} is running. It may have exited since the last scan.`,
+        };
+  throw error;
 }

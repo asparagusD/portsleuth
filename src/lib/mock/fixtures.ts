@@ -1,6 +1,6 @@
 // Scan fixtures for the browser mock (npm run dev). Synthetic data in the SPEC §7 shape; the
 // MOCKHOST user and the -mock version make mock data easy to spot and to grep for in builds.
-import type { ListeningSocket, ProcessIdentity, ScanResult } from '../types';
+import type { ListeningSocket, ProcessDetails, ProcessIdentity, ScanResult } from '../types';
 
 export type FixtureName = 'default' | 'empty' | 'error' | 'large' | 'flaky';
 
@@ -118,4 +118,47 @@ export function scanFixture(name: Exclude<FixtureName, 'error' | 'flaky'>): Scan
   // so it carries the backend's warning for them, word for word (scan.rs limited_warning).
   const warnings = name === 'default' ? [LIMITED_WARNING_2] : [];
   return { sockets, scannedAt: SCANNED_AT, platform: 'windows', warnings, durationMs: 12 };
+}
+
+// Same wording as details.rs, so the mock panel reads like the real one.
+const DENIED =
+  'Windows denied access because the process runs under another account or with higher ' +
+  'privileges than PortSleuth. PortSleuth does not request administrator rights.';
+const NOT_REPORTED = 'Windows did not report it for this process.';
+const KERNEL_NO_FILE = 'PID 4 is the Windows kernel, which has no executable file.';
+
+/** Mirrors details.rs `limitations`: one line per missing field, in panel order. */
+function mockLimitations(s: ListeningSocket): string[] {
+  const denied = s.metadataStatus === 'permission_denied';
+  const fields: [string, unknown, boolean][] = [
+    ['Process name', s.processName, false],
+    ['Executable path', s.executablePath, true],
+    ['User', s.user, true],
+    ['Parent PID', s.parentPid, false],
+    ['Start time', s.startTime, true],
+  ];
+  return fields
+    .filter(([, value]) => value === null)
+    .map(([field, , needsHandle]) => {
+      const reason =
+        s.pid === 4 && field === 'Executable path'
+          ? KERNEL_NO_FILE
+          : needsHandle && denied
+            ? DENIED
+            : NOT_REPORTED;
+      return `${field} unavailable: ${reason}`;
+    });
+}
+
+/** Details for a PID in a fixture's scan, or null when no socket has that PID. */
+export function detailsFixture(
+  name: Exclude<FixtureName, 'error' | 'flaky'>,
+  pid: number,
+): ProcessDetails | null {
+  const s = scanFixture(name).sockets.find((socket) => socket.pid === pid);
+  if (!s) return null;
+  const { processName, executablePath, user, parentPid, startTime } = s;
+  const { metadataStatus, processIdentity } = s;
+  const fields = { processName, executablePath, user, parentPid, startTime };
+  return { pid, ...fields, metadataStatus, processIdentity, limitations: mockLimitations(s) };
 }

@@ -254,13 +254,13 @@
       "path": "src-tauri/build.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Cargo build script: runs tauri-build with an app manifest listing commands (ping, scan_listening_ports, is_main_window_minimized) so each needs an allow-<command> permission"
+      "purpose": "Cargo build script: runs tauri-build with an app manifest listing commands (ping, scan_listening_ports, is_main_window_minimized, get_process_details) so each needs an allow-<command> permission"
     },
     {
       "path": "src-tauri/capabilities/default.json",
       "kind": "file",
       "layer": "backend",
-      "purpose": "Only capability, for the main window: no core or plugin APIs, just allow-ping, allow-scan-listening-ports and allow-is-main-window-minimized, each with its reason"
+      "purpose": "Only capability, for the main window: no core or plugin APIs, just allow-ping, allow-scan-listening-ports, allow-is-main-window-minimized and allow-get-process-details, each with its reason"
     },
     {
       "path": "src-tauri/examples/scan_json.rs",
@@ -279,25 +279,33 @@
       "path": "src-tauri/src/commands/mod.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri commands, the whole IPC surface: ping, async scan_listening_ports on a blocking worker, and read-only is_main_window_minimized (query error counts as not minimised); errors are AppError",
+      "purpose": "Tauri commands, the whole IPC surface: ping, async scan_listening_ports and get_process_details on blocking workers, and read-only is_main_window_minimized (query error counts as not minimised); errors are AppError; Windows tests read our own process",
       "commandsDefined": [
+        "get_process_details",
         "is_main_window_minimized",
         "ping",
         "scan_listening_ports"
       ]
     },
     {
+      "path": "src-tauri/src/details.rs",
+      "kind": "file",
+      "layer": "backend",
+      "purpose": "Process details for one PID (SPEC §5.4): refuses PID 0, ProcessNotFound when gone, fills fields, status and identity, and builds one plain-language limitation line per missing field (denied handle, kernel PID 4, not reported); fake-adapter tests"
+    },
+    {
       "path": "src-tauri/src/errors.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "AppError (thiserror): NotImplemented, ScanFailed, Timeout and ScanBusy, serialized as { kind, message } with a stable snake_case kind"
+      "purpose": "AppError (thiserror): NotImplemented, ScanFailed, Timeout, ScanBusy, InvalidPid, ProcessNotFound and Internal, serialized as { kind, message } with a stable snake_case kind"
     },
     {
       "path": "src-tauri/src/lib.rs",
       "kind": "file",
       "layer": "commands",
-      "purpose": "Tauri builder: debug-only env_logger, declares the backend modules (platform and scan public for examples), registers ping, scan_listening_ports and is_main_window_minimized, runs the app; test asserts the window config",
+      "purpose": "Tauri builder: debug-only env_logger, declares the backend modules (platform, scan and details public), registers ping, scan_listening_ports, is_main_window_minimized and get_process_details, runs the app; test asserts the window config",
       "commandsRegistered": [
+        "get_process_details",
         "is_main_window_minimized",
         "ping",
         "scan_listening_ports"
@@ -313,7 +321,7 @@
       "path": "src-tauri/src/models.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "IPC data types (camelCase on the wire): PingResponse, ListeningSocket, ScanResult, ProcessDetails, OperationResult, MetadataStatus and ProcessIdentity with from_parts; tests pin exact JSON keys and enum strings"
+      "purpose": "IPC data types (camelCase on the wire): PingResponse, ListeningSocket, ScanResult, ProcessDetails (with limitations), OperationResult, MetadataStatus and ProcessIdentity with from_parts; tests pin exact JSON keys and enum strings"
     },
     {
       "path": "src-tauri/src/platform/linux.rs",
@@ -361,7 +369,7 @@
       "path": "src/App.test.tsx",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "App tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel, local search and filters without rescans, Ctrl+F and Esc, no-match note; Last refreshed age, tooltip and stale colour; Refresh progress with rows kept; F5 without reload; auto-refresh switch and paused note; SPEC section 6 states: skeleton while loading, no ports, no matches by search and by filter, failure with and without earlier results",
+      "purpose": "App tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel until a row opens, the panel following arrow keys, Esc closing it and refocusing the row, Esc clearing a filled search first, an exited process whose panel Refresh rescans and keeps the panel as gone; local search and filters without rescans, Ctrl+F and Esc, no-match note; Last refreshed age, tooltip and stale colour; Refresh progress with rows kept; F5 without reload; auto-refresh switch and paused note; SPEC section 6 states: skeleton while loading, no ports, no matches by search and by filter, failure with and without earlier results",
       "externals": [
         "@testing-library/react",
         "vitest"
@@ -371,7 +379,7 @@
       "path": "src/App.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Root component: platform ping, scan state from useScan, Refresh and F5, auto-refresh paused while hidden or a dialog is open, search and quick filters with Ctrl+F, and the table, failure banner and empty, no-match, loading or failure state it shows",
+      "purpose": "Root component: platform ping, scan state from useScan, Refresh and F5, auto-refresh paused while hidden or a dialog is open, search and quick filters with Ctrl+F, the table, failure banner and empty, no-match, loading or failure state it shows, and the details panel for the opened group (arrows update it, Esc or Close shuts it and refocuses the row; kept open as gone when a refresh no longer finds it)",
       "externals": [
         "react"
       ]
@@ -398,6 +406,26 @@
       "layer": "ui",
       "purpose": "Window layout: top bar, main column with an optional details panel slot (312/360 px), status bar",
       "externals": [
+        "react"
+      ]
+    },
+    {
+      "path": "src/components/DetailsPanel.test.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Tests the details panel with a mocked api: port and bindings at once with a loading status, full data with mono copyable path and no limitations, Copy then Copied, partial data with 'Unavailable · access denied' and five limitations, PID 4 as 'None · kernel process', a SYSTEM service shaped like the real svchost, no lookup without a PID, the not-running notice with Refresh (inert while scanning), a reused PID never shown as the port owner, a path differing only in case kept as the same process, other failures showing the backend message, the gone-from-scan notice, inert danger Terminate with its tooltip, Close",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/components/DetailsPanel.tsx",
+      "kind": "file",
+      "layer": "ui",
+      "purpose": "Details panel: port with Listening / Not running / Not listening tag, bindings with their scope, process name, PID, user, parent PID, start time (local plus age), metadata tag, executable path box with Copy, limitations list; scan data until get_process_details answers, 'Unavailable' with the reason when known; notices for a process no longer running and for a reused PID (fresh details with another start time or path are not shown; both with Refresh), and for a port gone from the latest scan (last data kept); Terminate shown danger-styled but inert with an 'Available in a later step' tooltip",
+      "externals": [
+        "lucide-react",
         "react"
       ]
     },
@@ -431,7 +459,7 @@
       "path": "src/components/SummaryStrip.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Summary strip: listening sockets, unique ports, processes, and Last refreshed as a live relative age with the exact time in a tooltip (warn after 5 min); dashes until a scan succeeds",
+      "purpose": "Summary strip: listening sockets, unique ports, processes, and Last refreshed as a live relative age with the exact time in a tooltip (warn after 5 min); dashes until a scan succeeds; exports the useNow local clock hook (also used by the details panel)",
       "externals": [
         "react"
       ]
@@ -440,7 +468,7 @@
       "path": "src/components/TableStates.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Table-area states: 10 skeleton rows in the table columns, no listening ports, no matches (names the search or filter, clears both), scan failed with no results (backend reason, Retry), and the failure banner that keeps earlier results",
+      "purpose": "Table-area states: 10 skeleton rows in the table columns, no listening ports, no matches (names the search or filter, clears both), scan failed with no results (backend reason, Retry), and the failure banner that keeps earlier results; exports ScanButton (inert while a scan runs), also used by the details panel",
       "externals": [
         "lucide-react",
         "react"
@@ -608,7 +636,7 @@
       "path": "src/lib/api.test.ts",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "Tests api.ts: invoke inside Tauri (ping, scan, is_main_window_minimized, error pass-through, ipc wrapping); mock with 300 ms delay and fixtures outside it",
+      "purpose": "Tests api.ts: invoke inside Tauri (ping, scan, is_main_window_minimized, get_process_details with its PID, error pass-through, ipc wrapping); mock with 300 ms delay, fixtures and details errors outside it",
       "externals": [
         "vitest"
       ]
@@ -617,15 +645,31 @@
       "path": "src/lib/api.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "The only invoke caller: typed wrappers for ping, scan and is_main_window_minimized that use the mock in Vite dev outside Tauri and reject with an AppError",
+      "purpose": "The only invoke caller: typed wrappers for ping, scan, get_process_details and is_main_window_minimized that use the mock in Vite dev outside Tauri and reject with an AppError",
       "externals": [
         "@tauri-apps/api/core"
       ],
       "commandsInvoked": [
+        "get_process_details",
         "is_main_window_minimized",
         "ping",
         "scan_listening_ports"
       ]
+    },
+    {
+      "path": "src/lib/details.test.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Tests bindingScope (wildcard, loopback, single address) and formatStarted (Today, Yesterday, full local date, relative age, unreadable value is null) using local-time dates",
+      "externals": [
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/lib/details.ts",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "Pure details-panel helpers: bindingScope (All interfaces, Loopback only, This address only) and formatStarted (local day and time plus relative age, null when unreadable)"
     },
     {
       "path": "src/lib/filter.test.ts",
@@ -661,7 +705,7 @@
       "path": "src/lib/mock/backend.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping and scan with a 300 ms delay, stamped with the current time; ?fixture= picks the scenario, flaky fails every scan after the first; minimised answered from page visibility"
+      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping, scan and process details with a 300 ms delay, scans stamped with the current time; ?fixture= picks the scenario, flaky fails every scan after the first; details reject PID 0 and unknown PIDs like Rust; minimised answered from page visibility"
     },
     {
       "path": "src/lib/mock/fixtures.test.ts",
@@ -676,7 +720,7 @@
       "path": "src/lib/mock/fixtures.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty and a 250-row large set; identity derived as in Rust; the default carries the backend's limited-process warning word for word"
+      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty and a 250-row large set; identity derived as in Rust; the default carries the backend's limited-process warning word for word; process details per PID with limitation lines worded as in details.rs"
     },
     {
       "path": "src/lib/sortGroups.test.ts",
@@ -697,7 +741,7 @@
       "path": "src/lib/types.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "IPC contract types mirroring models.rs and errors.rs: PingResponse, ListeningSocket, ScanResult, ProcessDetails, OperationResult, MetadataStatus, ProcessIdentity, AppErrorKind (incl. timeout, scan_busy) and AppError"
+      "purpose": "IPC contract types mirroring models.rs and errors.rs: PingResponse, ListeningSocket, ScanResult, ProcessDetails (with limitations), OperationResult, MetadataStatus, ProcessIdentity, AppErrorKind (incl. timeout, scan_busy, invalid_pid, process_not_found, internal) and AppError"
     },
     {
       "path": "src/lib/utils.ts",
@@ -734,6 +778,25 @@
       "kind": "file",
       "layer": "state",
       "purpose": "Auto-refresh hook: one 5 s timer started only while enabled, not paused and not scanning, so scans never overlap; an optional skip check (window minimised) runs before each automatic scan; plus useDocumentVisible",
+      "externals": [
+        "react"
+      ]
+    },
+    {
+      "path": "src/state/useProcessDetails.test.ts",
+      "kind": "file",
+      "layer": "state",
+      "purpose": "Tests the details hook with hand-settled promises: no lookup without a PID, a slower answer for an earlier row never replaces the current one, A then B then A keeps only the newest request, a new scan refetches without a loading flash, frozen stops asking, no write after unmount",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
+      ]
+    },
+    {
+      "path": "src/state/useProcessDetails.ts",
+      "kind": "file",
+      "layer": "state",
+      "purpose": "Hook that loads get_process_details for a PID: none without a PID, loading, ready or error; every request gets an id and only the newest may write, so a slow answer for an earlier row never shows; a new scan refetches in the background keeping the shown answer; frozen keeps the last answer and stops asking",
       "externals": [
         "react"
       ]
@@ -870,6 +933,11 @@
   "edges": [
     {
       "from": "src-tauri/src/commands/mod.rs",
+      "to": "src-tauri/src/details.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/commands/mod.rs",
       "to": "src-tauri/src/errors.rs",
       "kind": "use"
     },
@@ -889,6 +957,26 @@
       "kind": "use"
     },
     {
+      "from": "src-tauri/src/details.rs",
+      "to": "src-tauri/src/errors.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/details.rs",
+      "to": "src-tauri/src/models.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/details.rs",
+      "to": "src-tauri/src/platform/mod.rs",
+      "kind": "use"
+    },
+    {
+      "from": "src-tauri/src/details.rs",
+      "to": "src-tauri/src/scan.rs",
+      "kind": "use"
+    },
+    {
       "from": "src-tauri/src/lib.rs",
       "to": "src-tauri/src/commands/mod.rs",
       "kind": "mod"
@@ -897,6 +985,11 @@
       "from": "src-tauri/src/lib.rs",
       "to": "src-tauri/src/commands/mod.rs",
       "kind": "registers"
+    },
+    {
+      "from": "src-tauri/src/lib.rs",
+      "to": "src-tauri/src/details.rs",
+      "kind": "mod"
     },
     {
       "from": "src-tauri/src/lib.rs",
@@ -1000,6 +1093,11 @@
     },
     {
       "from": "src/App.tsx",
+      "to": "src/components/DetailsPanel.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
       "to": "src/components/PortTable.tsx",
       "kind": "import"
     },
@@ -1045,6 +1143,11 @@
     },
     {
       "from": "src/App.tsx",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
       "to": "src/state/useAutoRefresh.ts",
       "kind": "import"
     },
@@ -1056,6 +1159,91 @@
     {
       "from": "src/components/AppShell.test.tsx",
       "to": "src/components/AppShell.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.test.tsx",
+      "to": "src/components/DetailsPanel.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.test.tsx",
+      "to": "src/lib/details.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.test.tsx",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.test.tsx",
+      "to": "src/lib/mock/fixtures.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.test.tsx",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.tsx",
+      "to": "src/components/PortTable.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.tsx",
+      "to": "src/components/SummaryStrip.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.tsx",
+      "to": "src/components/TableStates.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.tsx",
+      "to": "src/components/ui/badge.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.tsx",
+      "to": "src/components/ui/button.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.tsx",
+      "to": "src/components/ui/icon.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.tsx",
+      "to": "src/components/ui/tooltip.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.tsx",
+      "to": "src/lib/details.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.tsx",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.tsx",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.tsx",
+      "to": "src/lib/utils.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.tsx",
+      "to": "src/state/useProcessDetails.ts",
       "kind": "import"
     },
     {
@@ -1384,6 +1572,16 @@
       "kind": "import"
     },
     {
+      "from": "src/lib/details.test.ts",
+      "to": "src/lib/details.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/lib/details.ts",
+      "to": "src/lib/age.ts",
+      "kind": "import"
+    },
+    {
       "from": "src/lib/filter.test.ts",
       "to": "src/lib/filter.ts",
       "kind": "import"
@@ -1489,6 +1687,26 @@
       "kind": "import"
     },
     {
+      "from": "src/state/useProcessDetails.test.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useProcessDetails.test.ts",
+      "to": "src/state/useProcessDetails.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useProcessDetails.ts",
+      "to": "src/lib/api.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useProcessDetails.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
       "from": "src/state/useScan.test.ts",
       "to": "src/lib/mock/fixtures.ts",
       "kind": "import"
@@ -1540,6 +1758,18 @@
     }
   ],
   "commands": [
+    {
+      "name": "get_process_details",
+      "definedIn": [
+        "src-tauri/src/commands/mod.rs"
+      ],
+      "registeredIn": [
+        "src-tauri/src/lib.rs"
+      ],
+      "invokedFrom": [
+        "src/lib/api.ts"
+      ]
+    },
     {
       "name": "is_main_window_minimized",
       "definedIn": [
