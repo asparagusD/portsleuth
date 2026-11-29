@@ -15,6 +15,12 @@ newest first. The fix commit hash goes in the entry once it exists.
 
 ## Entries
 
+## 2026-11-29 · C5.2 · Service processes' start time blamed on Windows "not reporting" it
+- Reproduce: in the C5.2 real-window check, the details of svchost (PID 1772), lsass, System and three service processes said "Start time unavailable: Windows did not report it for this process."
+- Root cause: the C5.1 limitations builder treated only the path and user as handle-dependent. The start time is also read through a process handle (sysinfo, like `Get-Process`), which Windows denies for these processes; Windows itself does know it (`Get-CimInstance Win32_Process` returned CreationDate for all of them, unelevated). Hypothesis confirmed by that pair of reads: `Get-Process` gave no StartTime for the same PIDs.
+- Fix: the start time now blames the denied handle like the path and user (details.rs and the mock's mirror); test `a_denied_handle_explains_only_the_fields_that_need_it`. Commit: fix(process) after 653875d.
+- Recognize it next time: a field the OS can supply through another API is "not readable by PortSleuth", not "not reported by Windows". Reading the start time from the process list without a handle is a possible later improvement, not a C5 change.
+
 ## 2026-11-29 · C5.2 · Copy path reported "Copy failed" in the real window
 - Reproduce: `npm run tauri dev` with WebView2 remote debugging (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9223`, this run only); the details panel's Copy, clicked through the DevTools Protocol, showed "Copy failed" and the Windows clipboard was unchanged.
 - Root cause: not an app fault. `navigator.clipboard.writeText` threw `NotAllowedError: Document is not focused`: the window was being driven in the background. In the same page `clipboard-write` was "granted" and `isSecureContext` true, which refuted the other two hypotheses (WebView2 or Tauri refusing the permission; CSP or insecure context).

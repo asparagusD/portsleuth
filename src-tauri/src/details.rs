@@ -51,15 +51,16 @@ pub fn process_details(
     })
 }
 
-/// One line per missing field, in panel order. Only the path and the user need a process
-/// handle, so only they can blame a denied handle; the others come from the process list.
+/// One line per missing field, in panel order. The path, the user and the start time are read
+/// through a process handle, so only they can blame a denied handle; the name and parent PID
+/// come from the process list.
 pub fn limitations(pid: u32, f: &ProcessFacts) -> Vec<String> {
     let fields = [
         ("Process name", f.name.is_none(), false),
         ("Executable path", f.exe_path.is_none(), true),
         ("User", f.user.is_none(), true),
         ("Parent PID", f.parent_pid.is_none(), false),
-        ("Start time", f.start_time.is_none(), false),
+        ("Start time", f.start_time.is_none(), true),
     ];
     fields
         .into_iter()
@@ -126,9 +127,12 @@ mod tests {
     }
 
     #[test]
-    fn a_denied_handle_explains_only_the_path_and_user() {
+    fn a_denied_handle_explains_only_the_fields_that_need_it() {
+        // As measured on svchost in C5.2: path, user and start time all need the denied
+        // handle; the parent PID comes from the process list.
         let f = ProcessFacts {
             parent_pid: None,
+            start_time: None,
             ..denied()
         };
         let denied = format!(" unavailable: {DENIED}");
@@ -138,6 +142,7 @@ mod tests {
                 format!("Executable path{denied}"),
                 format!("User{denied}"),
                 format!("Parent PID unavailable: {NOT_REPORTED}"),
+                format!("Start time{denied}"),
             ]
         );
     }

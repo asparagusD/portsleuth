@@ -135,7 +135,7 @@ function mockLimitations(s: ListeningSocket): string[] {
     ['Executable path', s.executablePath, true],
     ['User', s.user, true],
     ['Parent PID', s.parentPid, false],
-    ['Start time', s.startTime, false],
+    ['Start time', s.startTime, true],
   ];
   return fields
     .filter(([, value]) => value === null)
