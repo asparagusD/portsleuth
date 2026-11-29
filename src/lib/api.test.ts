@@ -75,18 +75,25 @@ describe('inside Tauri', () => {
     expect(tauri.invoke).toHaveBeenCalledTimes(1);
   });
 
-  it('passes a backend AppError through unchanged', async () => {
+  it('passes a backend AppError through unchanged, detail included', async () => {
     const backendError = {
-      kind: 'not_implemented',
-      message: 'Linux support is not implemented yet',
+      kind: 'scan_failed',
+      message: 'Windows did not return the list of listening ports.',
+      detail: 'GetExtendedTcpTable (IPv4) failed with Windows error 87.',
     };
     tauri.invoke.mockRejectedValue(backendError);
     await expect(ping()).rejects.toEqual(backendError);
   });
 
-  it('wraps a bridge failure as an ipc AppError', async () => {
+  it('wraps a bridge failure as an ipc AppError with the raw text only as detail', async () => {
     tauri.invoke.mockRejectedValue('Command ping not found');
-    await expect(ping()).rejects.toEqual({ kind: 'ipc', message: 'Command ping not found' });
+    await expect(ping()).rejects.toEqual({
+      kind: 'ipc',
+      message: 'PortSleuth’s window could not reach its backend.',
+      detail: 'Command ping not found',
+    });
+    tauri.invoke.mockRejectedValue(new Error('IPC connection lost'));
+    await expect(ping()).rejects.toMatchObject({ kind: 'ipc', detail: 'IPC connection lost' });
   });
 });
 
@@ -199,7 +206,7 @@ describe('in a plain browser (mock backend)', () => {
     expect(await gone).toEqual({
       success: false,
       outcome: 'already_exited',
-      message: 'node.exe (PID 999) is no longer running.',
+      message: 'node.exe (PID 999) is no longer running, so there was nothing to terminate.',
     });
   });
 
@@ -207,7 +214,7 @@ describe('in a plain browser (mock backend)', () => {
     window.history.replaceState(null, '', '/?terminate=denied');
     const pending = terminateProcess(18452, NODE_IDENTITY);
     await vi.advanceTimersByTimeAsync(300);
-    expect((await pending).message).toMatch(/PortSleuth does not elevate itself.$/);
+    expect((await pending).message).toMatch(/PortSleuth does not elevate itself\. To end it/);
   });
 });
 

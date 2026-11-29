@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use crate::errors::AppError;
+use crate::errors::{AppError, ScanProblem};
 use crate::models::{ListeningSocket, MetadataStatus, ProcessIdentity, ScanResult};
 use crate::platform::{PlatformAdapter, ProcessFacts, RawListener};
 
@@ -80,7 +80,8 @@ where
     if let Err(err) = spawned {
         running.store(false, Ordering::SeqCst);
         return Err(AppError::ScanFailed {
-            reason: format!("could not start the scan worker: {err}"),
+            problem: ScanProblem::Stopped,
+            detail: format!("Could not start the scan worker: {err}"),
         });
     }
     match rx.recv_timeout(budget) {
@@ -92,7 +93,8 @@ where
             })
         }
         Err(RecvTimeoutError::Disconnected) => Err(AppError::ScanFailed {
-            reason: "the scan worker stopped unexpectedly".to_owned(),
+            problem: ScanProblem::Stopped,
+            detail: "The scan worker stopped without an answer.".to_owned(),
         }),
     }
 }
@@ -246,7 +248,8 @@ mod tests {
         fn list_listeners(&self) -> Result<Vec<RawListener>, AppError> {
             if self.fail {
                 return Err(AppError::ScanFailed {
-                    reason: "fake failure".to_owned(),
+                    problem: ScanProblem::WindowsRefused,
+                    detail: "fake failure".to_owned(),
                 });
             }
             Ok(self.listeners.clone())

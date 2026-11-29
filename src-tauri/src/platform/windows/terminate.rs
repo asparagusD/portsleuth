@@ -54,8 +54,18 @@ fn open(pid: u32, rights: PROCESS_ACCESS_RIGHTS) -> Open {
         Ok(handle) => Open::Handle(Handle(handle)),
         Err(e) if e.code() == HRESULT::from_win32(ERROR_INVALID_PARAMETER.0) => Open::Gone,
         Err(e) if e.code() == E_ACCESSDENIED => Open::Denied,
-        Err(e) => Open::Failed(e.message()),
+        Err(e) => Open::Failed(os_detail("OpenProcess", &e)),
     }
+}
+
+/// The Windows call, its message and its HRESULT, for the "Details" disclosure (C7.1).
+fn os_detail(call: &str, e: &windows::core::Error) -> String {
+    // HRESULT bits shown as Windows tools print them (0x80070005).
+    format!(
+        "{call} failed: {} ({:#010X})",
+        e.message().trim(),
+        e.code().0 as u32
+    )
 }
 
 /// Reads the process, asks `check`, and terminates only if it allows.
@@ -75,7 +85,7 @@ pub fn terminate(
                 return if e.code() == E_ACCESSDENIED {
                     TerminateOutcome::AccessDenied
                 } else {
-                    TerminateOutcome::Failed(e.message())
+                    TerminateOutcome::Failed(os_detail("TerminateProcess", &e))
                 };
             }
             // SAFETY: `handle.0` is live and was opened with PROCESS_SYNCHRONIZE.

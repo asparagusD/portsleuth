@@ -325,6 +325,21 @@ scan's one-second precision (sysinfo's own conversion, checked by a test in C6.2
 
 Time: planned 2 h / actual —
 
+Plan approved 2026-11-29 with D1–D5 as recommended: about 1,300 lines in 6–7 commits, honest
+estimate 2.9 h (45% over the planned 2 h, under the 50% stop rule). D1 titles and next steps in
+`src/lib/errors.ts`, Rust keeps the message; D2 `axe-core` as a devDependency (dev and debug-port
+runs only); D3 rendered checks on dark, contrast test on both token sets; D4 release build with a
+local debug port only for measurement runs; D5 no RTL or translation (English only).
+
+- **C7.1** (~330): plain-language messages in Rust with the OS code moved to a `detail` field;
+  `errors.ts` (title, next step per kind and place); a collapsed Details disclosure; harden pass
+  with a `?fixture=edge` mock fixture.
+- **C7.2** (~300): token contrast test, `/impeccable audit` and axe, keyboard and screen-reader
+  fixes; needs you: a Narrator pass.
+- **C7.3** (~350): launch, filter, idle-CPU and memory measurements in `BENCHMARKS.md`, a
+  250-row large fixture, fixes only where the numbers call for them.
+- **C7.4** (~200): every purpose re-read, edges checked against real imports, generator tests.
+
 - [ ] C7.1 errors
 - [ ] C7.2 accessibility
 - [ ] C7.3 performance
@@ -443,6 +458,12 @@ Made at the start of C6 (approved 2026-11-29):
 | More privileged processes | Also refused: a process at a higher Windows integrity level than PortSleuth (elevated while PortSleuth is not, or SYSTEM), or one whose level cannot be compared; checked after the identity, shown as a protected process. Windows itself allowed the unelevated app to end an elevated process (C6.5 E1); user decision 2026-11-29 at gate G2 | C6.G |
 | Processes PortSleuth started | Also protected: the guard refuses a process whose ancestor chain (parents that started before their child, at most 32) contains PortSleuth's PID, e.g. its WebView2 child; message "PortSleuth cannot terminate itself or a process it started." (finding F2, user decision 2026-11-29) | C6.5 |
 | Critical-process path | Any drive's `\Windows\System32` and its subfolders, case-insensitive: the pure guard has no %SystemRoot%, so it refuses more than `C:\Windows\System32`, never less | C6.1 |
+
+Made during C7:
+
+| Decision | Value | Where |
+|---|---|---|
+| Error detail (SPEC §7 addition) | `AppError` and `OperationResult` gain an optional `detail`: the raw OS call, text and code (or a worker's panic text). Messages never contain an OS code; the UI shows `detail` only under a collapsed Details | C7.1a |
 
 Open (decide when the chunk starts):
 

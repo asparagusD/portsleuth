@@ -56,18 +56,21 @@ pub fn outcome_message(outcome: &TerminateOutcome, pid: u32, name: &str) -> Oper
             Outcome::AccessDenied,
             format!(
                 "Windows denied access to terminate {name} (PID {pid}). It belongs to another \
-                 user or runs with higher privileges; PortSleuth does not elevate itself."
+                 user or runs with higher privileges, and PortSleuth does not elevate itself. \
+                 To end it, use a tool running as that user or as administrator."
             ),
         ),
-        TerminateOutcome::Failed(reason) => (
+        // The Windows text and code go in `detail`, never in the message (C7.1).
+        TerminateOutcome::Failed(_) => (
             Outcome::Failed,
             format!(
-                "Windows could not terminate {name} (PID {pid}): {reason} Nothing else was tried."
+                "Windows could not terminate {name} (PID {pid}). Nothing else was tried. \
+                 Refresh to see whether it is still running."
             ),
         ),
         TerminateOutcome::Refused(DenyReason::AlreadyExited) => (
             Outcome::AlreadyExited,
-            format!("{name} (PID {pid}) is no longer running."),
+            format!("{name} (PID {pid}) is no longer running, so there was nothing to terminate."),
         ),
         TerminateOutcome::Refused(DenyReason::IdentityChanged) => (
             Outcome::IdentityChanged,
@@ -98,15 +101,21 @@ pub fn outcome_message(outcome: &TerminateOutcome, pid: u32, name: &str) -> Oper
             Outcome::Protected,
             format!(
                 "PortSleuth could not confirm that {name} (PID {pid}) runs without higher \
-                 privileges than PortSleuth, so it was not terminated."
+                 privileges than PortSleuth, so it was not terminated. If you trust this \
+                 process, end it from an elevated tool."
             ),
         ),
+    };
+    let detail = match outcome {
+        TerminateOutcome::Failed(detail) => Some(detail.clone()),
+        _ => None,
     };
     OperationResult {
         // Only a confirmed exit is a success.
         success: kind == Outcome::Terminated,
         outcome: kind,
         message,
+        detail,
     }
 }
 
@@ -198,18 +207,19 @@ mod tests {
                 AccessDenied,
                 false,
                 "Windows denied access to terminate node.exe (PID 18452). It belongs to another \
-                 user or runs with higher privileges; PortSleuth does not elevate itself.",
+                 user or runs with higher privileges, and PortSleuth does not elevate itself. \
+                 To end it, use a tool running as that user or as administrator.",
             ),
             (
-                Failed("The handle is invalid.".to_owned()),
+                Failed("TerminateProcess failed: The handle is invalid. (0x80070006)".to_owned()),
                 false,
-                "Windows could not terminate node.exe (PID 18452): The handle is invalid. \
-                 Nothing else was tried.",
+                "Windows could not terminate node.exe (PID 18452). Nothing else was tried. \
+                 Refresh to see whether it is still running.",
             ),
             (
                 Refused(DenyReason::AlreadyExited),
                 false,
-                "node.exe (PID 18452) is no longer running.",
+                "node.exe (PID 18452) is no longer running, so there was nothing to terminate.",
             ),
             (
                 Refused(DenyReason::IdentityChanged),
@@ -245,7 +255,8 @@ mod tests {
                 Refused(DenyReason::PrivilegeUnknown),
                 false,
                 "PortSleuth could not confirm that node.exe (PID 18452) runs without higher \
-                 privileges than PortSleuth, so it was not terminated.",
+                 privileges than PortSleuth, so it was not terminated. If you trust this \
+                 process, end it from an elevated tool.",
             ),
         ];
         for (outcome, success, message) in cases {
@@ -253,6 +264,24 @@ mod tests {
             assert_eq!(result.success, success, "{outcome:?}");
             assert_eq!(result.message, message, "{outcome:?}");
         }
+    }
+
+    #[test]
+    fn only_a_failure_carries_the_windows_detail_and_never_in_the_message() {
+        let failed = outcome_message(
+            &TerminateOutcome::Failed(
+                "TerminateProcess failed: The handle is invalid. (0x80070006)".to_owned(),
+            ),
+            18452,
+            "node.exe",
+        );
+        assert_eq!(
+            failed.detail.as_deref(),
+            Some("TerminateProcess failed: The handle is invalid. (0x80070006)")
+        );
+        assert!(!failed.message.contains("0x8007"));
+        let denied = outcome_message(&TerminateOutcome::AccessDenied, 18452, "node.exe");
+        assert_eq!(denied.detail, None);
     }
 
     #[test]
@@ -345,7 +374,10 @@ mod tests {
         let fake = Fake::new(None, TerminateOutcome::Terminated);
         let result = run(&fake, 18452, &node(18452));
         assert!(!fake.terminated.get());
-        assert_eq!(result.message, "node.exe (PID 18452) is no longer running.");
+        assert_eq!(
+            result.message,
+            "node.exe (PID 18452) is no longer running, so there was nothing to terminate."
+        );
     }
 
     #[test]

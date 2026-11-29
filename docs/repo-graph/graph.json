@@ -310,7 +310,7 @@
       "path": "src-tauri/src/errors.rs",
       "kind": "file",
       "layer": "backend",
-      "purpose": "AppError (thiserror): NotImplemented, ScanFailed, Timeout, ScanBusy, InvalidPid, ProcessNotFound and Internal, serialized as { kind, message } with a stable snake_case kind"
+      "purpose": "AppError (thiserror): NotImplemented, ScanFailed (ScanProblem), Timeout, ScanBusy, InvalidPid, ProcessNotFound and Internal (Task), serialized as { kind, message, detail? }: a stable snake_case kind, a plain-language message without OS codes, and the raw OS text or panic cause as detail"
     },
     {
       "path": "src-tauri/src/lib.rs",
@@ -691,7 +691,7 @@
       "path": "src/lib/api.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "The only invoke caller: typed wrappers for ping, scan, get_process_details, is_main_window_minimized and terminateProcess(pid, expected identity) that use the mock in Vite dev outside Tauri and reject with an AppError",
+      "purpose": "The only invoke caller: typed wrappers for ping, scan, get_process_details, is_main_window_minimized and terminateProcess(pid, expected identity) that use the mock in Vite dev outside Tauri and reject with an AppError; a bridge failure becomes ipc with its raw text as detail",
       "externals": [
         "@tauri-apps/api/core"
       ],
@@ -752,7 +752,7 @@
       "path": "src/lib/mock/backend.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping, scan, process details and terminate with a 300 ms delay, scans stamped with the current time; ?fixture= picks the scenario, flaky fails every scan after the first; details reject PID 0 and unknown PIDs like Rust; terminate answers with the Rust outcomes and messages, ?terminate=denied|exited|changed|protected|still forces one; minimised answered from page visibility"
+      "purpose": "Browser stand-in for the Rust commands (npm run dev outside Tauri): ping, scan, process details and terminate with a 300 ms delay, scans stamped with the current time; ?fixture= picks the scenario, flaky fails every scan after the first, ?error=timeout|busy|internal|ipc picks the scan error (Rust wording and detail); details reject PID 0 and unknown PIDs like Rust; terminate answers with the Rust outcomes and messages, ?terminate=denied|exited|changed|protected|still|failed forces one; minimised answered from page visibility"
     },
     {
       "path": "src/lib/mock/fixtures.test.ts",

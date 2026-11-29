@@ -28,10 +28,14 @@ function isAppError(value: unknown): value is AppError {
   );
 }
 
-/** Backend errors pass through; anything else is a bridge failure. */
+/** Backend errors pass through; anything else is a bridge failure, its raw text kept as detail. */
 function toAppError(reason: unknown): AppError {
   if (isAppError(reason)) return reason;
-  return { kind: 'ipc', message: reason instanceof Error ? reason.message : String(reason) };
+  return {
+    kind: 'ipc',
+    message: 'PortSleuth’s window could not reach its backend.',
+    detail: reason instanceof Error ? reason.message : String(reason),
+  };
 }
 
 // Each wrapper keeps a literal invoke('<command>') so the repo graph can link it to Rust.

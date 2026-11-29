@@ -75,7 +75,8 @@ pub enum TerminateOutcome {
     Refused(DenyReason),
     /// Windows refused the terminate right (another user, or higher privileges).
     AccessDenied,
-    /// Another OS error; nothing else was tried.
+    /// Another OS error; nothing else was tried. Holds the Windows call, message and code,
+    /// which the UI shows only under "Details".
     Failed(String),
 }
 

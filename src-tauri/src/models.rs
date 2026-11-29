@@ -167,6 +167,9 @@ pub struct OperationResult {
     pub success: bool,
     pub outcome: Outcome,
     pub message: String,
+    /// The raw Windows text and code behind a `failed` outcome, shown only on request (C7.1).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
 }
 
 #[cfg(test)]
@@ -299,10 +302,22 @@ mod tests {
             success: false,
             outcome: Outcome::IdentityChanged,
             message: "Nothing was terminated.".to_owned(),
+            detail: None,
         };
+        // No `detail` key at all when there is none.
         assert_eq!(
             serde_json::to_string(&op).unwrap(),
             r#"{"success":false,"outcome":"identity_changed","message":"Nothing was terminated."}"#
+        );
+        let failed = OperationResult {
+            success: false,
+            outcome: Outcome::Failed,
+            message: "Windows could not terminate it.".to_owned(),
+            detail: Some("TerminateProcess failed (0x80070006)".to_owned()),
+        };
+        assert_eq!(
+            serde_json::to_string(&failed).unwrap(),
+            r#"{"success":false,"outcome":"failed","message":"Windows could not terminate it.","detail":"TerminateProcess failed (0x80070006)"}"#
         );
         let kinds = [
             (Outcome::Terminated, "terminated"),

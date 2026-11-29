@@ -81,6 +81,8 @@ export interface OperationResult {
   success: boolean;
   outcome: TerminateOutcome;
   message: string;
+  /** The Windows call, text and code behind a `failed` outcome; shown only under Details. */
+  detail?: string;
 }
 
 /**
@@ -103,5 +105,8 @@ export type AppErrorKind =
 /** Every failed api.ts call rejects with this shape. */
 export interface AppError {
   kind: AppErrorKind;
+  /** What happened and why, when known, in plain words; never an OS code (C7.1). */
   message: string;
+  /** The raw OS text, code or panic message, when there is one; shown only under Details. */
+  detail?: string;
 }

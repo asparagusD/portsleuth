@@ -2,7 +2,7 @@
 //! panics, and each needs an `allow-<name>` permission (see build.rs and capabilities/).
 
 use crate::details;
-use crate::errors::AppError;
+use crate::errors::{AppError, ScanProblem, Task};
 use crate::models::{OperationResult, PingResponse, ProcessDetails, ProcessIdentity, ScanResult};
 use crate::platform;
 use crate::scan;
@@ -17,7 +17,8 @@ pub async fn scan_listening_ports() -> Result<ScanResult, AppError> {
     tauri::async_runtime::spawn_blocking(|| scan::scan_with_budget(platform::CurrentAdapter))
         .await
         .map_err(|e| AppError::ScanFailed {
-            reason: format!("the scan worker stopped unexpectedly: {e}"),
+            problem: ScanProblem::Stopped,
+            detail: format!("The scan worker stopped unexpectedly: {e}"),
         })?
 }
 
@@ -31,7 +32,8 @@ pub async fn get_process_details(pid: u32) -> Result<ProcessDetails, AppError> {
     })
     .await
     .map_err(|e| AppError::Internal {
-        reason: format!("the details worker stopped unexpectedly: {e}"),
+        task: Task::Details,
+        detail: format!("The details worker stopped unexpectedly: {e}"),
     })?
 }
 
@@ -53,7 +55,8 @@ pub async fn terminate_process(
     })
     .await
     .map_err(|e| AppError::Internal {
-        reason: format!("the terminate worker stopped unexpectedly: {e}"),
+        task: Task::Terminate,
+        detail: format!("The terminate worker stopped unexpectedly: {e}"),
     })?
 }
 
@@ -309,7 +312,10 @@ mod terminate_tests {
         assert!(!result.success);
         assert_eq!(
             result.message,
-            format!("node.exe (PID {}) is no longer running.", child.pid())
+            format!(
+                "node.exe (PID {}) is no longer running, so there was nothing to terminate.",
+                child.pid()
+            )
         );
     }
 
