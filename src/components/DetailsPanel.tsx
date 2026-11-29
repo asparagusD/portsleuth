@@ -356,29 +356,28 @@ export function DetailsPanel({
         </div>
 
         <footer className="flex shrink-0 items-center gap-3 border-t border-line px-4 py-3">
-          {blocked === null ? (
-            <Button variant="danger" onClick={onTerminate}>
-              Terminate…
-            </Button>
-          ) : (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                {/* aria-disabled rather than disabled, so it stays focusable and its tooltip
-                    is reachable by keyboard. */}
-                <Button
-                  variant="danger"
-                  aria-disabled="true"
-                  onClick={(e) => e.preventDefault()}
-                  className="cursor-not-allowed opacity-45 hover:bg-transparent"
-                >
-                  Terminate…
-                </Button>
-              </TooltipTrigger>
+          {/* One element in both states, so focus survives a refresh that makes it inert
+              (C6.5). aria-disabled rather than disabled, so it stays focusable and its tooltip
+              is reachable by keyboard. */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="danger"
+                aria-disabled={blocked === null ? undefined : 'true'}
+                onClick={(e) => (blocked === null ? onTerminate() : e.preventDefault())}
+                className={cn(
+                  blocked !== null && 'cursor-not-allowed opacity-45 hover:bg-transparent',
+                )}
+              >
+                Terminate…
+              </Button>
+            </TooltipTrigger>
+            {blocked !== null && (
               <TooltipContent side="top" align="start">
                 {blocked}
               </TooltipContent>
-            </Tooltip>
-          )}
+            )}
+          </Tooltip>
         </footer>
       </div>
     </TooltipProvider>

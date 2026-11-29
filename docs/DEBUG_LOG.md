@@ -16,6 +16,12 @@ newest first. The fix commit hash goes in the entry once it exists.
 
 ## Entries
 
+## 2026-11-29 · C6.5 · Focus fell to the page after an "already exited" result
+- Reproduce: C6.5 real-window pass, test 11: dialog open on the server (PID 17224), server stopped with Ctrl+C, Terminate confirmed; the toast was right, but `document.activeElement` was `BODY`.
+- Root cause: the dialog handed focus back to Terminate… correctly, but when the rescan marked the port gone, the panel rendered a different element for the inert button (a separate branch wrapped in a tooltip), so the focused button was removed. Same family as the success-focus entry below.
+- Fix: `DetailsPanel` renders one Terminate… button in both states and only toggles `aria-disabled`, its click and the tooltip content. New App test (rescan answering after the render, the button focused as a real click does): fails without the fix, passes with it. Real window, server PID 23840: focus stays on the now-inert Terminate…, whose tooltip explains why. Separate `fix(ui)` commit before the C6.5 report.
+- Recognize it next time: focus is lost when a control switches between enabled and disabled looks; check whether the two looks are different elements.
+
 ## 2026-11-29 · C6.5 · Focus fell to the page after a successful terminate
 - Reproduce: C6.5 real-window pass (`npm run tauri dev` with WebView2 remote debugging, this run only), test servers terminated from the dialog twice (PIDs 25104 and 19740); afterwards `document.activeElement` was `BODY`. The C6.4 App test passed.
 - Root cause: the refocus ran as soon as the dialog closed, onto the selected row from the old scan; the rescan (a real IPC round trip) then removed that row and focus fell to the page. In jsdom the mocked rescan resolved before React rendered, so the row was already gone and the test could not see it.

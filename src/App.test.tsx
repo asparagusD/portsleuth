@@ -247,6 +247,34 @@ describe('App shell', () => {
       expect(grid.contains(document.activeElement)).toBe(true);
     });
 
+    it('already exited: focus stays on Terminate… when the rescan makes it inert (C6.5)', async () => {
+      let rescanned!: (r: unknown) => void;
+      api.terminateProcess.mockResolvedValue({
+        success: false,
+        outcome: 'already_exited',
+        message: 'node.exe (PID 18452) is no longer running.',
+      });
+      api.scanListeningPorts
+        .mockReset()
+        .mockResolvedValueOnce(scanFixture('default'))
+        .mockReturnValueOnce(new Promise((resolve) => (rescanned = resolve)));
+      render(<App />);
+      await screen.findByText('Scan complete · 7 sockets · 12 ms');
+      fireEvent.click(row('Port 3000, node.exe, PID 18452'));
+      const terminate = within(panel()!).getByRole('button', { name: 'Terminate…' });
+      // A real click focuses the button; jsdom's fireEvent.click does not.
+      terminate.focus();
+      fireEvent.click(terminate);
+      fireEvent.click(screen.getByRole('button', { name: 'Terminate node.exe' }));
+      await act(async () => {});
+      expect(document.activeElement).toBe(terminate);
+      await act(async () => rescanned(withoutNode()));
+      // The port is gone, so the button is inert now, but it is the same element with focus.
+      expect(terminate.isConnected).toBe(true);
+      expect(terminate.getAttribute('aria-disabled')).toBe('true');
+      expect(document.activeElement).toBe(terminate);
+    });
+
     it('success without a confirmed free port or refresh says only what is known', async () => {
       api.terminateProcess.mockResolvedValue({
         success: true,
