@@ -24,12 +24,15 @@ export function StatusBar({
   status,
   warnings,
   platform,
+  autoRefresh = false,
   autoRefreshPaused = false,
 }: {
   status: ScanStatus;
   /** ScanResult.warnings of the results on screen, word for word. */
   warnings: string[];
   platform: string | null;
+  /** Auto-refresh is on: routine scans are not announced (failures still are). */
+  autoRefresh?: boolean;
   /** Auto-refresh is on but waiting: window hidden or dialog open. */
   autoRefreshPaused?: boolean;
 }) {
@@ -41,6 +44,8 @@ export function StatusBar({
       <span
         key={status.kind === 'failed' ? 'alert' : 'status'}
         role={status.kind === 'failed' ? 'alert' : 'status'}
+        // With auto-refresh on, "Scanning…" and "Scan complete" would be read every 5 s.
+        aria-live={status.kind !== 'failed' && autoRefresh ? 'off' : undefined}
         title={hoverText(status)}
         className={cn(
           'flex max-w-[60%] min-w-0 shrink-0 items-center gap-1.5',

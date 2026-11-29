@@ -411,6 +411,17 @@
       ]
     },
     {
+      "path": "src/a11y.test.tsx",
+      "kind": "file",
+      "layer": "frontend",
+      "purpose": "axe-core over the whole app in jsdom (colour excluded): the scanned table, details panel, terminate dialog, failed scan with Details, empty scan and a no-match search must have no violations and no structural ARIA incompletes",
+      "externals": [
+        "@testing-library/react",
+        "axe-core",
+        "vitest"
+      ]
+    },
+    {
       "path": "src/components/AppMark.tsx",
       "kind": "file",
       "layer": "ui",
@@ -1368,6 +1379,16 @@
     {
       "from": "src/App.tsx",
       "to": "src/state/useToasts.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/a11y.test.tsx",
+      "to": "src/App.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/a11y.test.tsx",
+      "to": "src/lib/mock/fixtures.ts",
       "kind": "import"
     },
     {

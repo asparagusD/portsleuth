@@ -207,9 +207,10 @@ export function PortTable({
             })}
           </div>
         </div>
+        {/* A rowgroup must hold rows: with none (empty, failed, no match) it is a plain box. */}
         <div
           ref={body}
-          role="rowgroup"
+          role={rows.length > 0 ? 'rowgroup' : undefined}
           className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
         >
           {rows.map((g, i) => {

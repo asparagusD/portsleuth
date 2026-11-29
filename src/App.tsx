@@ -278,6 +278,7 @@ function App() {
           status={status}
           warnings={result?.warnings ?? []}
           platform={platform}
+          autoRefresh={autoRefresh}
           autoRefreshPaused={autoRefreshPaused}
         />
       }

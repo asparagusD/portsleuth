@@ -22,6 +22,9 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
   this.removeAttribute('open');
 };
 
+/** The status bar's live region (other parts of the page have their own). */
+const statusBar = () => within(screen.getByRole('contentinfo'));
+
 function summaryValue(label: string): string | null {
   const strip = screen.getByRole('region', { name: 'Scan summary' });
   return within(strip).getByText(label).nextElementSibling?.textContent ?? null;
@@ -35,14 +38,14 @@ describe('App shell', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('PortSleuth');
     expect(summaryValue('Listening sockets')).toBe('—');
     expect(summaryValue('Last refreshed')).toBe('—');
-    expect(screen.getByRole('status').textContent).toBe('Scanning…');
+    expect(statusBar().getByRole('status').textContent).toBe('Scanning…');
   });
 
   it('fills the summary, status bar and platform from the scan and ping', async () => {
     api.ping.mockResolvedValue(PING);
     api.scanListeningPorts.mockResolvedValue(scanFixture('default'));
     render(<App />);
-    expect((await screen.findByRole('status')).textContent).toBe(
+    expect((await statusBar().findByRole('status')).textContent).toBe(
       'Scan complete · 7 sockets · 12 ms',
     );
     expect(summaryValue('Listening sockets')).toBe('7');
@@ -81,9 +84,28 @@ describe('App shell', () => {
       'Couldn’t scan listening ports. Windows did not return the list of listening ports.',
     );
     expect(alert.className).toContain('text-error');
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(statusBar().queryByRole('status')).toBeNull();
     expect(summaryValue('Processes')).toBe('—');
     expect(screen.queryByText(/partial metadata/)).toBeNull();
+  });
+
+  it('reads quick filters with their counts, and announces the row count (C7.2)', async () => {
+    api.ping.mockResolvedValue(PING);
+    api.scanListeningPorts.mockResolvedValue(scanFixture('default'));
+    render(<App />);
+    await screen.findByText('Scan complete · 7 sockets · 12 ms');
+    // Accessible names keep a separator between the label and its count.
+    expect(screen.getByRole('button', { name: 'Common dev ports, 4' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'All, 6' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    const count = screen.getByText('6 ports');
+    expect(count.getAttribute('role')).toBe('status');
+    fireEvent.click(screen.getByRole('button', { name: 'Common dev ports, 4' }));
+    expect(count.textContent).toBe('4 of 6 ports');
+    // Narrow main column: visually hidden but still in the accessibility tree.
+    expect(count.className).toContain('@max-[701px]:sr-only');
+    expect(count.className).not.toContain('hidden');
   });
 
   it('names the Refresh button "Refresh" and exposes F5 as its shortcut', () => {
@@ -584,6 +606,16 @@ describe('App shell', () => {
         document.dispatchEvent(new Event('visibilitychange'));
       });
       expect(screen.getByText('Auto-refresh paused')).toBeTruthy();
+    });
+
+    it('with auto-refresh on, routine scans are not announced every 5 s (C7.2)', async () => {
+      await ready();
+      const live = () => within(screen.getByRole('contentinfo')).getByRole('status');
+      expect(live().getAttribute('aria-live')).toBeNull(); // polite, from role="status"
+      fireEvent.click(screen.getByRole('switch', { name: 'Auto-refresh' }));
+      expect(live().getAttribute('aria-live')).toBe('off');
+      fireEvent.click(screen.getByRole('switch', { name: 'Auto-refresh' }));
+      expect(live().getAttribute('aria-live')).toBeNull();
     });
   });
 

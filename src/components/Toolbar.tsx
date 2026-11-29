@@ -85,13 +85,24 @@ export function Toolbar({
               >
                 {name}
                 {counts && (
-                  <span className="num text-[11px] font-normal text-fg-3">{counts[id]}</span>
+                  <>
+                    {/* Read as "Common dev ports, 4", not "Common dev ports4". */}
+                    <span className="sr-only">, {counts[id]}</span>
+                    <span aria-hidden="true" className="num text-[11px] font-normal text-fg-3">
+                      {counts[id]}
+                    </span>
+                  </>
                 )}
               </button>
             );
           })}
         </div>
-        <span className="ml-auto text-sm whitespace-nowrap text-fg-3 @max-[701px]:hidden">
+        {/* Announced after each search or filter change ("2 of 6 ports"). Visually hidden, not
+            removed, when the main column is narrow, so it is still read out there. */}
+        <span
+          role="status"
+          className="ml-auto text-sm whitespace-nowrap text-fg-3 @max-[701px]:sr-only"
+        >
           {label}
         </span>
       </div>
