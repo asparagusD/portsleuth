@@ -125,6 +125,33 @@ describe('App shell', () => {
       fireEvent.keyDown(search, { key: 'Escape' });
       expect(panel()).toBeNull();
     });
+
+    it('an exited process: Refresh rescans, and the row gone from the scan keeps the panel', async () => {
+      const fixture = scanFixture('default');
+      const without8080 = { ...fixture, sockets: fixture.sockets.filter((s) => s.port !== 8080) };
+      api.scanListeningPorts.mockResolvedValueOnce(fixture).mockResolvedValueOnce(without8080);
+      api.getProcessDetails.mockRejectedValue({
+        kind: 'process_not_found',
+        message: 'No process with PID 14388 is running. It may have exited since the last scan.',
+      });
+      render(<App />);
+      await screen.findByText('Scan complete · 7 sockets · 12 ms');
+      fireEvent.click(row('Port 8080, java.exe, PID 14388'));
+      const notice = await within(panel()!).findByRole('region', {
+        name: 'Process not running',
+      });
+      fireEvent.click(within(notice).getByRole('button', { name: 'Refresh' }));
+      await screen.findByText('Scan complete · 6 sockets · 12 ms');
+      expect(api.scanListeningPorts).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole('row', { name: 'Port 8080, java.exe, PID 14388' })).toBeNull();
+      expect(
+        within(panel()!).getByRole('region', { name: 'Port no longer listening' }),
+      ).toBeTruthy();
+      expect(within(panel()!).getByText('8080')).toBeTruthy();
+      // Esc still closes it, with no row left to refocus.
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(panel()).toBeNull();
+    });
   });
 
   describe('search and quick filters', () => {

@@ -1,7 +1,8 @@
 // Details panel (SPEC §5.4, handoff .ps-details): the open binding group's port and bindings at
 // once, then the process as get_process_details reads it now. A missing field says
 // "Unavailable" (with the reason when known) and the Limitations list explains each one in
-// full; nothing is guessed. Terminate is shown but inert until C6.
+// full; nothing is guessed. A process that has exited and a port gone from the latest scan
+// each get a plain notice. Terminate is shown but inert until C6.
 import { Check, Copy, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { bindingScope, formatStarted } from '../lib/details';
@@ -11,6 +12,7 @@ import { cn } from '../lib/utils';
 import { useProcessDetails } from '../state/useProcessDetails';
 import { unknownReason } from './PortTable';
 import { useNow } from './SummaryStrip';
+import { ScanButton } from './TableStates';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { iconProps } from './ui/icon';
@@ -38,6 +40,31 @@ function Section({ label, children }: { label: string; children: (id: string) =>
         {label}
       </h3>
       {children(id)}
+    </section>
+  );
+}
+
+/** A calm, bordered notice at the top of the panel: a state, not an error. */
+function Notice({
+  label,
+  title,
+  children,
+  action,
+}: {
+  label: string;
+  title: string;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={label}
+      className="flex flex-col items-start gap-2 rounded-md border border-line-strong bg-inset px-3 py-2.5 text-[12.5px] leading-[18px]"
+    >
+      <p>
+        <strong className="font-semibold">{title}</strong> {children}
+      </p>
+      {action}
     </section>
   );
 }
@@ -80,17 +107,29 @@ function CopyPath({ path }: { path: string | null }) {
 
 export function DetailsPanel({
   group,
+  refreshKey,
+  gone,
+  busy,
+  onRefresh,
   onClose,
   now: fixedNow,
 }: {
   group: BindingGroup;
+  /** Changes with each scan, so the details are read again. */
+  refreshKey: string | null;
+  /** The group is not in the latest scan: keep the last data and stop asking. */
+  gone: boolean;
+  /** A scan is running (the not-running notice's Refresh is inert meanwhile). */
+  busy: boolean;
+  onRefresh: () => void;
   onClose: () => void;
   /** Fixed clock for the start time's relative age (tests); otherwise a minute clock. */
   now?: number;
 }) {
   const clock = useNow(60_000);
   const now = fixedNow ?? clock;
-  const state = useProcessDetails(group.pid);
+  const state = useProcessDetails(group.pid, refreshKey, gone);
+  const notRunning = !gone && state.status === 'error' && state.error.kind === 'process_not_found';
   const loading = state.status === 'loading';
   // The live answer wins for every field; until then (or if it fails) the scan's own values.
   const p = state.status === 'ready' ? state.details : group.process;
@@ -101,7 +140,8 @@ export function DetailsPanel({
         ? [unknownReason(group)]
         : [];
   const denied = p.metadataStatus === 'permission_denied';
-  // Only the path and the user need a process handle, so only they can be "access denied".
+  // The path, user and start time are read through a process handle, so only they can be
+  // "access denied" (details.rs limitations).
   const missingHandleField = denied ? 'Unavailable · access denied' : 'Unavailable';
   const started = p.startTime === null ? null : formatStarted(p.startTime, now);
 
@@ -112,9 +152,16 @@ export function DetailsPanel({
           <div className="min-w-0 flex-1">
             <h2 className="num text-[20px] leading-7 font-medium">{group.port}</h2>
             <p className="mt-0.5 flex items-center gap-2 text-xs text-fg-2">
-              <Badge variant="ok" dot>
-                Listening
-              </Badge>
+              {/* The scan's "Listening" is no longer true once the port or process is gone. */}
+              {gone ? (
+                <Badge>Not listening</Badge>
+              ) : notRunning ? (
+                <Badge>Not running</Badge>
+              ) : (
+                <Badge variant="ok" dot>
+                  Listening
+                </Badge>
+              )}
               TCP
             </p>
           </div>
@@ -124,6 +171,25 @@ export function DetailsPanel({
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3.5 pb-4">
+          {gone && (
+            <Notice label="Port no longer listening" title="This port is no longer listening.">
+              It was not in the latest scan; the details below are from when it was last seen.
+            </Notice>
+          )}
+          {notRunning && (
+            <Notice
+              label="Process not running"
+              title="This process is no longer running."
+              action={
+                <ScanButton busy={busy} onClick={onRefresh}>
+                  Refresh
+                </ScanButton>
+              }
+            >
+              Windows has no process with PID <span className="num">{group.pid}</span> now. Refresh
+              to update the list.
+            </Notice>
+          )}
           <Section label="Bindings">
             {(id) => (
               // Subgrid rows share one chip column, so the scope labels line up.
@@ -162,7 +228,7 @@ export function DetailsPanel({
           ) : (
             <>
               <section className="flex flex-col gap-2.5">
-                {state.status === 'error' && (
+                {state.status === 'error' && !notRunning && !gone && (
                   <p className="text-xs leading-[18px] text-fg-2">{state.error.message}</p>
                 )}
                 <h3
@@ -193,7 +259,7 @@ export function DetailsPanel({
                   <dt className="text-xs leading-5 text-fg-3">Started</dt>
                   <dd className="min-w-0">
                     {started === null ? (
-                      <Missing />
+                      <Missing text={missingHandleField} />
                     ) : (
                       <>
                         {/* Two unbreakable halves with one wrap point between them, so a

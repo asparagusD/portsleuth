@@ -223,7 +223,7 @@ Time: planned 1.5 h / actual —
 
 - [x] C5.1 command
 - [x] C5.2 panel
-- [ ] C5.3 edge cases
+- [x] C5.3 edge cases
 
 ## C6 terminate
 

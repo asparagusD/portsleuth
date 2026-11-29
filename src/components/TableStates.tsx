@@ -72,8 +72,11 @@ function EmptyState({
   );
 }
 
-/** A button that stays focusable but does nothing while a scan runs (same as Refresh). */
-function ScanButton({
+/**
+ * A button that stays focusable but does nothing while a scan runs (same as Refresh). Also
+ * used by the details panel's not-running notice.
+ */
+export function ScanButton({
   busy,
   onClick,
   variant,

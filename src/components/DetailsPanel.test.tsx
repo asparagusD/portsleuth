@@ -19,12 +19,32 @@ function field(label: string): HTMLElement {
   return screen.getByText(label, { selector: 'dt' }).nextElementSibling as HTMLElement;
 }
 
-function renderPanel(port: number, answer: Promise<ProcessDetails>) {
+function renderPanel(
+  port: number,
+  answer: Promise<ProcessDetails>,
+  { gone = false, busy = false }: { gone?: boolean; busy?: boolean } = {},
+) {
   api.getProcessDetails.mockReturnValue(answer);
   const onClose = vi.fn();
-  render(<DetailsPanel group={group(port)} onClose={onClose} now={NOW} />);
-  return { onClose };
+  const onRefresh = vi.fn();
+  render(
+    <DetailsPanel
+      group={group(port)}
+      refreshKey="scan-1"
+      gone={gone}
+      busy={busy}
+      onRefresh={onRefresh}
+      onClose={onClose}
+      now={NOW}
+    />,
+  );
+  return { onClose, onRefresh };
 }
+
+const NOT_FOUND = {
+  kind: 'process_not_found',
+  message: 'No process with PID 14388 is running. It may have exited since the last scan.',
+};
 
 beforeEach(() => {
   api.getProcessDetails.mockReset();
@@ -85,7 +105,7 @@ describe('DetailsPanel', () => {
     expect(screen.getByRole('heading', { name: 'Unknown process' })).toBeTruthy();
     expect(field('User').textContent).toBe('Unavailable · access denied');
     expect(field('Parent PID').textContent).toBe('Unavailable');
-    expect(field('Started').textContent).toBe('Unavailable');
+    expect(field('Started').textContent).toBe('Unavailable · access denied');
     expect(field('Metadata').textContent).toBe('Partial · access denied');
     expect(screen.getByText('Unavailable · access denied', { selector: 'p' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Copy path' })).toHaveProperty('disabled', true);
@@ -108,16 +128,75 @@ describe('DetailsPanel', () => {
     );
   });
 
-  it('a failed lookup shows the backend reason and keeps the scan data', async () => {
-    renderPanel(
-      8080,
-      Promise.reject({
-        kind: 'process_not_found',
-        message: 'No process with PID 14388 is running. It may have exited since the last scan.',
-      }),
+  it('not running: says so, keeps the scan data for context, and offers Refresh', async () => {
+    const { onRefresh } = renderPanel(8080, Promise.reject(NOT_FOUND));
+    const notice = await screen.findByRole('region', { name: 'Process not running' });
+    expect(notice.textContent).toBe(
+      'This process is no longer running. Windows has no process with PID 14388 now. ' +
+        'Refresh to update the list.Refresh',
     );
-    expect(await screen.findByText(/No process with PID 14388 is running/)).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'java.exe' })).toBeTruthy();
+    expect(screen.getByText('Not running')).toBeTruthy();
+    expect(screen.queryByText('Listening')).toBeNull();
+    fireEvent.click(within(notice).getByRole('button', { name: 'Refresh' }));
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('not running: Refresh is inert while a scan already runs', async () => {
+    const { onRefresh } = renderPanel(8080, Promise.reject(NOT_FOUND), { busy: true });
+    const refresh = await screen.findByRole('button', { name: 'Refresh' });
+    expect(refresh.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(refresh);
+    expect(onRefresh).not.toHaveBeenCalled();
+  });
+
+  it('other lookup failures show the backend message without the not-running notice', async () => {
+    renderPanel(8080, Promise.reject({ kind: 'internal', message: 'The worker stopped.' }));
+    expect(await screen.findByText('The worker stopped.')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Process not running' })).toBeNull();
+  });
+
+  it('gone from the latest scan: says the port no longer listens, keeps the last data', async () => {
+    renderPanel(3000, Promise.resolve(details(18452)), { gone: true });
+    const notice = screen.getByRole('region', { name: 'Port no longer listening' });
+    expect(notice.textContent).toBe(
+      'This port is no longer listening. It was not in the latest scan; the details below ' +
+        'are from when it was last seen.',
+    );
+    expect(within(notice).queryByRole('button')).toBeNull();
+    expect(screen.getByText('Not listening')).toBeTruthy();
+    expect(screen.queryByText('Listening')).toBeNull();
+  });
+
+  it('a SYSTEM service (as svchost read in C5.2): name and parent shown, the rest explained', async () => {
+    const svchost: ProcessDetails = {
+      pid: 1772,
+      processName: 'svchost.exe',
+      executablePath: null,
+      user: null,
+      parentPid: 1476,
+      startTime: null,
+      metadataStatus: 'permission_denied',
+      processIdentity: null,
+      limitations: [
+        'Executable path unavailable: Windows denied access because the process runs under another account or with higher privileges than PortSleuth. PortSleuth does not request administrator rights.',
+        'User unavailable: Windows denied access because the process runs under another account or with higher privileges than PortSleuth. PortSleuth does not request administrator rights.',
+        'Start time unavailable: Windows denied access because the process runs under another account or with higher privileges than PortSleuth. PortSleuth does not request administrator rights.',
+      ],
+    };
+    renderPanel(5432, Promise.resolve(svchost));
+    expect(await screen.findByRole('heading', { name: 'svchost.exe' })).toBeTruthy();
+    expect(field('Parent PID').textContent).toBe('1476');
+    expect(field('User').textContent).toBe('Unavailable · access denied');
+    expect(field('Started').textContent).toBe('Unavailable · access denied');
+    const limits = within(screen.getByRole('list', { name: 'Limitations' })).getAllByRole(
+      'listitem',
+    );
+    expect(limits.map((l) => l.textContent?.split(':')[0])).toEqual([
+      'Executable path unavailable',
+      'User unavailable',
+      'Start time unavailable',
+    ]);
   });
 
   it('Terminate is present, danger-styled and inert, with its tooltip', async () => {

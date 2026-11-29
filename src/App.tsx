@@ -16,6 +16,7 @@ import { TopBar } from './components/TopBar';
 import { formatClock } from './lib/age';
 import { isMainWindowMinimized, ping } from './lib/api';
 import { countLabel, filterCounts, filterGroups, type QuickFilter } from './lib/filter';
+import type { BindingGroup } from './lib/grouping';
 import { useAutoRefresh, useDocumentVisible } from './state/useAutoRefresh';
 import { useScan } from './state/useScan';
 
@@ -32,8 +33,9 @@ function App() {
   const { state, isScanning, groups, summary, scan } = useScan();
   const [platform, setPlatform] = useState<string | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  // The group shown in the details panel; null while it is closed.
-  const [openKey, setOpenKey] = useState<string | null>(null);
+  // The group shown in the details panel, as it was when opened; null while it is closed.
+  // Kept so the panel can stay open (greyed by a notice) if a refresh no longer finds it.
+  const [opened, setOpened] = useState<BindingGroup | null>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<QuickFilter>('all');
   const searchRef = useRef<HTMLInputElement>(null);
@@ -73,16 +75,16 @@ function App() {
   // Esc closes the panel and returns focus to its row. The search handles Esc first (and stops
   // it) while it has a query or filter to clear; the C6 dialog will do the same.
   useEffect(() => {
-    if (openKey === null) return;
+    if (opened === null) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
-      setOpenKey(null);
+      setOpened(null);
       focusSelectedRow();
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [openKey]);
+  }, [opened]);
 
   useEffect(() => {
     let active = true;
@@ -105,7 +107,8 @@ function App() {
   );
   // A selected row hidden by the filter is not shown as selected; it is again once visible.
   // The panel keeps showing its group while a filter hides the row.
-  const openGroup = groups.find((g) => g.key === openKey) ?? null;
+  // The live group from the latest scan when it is still there; otherwise the opened one, gone.
+  const liveOpen = opened && (groups.find((g) => g.key === opened.key) ?? null);
   const shownSelection = visible.some((g) => g.key === selectedKey) ? selectedKey : null;
   // The status bar reports the latest attempt; kept results stay in the strip and table.
   const status: ScanStatus =
@@ -175,11 +178,11 @@ function App() {
             onSelect={(key) => {
               setSelectedKey(key);
               // While the panel is open, moving the selection updates it in place.
-              if (openKey !== null) setOpenKey(key);
+              if (opened !== null) setOpened(groups.find((g) => g.key === key) ?? null);
             }}
             onOpen={(key) => {
               setSelectedKey(key);
-              setOpenKey(key);
+              setOpened(groups.find((g) => g.key === key) ?? null);
             }}
             busy={result === null && state.phase !== 'error'}
             empty={tableState()}
@@ -187,11 +190,15 @@ function App() {
         </>
       }
       details={
-        openGroup && (
+        opened && (
           <DetailsPanel
-            group={openGroup}
+            group={liveOpen ?? opened}
+            gone={liveOpen === null}
+            refreshKey={result?.scannedAt ?? null}
+            busy={isScanning}
+            onRefresh={() => void scan()}
             onClose={() => {
-              setOpenKey(null);
+              setOpened(null);
               focusSelectedRow();
             }}
           />

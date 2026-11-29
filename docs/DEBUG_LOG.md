@@ -15,6 +15,12 @@ newest first. The fix commit hash goes in the entry once it exists.
 
 ## Entries
 
+## 2026-11-29 · C5.3 · `npm run tauri dev` failed: Vite could not listen on 1420
+- Reproduce: starting `tauri dev` for the C5.3 real-window check ended with "The beforeDevCommand terminated with a non-zero status code"; Vite's own error was the listen failure on port 1420.
+- Root cause: the Vite server (node PID 7604) from Claude Code's C5.2 `tauri dev` run was still listening. Stopping that background task ended only its shell; four other processes of its tree were stopped by hand afterwards, but this grandchild was missed (same family as the C4.2 orphaned cargo).
+- Fix: no code change; stopped PID 7604 after checking its start time matched that run. After any `tauri dev` run, Claude Code now checks port 1420 and the run's process tree before the next one.
+- Recognize it next time: "beforeDevCommand terminated" right after a previous `tauri dev`; `Get-NetTCPConnection -LocalPort 1420 -State Listen` names the owner.
+
 ## 2026-11-29 · C5.2 · Service processes' start time blamed on Windows "not reporting" it
 - Reproduce: in the C5.2 real-window check, the details of svchost (PID 1772), lsass, System and three service processes said "Start time unavailable: Windows did not report it for this process."
 - Root cause: the C5.1 limitations builder treated only the path and user as handle-dependent. The start time is also read through a process handle (sysinfo, like `Get-Process`), which Windows denies for these processes; Windows itself does know it (`Get-CimInstance Win32_Process` returned CreationDate for all of them, unelevated). Hypothesis confirmed by that pair of reads: `Get-Process` gave no StartTime for the same PIDs.

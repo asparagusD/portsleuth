@@ -369,7 +369,7 @@
       "path": "src/App.test.tsx",
       "kind": "file",
       "layer": "frontend",
-      "purpose": "App tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel until a row opens, the panel following arrow keys, Esc closing it and refocusing the row, Esc clearing a filled search first; local search and filters without rescans, Ctrl+F and Esc, no-match note; Last refreshed age, tooltip and stale colour; Refresh progress with rows kept; F5 without reload; auto-refresh switch and paused note; SPEC section 6 states: skeleton while loading, no ports, no matches by search and by filter, failure with and without earlier results",
+      "purpose": "App tests with a mocked api: loading dashes, summary, status and table rows from the default fixture, failed scan, no details panel until a row opens, the panel following arrow keys, Esc closing it and refocusing the row, Esc clearing a filled search first, an exited process whose panel Refresh rescans and keeps the panel as gone; local search and filters without rescans, Ctrl+F and Esc, no-match note; Last refreshed age, tooltip and stale colour; Refresh progress with rows kept; F5 without reload; auto-refresh switch and paused note; SPEC section 6 states: skeleton while loading, no ports, no matches by search and by filter, failure with and without earlier results",
       "externals": [
         "@testing-library/react",
         "vitest"
@@ -379,7 +379,7 @@
       "path": "src/App.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Root component: platform ping, scan state from useScan, Refresh and F5, auto-refresh paused while hidden or a dialog is open, search and quick filters with Ctrl+F, the table, failure banner and empty, no-match, loading or failure state it shows, and the details panel for the open row (arrows update it, Esc or Close shuts it and refocuses the row)",
+      "purpose": "Root component: platform ping, scan state from useScan, Refresh and F5, auto-refresh paused while hidden or a dialog is open, search and quick filters with Ctrl+F, the table, failure banner and empty, no-match, loading or failure state it shows, and the details panel for the opened group (arrows update it, Esc or Close shuts it and refocuses the row; kept open as gone when a refresh no longer finds it)",
       "externals": [
         "react"
       ]
@@ -413,7 +413,7 @@
       "path": "src/components/DetailsPanel.test.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Tests the details panel with a mocked api: port and bindings at once with a loading status, full data with mono copyable path and no limitations, Copy then Copied, partial data with 'Unavailable · access denied' and five limitations, PID 4 as 'None · kernel process', no lookup without a PID, backend reason on a failed lookup, inert danger Terminate with its tooltip, Close",
+      "purpose": "Tests the details panel with a mocked api: port and bindings at once with a loading status, full data with mono copyable path and no limitations, Copy then Copied, partial data with 'Unavailable · access denied' and five limitations, PID 4 as 'None · kernel process', a SYSTEM service shaped like the real svchost, no lookup without a PID, the not-running notice with Refresh (inert while scanning), other failures showing the backend message, the gone-from-scan notice, inert danger Terminate with its tooltip, Close",
       "externals": [
         "@testing-library/react",
         "vitest"
@@ -423,7 +423,7 @@
       "path": "src/components/DetailsPanel.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Details panel: port with Listening tag, bindings with their scope, process name, PID, user, parent PID, start time (local plus age), metadata tag, executable path box with Copy, limitations list; scan data until get_process_details answers, 'Unavailable' with the reason when known; Terminate shown danger-styled but inert with an 'Available in a later step' tooltip",
+      "purpose": "Details panel: port with Listening / Not running / Not listening tag, bindings with their scope, process name, PID, user, parent PID, start time (local plus age), metadata tag, executable path box with Copy, limitations list; scan data until get_process_details answers, 'Unavailable' with the reason when known; notices for a process no longer running (with Refresh) and a port gone from the latest scan (last data kept); Terminate shown danger-styled but inert with an 'Available in a later step' tooltip",
       "externals": [
         "lucide-react",
         "react"
@@ -468,7 +468,7 @@
       "path": "src/components/TableStates.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Table-area states: 10 skeleton rows in the table columns, no listening ports, no matches (names the search or filter, clears both), scan failed with no results (backend reason, Retry), and the failure banner that keeps earlier results",
+      "purpose": "Table-area states: 10 skeleton rows in the table columns, no listening ports, no matches (names the search or filter, clears both), scan failed with no results (backend reason, Retry), and the failure banner that keeps earlier results; exports ScanButton (inert while a scan runs), also used by the details panel",
       "externals": [
         "lucide-react",
         "react"
@@ -783,10 +783,20 @@
       ]
     },
     {
+      "path": "src/state/useProcessDetails.test.ts",
+      "kind": "file",
+      "layer": "state",
+      "purpose": "Tests the details hook with hand-settled promises: no lookup without a PID, a slower answer for an earlier row never replaces the current one, A then B then A keeps only the newest request, a new scan refetches without a loading flash, frozen stops asking, no write after unmount",
+      "externals": [
+        "@testing-library/react",
+        "vitest"
+      ]
+    },
+    {
       "path": "src/state/useProcessDetails.ts",
       "kind": "file",
       "layer": "state",
-      "purpose": "Hook that loads get_process_details for a PID: none without a PID, loading, ready or error; keeps an answer only while its PID is still the one asked for",
+      "purpose": "Hook that loads get_process_details for a PID: none without a PID, loading, ready or error; every request gets an id and only the newest may write, so a slow answer for an earlier row never shows; a new scan refetches in the background keeping the shown answer; frozen keeps the last answer and stops asking",
       "externals": [
         "react"
       ]
@@ -1133,6 +1143,11 @@
     },
     {
       "from": "src/App.tsx",
+      "to": "src/lib/grouping.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/App.tsx",
       "to": "src/state/useAutoRefresh.ts",
       "kind": "import"
     },
@@ -1179,6 +1194,11 @@
     {
       "from": "src/components/DetailsPanel.tsx",
       "to": "src/components/SummaryStrip.tsx",
+      "kind": "import"
+    },
+    {
+      "from": "src/components/DetailsPanel.tsx",
+      "to": "src/components/TableStates.tsx",
       "kind": "import"
     },
     {
@@ -1664,6 +1684,16 @@
     {
       "from": "src/state/useAutoRefresh.test.ts",
       "to": "src/state/useAutoRefresh.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useProcessDetails.test.ts",
+      "to": "src/lib/types.ts",
+      "kind": "import"
+    },
+    {
+      "from": "src/state/useProcessDetails.test.ts",
+      "to": "src/state/useProcessDetails.ts",
       "kind": "import"
     },
     {
