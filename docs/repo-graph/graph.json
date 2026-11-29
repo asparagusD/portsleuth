@@ -413,7 +413,7 @@
       "path": "src/components/DetailsPanel.test.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Tests the details panel with a mocked api: port and bindings at once with a loading status, full data with mono copyable path and no limitations, Copy then Copied, partial data with 'Unavailable · access denied' and five limitations, PID 4 as 'None · kernel process', a SYSTEM service shaped like the real svchost, no lookup without a PID, the not-running notice with Refresh (inert while scanning), other failures showing the backend message, the gone-from-scan notice, inert danger Terminate with its tooltip, Close",
+      "purpose": "Tests the details panel with a mocked api: port and bindings at once with a loading status, full data with mono copyable path and no limitations, Copy then Copied, partial data with 'Unavailable · access denied' and five limitations, PID 4 as 'None · kernel process', a SYSTEM service shaped like the real svchost, no lookup without a PID, the not-running notice with Refresh (inert while scanning), a reused PID never shown as the port owner, a path differing only in case kept as the same process, other failures showing the backend message, the gone-from-scan notice, inert danger Terminate with its tooltip, Close",
       "externals": [
         "@testing-library/react",
         "vitest"
@@ -423,7 +423,7 @@
       "path": "src/components/DetailsPanel.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Details panel: port with Listening / Not running / Not listening tag, bindings with their scope, process name, PID, user, parent PID, start time (local plus age), metadata tag, executable path box with Copy, limitations list; scan data until get_process_details answers, 'Unavailable' with the reason when known; notices for a process no longer running (with Refresh) and a port gone from the latest scan (last data kept); Terminate shown danger-styled but inert with an 'Available in a later step' tooltip",
+      "purpose": "Details panel: port with Listening / Not running / Not listening tag, bindings with their scope, process name, PID, user, parent PID, start time (local plus age), metadata tag, executable path box with Copy, limitations list; scan data until get_process_details answers, 'Unavailable' with the reason when known; notices for a process no longer running and for a reused PID (fresh details with another start time or path are not shown; both with Refresh), and for a port gone from the latest scan (last data kept); Terminate shown danger-styled but inert with an 'Available in a later step' tooltip",
       "externals": [
         "lucide-react",
         "react"

@@ -34,7 +34,7 @@ function App() {
   const [platform, setPlatform] = useState<string | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   // The group shown in the details panel, as it was when opened; null while it is closed.
-  // Kept so the panel can stay open (greyed by a notice) if a refresh no longer finds it.
+  // Kept so the panel can stay open, with a notice, if a refresh no longer finds it.
   const [opened, setOpened] = useState<BindingGroup | null>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<QuickFilter>('all');
@@ -105,10 +105,10 @@ function App() {
     () => (result ? filterCounts(groups, query) : null),
     [result, groups, query],
   );
-  // A selected row hidden by the filter is not shown as selected; it is again once visible.
-  // The panel keeps showing its group while a filter hides the row.
-  // The live group from the latest scan when it is still there; otherwise the opened one, gone.
+  // The opened group as the latest scan has it (also while a filter hides its row); null when
+  // the scan no longer finds it, and the panel then shows it as gone.
   const liveOpen = opened && (groups.find((g) => g.key === opened.key) ?? null);
+  // A selected row hidden by the filter is not shown as selected; it is again once visible.
   const shownSelection = visible.some((g) => g.key === selectedKey) ? selectedKey : null;
   // The status bar reports the latest attempt; kept results stay in the strip and table.
   const status: ScanStatus =

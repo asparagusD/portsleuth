@@ -7,7 +7,7 @@ import { Check, Copy, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { bindingScope, formatStarted } from '../lib/details';
 import type { BindingGroup } from '../lib/grouping';
-import type { MetadataStatus } from '../lib/types';
+import type { MetadataStatus, ProcessDetails } from '../lib/types';
 import { cn } from '../lib/utils';
 import { useProcessDetails } from '../state/useProcessDetails';
 import { unknownReason } from './PortTable';
@@ -66,6 +66,20 @@ function Notice({
       </p>
       {action}
     </section>
+  );
+}
+
+/**
+ * Same PID, but a different process than the scan saw: Windows reused the PID. A process's
+ * start time and path never change, so a mismatch in either (when both sides were read) means
+ * the fresh details describe another program, which must not be shown as the port's owner.
+ */
+function pidReused(scanned: BindingGroup['process'], fresh: ProcessDetails): boolean {
+  const differs = (a: string | null, b: string | null, fold = false) =>
+    a !== null && b !== null && (fold ? a.toLowerCase() !== b.toLowerCase() : a !== b);
+  return (
+    differs(scanned.startTime, fresh.startTime) ||
+    differs(scanned.executablePath, fresh.executablePath, true)
   );
 }
 
@@ -130,15 +144,14 @@ export function DetailsPanel({
   const now = fixedNow ?? clock;
   const state = useProcessDetails(group.pid, refreshKey, gone);
   const notRunning = !gone && state.status === 'error' && state.error.kind === 'process_not_found';
+  const reused = !gone && state.status === 'ready' && pidReused(group.process, state.details);
+  // Fresh details are shown only when they describe the process the scan found.
+  const fresh = state.status === 'ready' && !reused ? state.details : null;
   const loading = state.status === 'loading';
   // The live answer wins for every field; until then (or if it fails) the scan's own values.
-  const p = state.status === 'ready' ? state.details : group.process;
+  const p = fresh ?? group.process;
   const limitations =
-    state.status === 'ready'
-      ? state.details.limitations
-      : state.status === 'none'
-        ? [unknownReason(group)]
-        : [];
+    fresh !== null ? fresh.limitations : state.status === 'none' ? [unknownReason(group)] : [];
   const denied = p.metadataStatus === 'permission_denied';
   // The path, user and start time are read through a process handle, so only they can be
   // "access denied" (details.rs limitations).
@@ -155,7 +168,7 @@ export function DetailsPanel({
               {/* The scan's "Listening" is no longer true once the port or process is gone. */}
               {gone ? (
                 <Badge>Not listening</Badge>
-              ) : notRunning ? (
+              ) : notRunning || reused ? (
                 <Badge>Not running</Badge>
               ) : (
                 <Badge variant="ok" dot>
@@ -188,6 +201,20 @@ export function DetailsPanel({
             >
               Windows has no process with PID <span className="num">{group.pid}</span> now. Refresh
               to update the list.
+            </Notice>
+          )}
+          {reused && (
+            <Notice
+              label="PID reused"
+              title={`PID ${group.pid} now belongs to a different process.`}
+              action={
+                <ScanButton busy={busy} onClick={onRefresh}>
+                  Refresh
+                </ScanButton>
+              }
+            >
+              The process from the scan has exited and Windows gave its PID to another program.
+              Refresh to update the list.
             </Notice>
           )}
           <Section label="Bindings">

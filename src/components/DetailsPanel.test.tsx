@@ -150,6 +150,37 @@ describe('DetailsPanel', () => {
     expect(onRefresh).not.toHaveBeenCalled();
   });
 
+  it('a reused PID: never shows the new process as the port owner', async () => {
+    // Same PID as the scanned node.exe, but a later start time and another program.
+    const other: ProcessDetails = {
+      ...details(18452),
+      processName: 'chrome.exe',
+      executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+      startTime: '2026-11-29T11:58:00Z',
+    };
+    const { onRefresh } = renderPanel(3000, Promise.resolve(other));
+    const notice = await screen.findByRole('region', { name: 'PID reused' });
+    expect(notice.textContent).toBe(
+      'PID 18452 now belongs to a different process. The process from the scan has exited ' +
+        'and Windows gave its PID to another program. Refresh to update the list.Refresh',
+    );
+    expect(screen.getByRole('heading', { name: 'node.exe' })).toBeTruthy();
+    expect(screen.queryByText(/chrome/)).toBeNull();
+    expect(screen.getByText('Not running')).toBeTruthy();
+    fireEvent.click(within(notice).getByRole('button', { name: 'Refresh' }));
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('a path that differs only in letter case is the same process', async () => {
+    const sameProcess: ProcessDetails = {
+      ...details(18452),
+      executablePath: 'c:\\program files\\nodejs\\NODE.EXE',
+    };
+    renderPanel(3000, Promise.resolve(sameProcess));
+    expect(await screen.findByText('c:\\program files\\nodejs\\NODE.EXE')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'PID reused' })).toBeNull();
+  });
+
   it('other lookup failures show the backend message without the not-running notice', async () => {
     renderPanel(8080, Promise.reject({ kind: 'internal', message: 'The worker stopped.' }));
     expect(await screen.findByText('The worker stopped.')).toBeTruthy();
