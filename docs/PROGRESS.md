@@ -380,7 +380,15 @@ local debug port only for measurement runs; D5 no RTL or translation (English on
 
 ## C8 polish
 
-Time: planned 2 h / actual —
+Time: planned 2 h / actual 1.55 h (93 min wall clock, 09:55–11:28 on 2026-11-29, branch created to
+PR #11 merged, including waits for the user's decisions and about 3 min of CI). 23% under the
+planned 2 h and 35% under the approved plan's 2.4 h; 55% over the close-out brief's 1.0 h, past
+the 50% stop rule (found only at close; no cuts were proposed mid-chunk). C8.5, added mid-chunk at
+the user's request, took about 13 min (10:37–10:50); without it C8 took about 1.33 h, 33% over the
+brief's 1.0 h. Most of the time: the two isolated critique assessments (about 15 min) and the
+real-window checks for C8.1 and C8.5. Seventeen commits instead of the
+plan's ten: C8.1 a–f, C8.2 a–c, C8.4 a–b and the C8.5 pair plus its doc fix. PR #11 was merged only
+after its own CI run passed (both runs green, 2m41s and 2m42s).
 
 Plan approved 2026-11-29 with D1–D4 as recommended: about 750 lines in about 10 commits, honest
 estimate 2.4 h (20% over the planned 2 h, under the 50% stop rule). D1 build the theme control:
