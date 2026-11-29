@@ -92,7 +92,9 @@ package's `LICENSE`; they go into the installer's third-party notices in C9. Ico
    numerals; labels and prose use Inter. Every small label (stat labels, column heads,
    status bar) uses the handoff's label role, 11.5/16 at weight 500 in tertiary text. The
    handoff's `.ps-stat__label` (11 px, 400) contradicts its own role table; the role table
-   wins (critique round 1, C3.4b).
+   wins (critique round 1, C3.4b). Numeric columns (Port, PID) are right-aligned so digits line
+   up by place value; words that are not counts (the refresh age) use Inter, never mono
+   (C8.2). Long values in the details panel wrap after their separators (`.`, `:`, `\`).
 2. **Colour:** the accent marks focus, selection and the primary action only. `ok`, `warn`,
    `denied`, `error` and `danger` appear only on status (tags, status bar, banners, callouts)
    and on Terminate. Partial metadata is quiet text plus a small tag, not a warning wash.

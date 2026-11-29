@@ -416,7 +416,17 @@ each, the rest deferred with a reason in `CRITIQUE-2.md`.
   (C4.5 decision), handoff toast titles. Mock-only `?hold=scan` added to capture state 1.
 
 - [x] C8.1 critique 2
-- [ ] C8.2 type+layout
+- **C8.2 as built:** three commits by area, measured in the browser mock at 960x600 and
+  1920x1080 (type and layout detector scans: no findings). C8.2a table: Port right-aligned like
+  PID in a 56 px column; Address, Process and User capped (280 / 480 / 240 px) with the chevron
+  column taking the rest, so at 1920 the process starts at x 384 (was 663) and the PID ends at
+  952 (was about 1373). C8.2b summary strip: the refresh age in Inter 400 secondary text so the
+  counts lead; one 16 px left edge for the bars (D2) and inset dividers, so bar contents sit on
+  whole pixels (Refresh y 8, was 7.5). C8.2c details panel: field labels use the label role
+  (11.5/500, were 11/400), the process name the handoff's 14/600 (was 12), and long values wrap
+  after separators instead of mid-token. Not checked at real 125% scaling.
+
+- [x] C8.2 type+layout
 - [ ] C8.3 theme (optional)
 - [ ] C8.4 final polish+screenshots
 - [x] C8.5 termination tier (critique 2 finding 6)
@@ -554,6 +564,10 @@ Made during C8:
 | Toast after a rescan | For still-exiting and failed results, the backend's closing "Refresh to …" sentence is replaced by what the rescan shows for the PID; kept when the rescan failed. Rust messages unchanged | C8.1c |
 | Partial tag in table rows | Neutral outline badge instead of the warn tint (handoff value changed); the details panel keeps the status colour. Decided by Claude Code in C8.1's needs-you step, which the user delegated ("verify instead of me") | C8.1f |
 | Service-process callout | "This is a Windows or service process. Other programs may depend on it." in the denied tint; Resolution 6's "Windows will probably refuse without administrator rights" is left out as a guess (the guard already refuses more privileged processes) | C8.5b |
+| Table numeric columns | Port right-aligned like PID, in a 56 px column (52 narrow); Address, Process and User capped at 280 / 480 / 240 px, the chevron column takes the rest (handoff grid changed) | C8.2a |
+| Bar dividers and edge | Top and status bars use inset 1 px lines instead of borders, so their 44 / 28 px are all content; every left edge at 16 px (D2) | C8.2b |
+| Refresh age type | The age is words, so Inter 400 in secondary text (warn when stale), not 16 px mono 500 | C8.2b |
+| Panel type roles | Field labels in the label role (11.5/500); process name 14/20 at 600 (handoff .ps-procname); long values break after `.`, `:` and `\` | C8.2c |
 Open (decide when the chunk starts):
 
 - ~~C2.2: IP Helper access through Microsoft's `windows` crate (`GetExtendedTcpTable`, proposed)

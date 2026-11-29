@@ -338,6 +338,23 @@ describe('DetailsPanel', () => {
     );
   });
 
+  it('long values wrap after their separators; labels use the label role (C8.2c)', async () => {
+    renderPanel(
+      3000,
+      Promise.resolve({
+        ...details(18452),
+        processName: 'Ferrisbridge.ServiceHost.exe',
+        user: 'MOCKHOST\\a.long.name',
+      }),
+    );
+    const name = await screen.findByRole('heading', { name: 'Ferrisbridge.ServiceHost.exe' });
+    expect(name.className).toContain('text-lg');
+    expect(name.querySelectorAll('wbr')).toHaveLength(2);
+    expect(field('User').textContent).toBe('MOCKHOST\\a.long.name');
+    expect(field('User').querySelectorAll('wbr')).toHaveLength(3);
+    expect(screen.getByText('User', { selector: 'dt' }).className).toContain('text-[11.5px]');
+  });
+
   it('the close button calls onClose', () => {
     const { onClose } = renderPanel(3000, new Promise(() => {}));
     fireEvent.click(screen.getByRole('button', { name: 'Close details' }));

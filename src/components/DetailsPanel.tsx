@@ -4,7 +4,7 @@
 // full; nothing is guessed. A process that has exited and a port gone from the latest scan
 // each get a plain notice. Terminate… opens the confirmation, or stays inert with the reason.
 import { Check, Copy, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { bindingScope, formatStarted, groupLimitations } from '../lib/details';
 import { describeError } from '../lib/errors';
 import type { BindingGroup } from '../lib/grouping';
@@ -41,6 +41,26 @@ const METADATA: Record<MetadataStatus, ReactNode> = {
   permission_denied: <Badge variant="warn">Partial · access denied</Badge>,
   unknown: <Badge>Unknown</Badge>,
 };
+
+/**
+ * Long values (IPv6 addresses, dotted process names, DOMAIN\user) get break opportunities right
+ * after their separators, so a narrow panel wraps between groups ("fe80::a4c3:1bff:" then
+ * "fe2e:9d17") instead of inside one. `overflow-wrap: anywhere` stays as the fallback.
+ */
+function breakable(text: string): ReactNode {
+  const parts = text.split(/(?<=[.:\\])/);
+  return parts.length === 1
+    ? text
+    : parts.map((part, i) => (
+        <Fragment key={i}>
+          {part}
+          {i < parts.length - 1 && <wbr />}
+        </Fragment>
+      ));
+}
+
+/** The label role (DESIGN.md rule 1), on the line height of the value beside it. */
+const DT = 'text-[11.5px] leading-5 font-medium text-fg-3';
 
 function Missing({ text = 'Unavailable' }: { text?: string }) {
   return <span className="text-fg-3">{text}</span>;
@@ -281,7 +301,7 @@ export function DetailsPanel({
                     className="col-span-2 grid grid-cols-subgrid items-center text-xs text-fg-2"
                   >
                     <span className="num max-w-full justify-self-start rounded-sm border border-line bg-inset px-1.5 py-0.5 text-[11.5px] leading-4 [overflow-wrap:anywhere]">
-                      {a}
+                      {breakable(a)}
                     </span>
                     {bindingScope(a)}
                   </li>
@@ -322,22 +342,23 @@ export function DetailsPanel({
                 )}
                 <h3
                   className={cn(
-                    'text-sm font-semibold break-words',
+                    // The handoff's .ps-procname: 14/20 at 600, the panel's second level after the port.
+                    'text-lg font-semibold [overflow-wrap:anywhere]',
                     p.processName === null && 'font-medium text-fg-2',
                   )}
                 >
-                  {p.processName ?? 'Unknown process'}
+                  {p.processName === null ? 'Unknown process' : breakable(p.processName)}
                 </h3>
                 <dl className="grid grid-cols-[92px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[12.5px]">
-                  <dt className="text-xs leading-5 text-fg-3">PID</dt>
+                  <dt className={DT}>PID</dt>
                   <dd className="min-w-0">
                     {group.pid === null ? <Missing /> : <span className="num">{group.pid}</span>}
                   </dd>
-                  <dt className="text-xs leading-5 text-fg-3">User</dt>
+                  <dt className={DT}>User</dt>
                   <dd className="min-w-0 break-words">
-                    {p.user ?? <Missing text={missingHandleField} />}
+                    {p.user === null ? <Missing text={missingHandleField} /> : breakable(p.user)}
                   </dd>
-                  <dt className="text-xs leading-5 text-fg-3">Parent PID</dt>
+                  <dt className={DT}>Parent PID</dt>
                   <dd className="min-w-0">
                     {p.parentPid === null ? (
                       <Missing />
@@ -345,7 +366,7 @@ export function DetailsPanel({
                       <span className="num">{p.parentPid}</span>
                     )}
                   </dd>
-                  <dt className="text-xs leading-5 text-fg-3">Started</dt>
+                  <dt className={DT}>Started</dt>
                   <dd className="min-w-0">
                     {started === null ? (
                       <Missing text={missingHandleField} />
@@ -358,7 +379,7 @@ export function DetailsPanel({
                       </>
                     )}
                   </dd>
-                  <dt className="text-xs leading-5 text-fg-3">Metadata</dt>
+                  <dt className={DT}>Metadata</dt>
                   <dd className="flex min-w-0 items-center">{METADATA[p.metadataStatus]}</dd>
                 </dl>
               </section>
