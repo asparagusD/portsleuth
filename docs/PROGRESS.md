@@ -323,7 +323,13 @@ scan's one-second precision (sysinfo's own conversion, checked by a test in C6.2
 
 ## C7 hardening
 
-Time: planned 2 h / actual —
+Time: planned 2 h / actual 1.4 h (82 min wall clock, 08:30–09:52 on 2026-11-29, branch created to
+PR #10 merged, including waits for the user's briefs and decisions). 32% under the planned 2 h and
+the approved plan's 2.9 h; 36% over the close-out brief's 1.0 h, under the 50% stop rule. Eleven
+commits instead of the plan's 6–7: C7.1 split a/b/c by size, C7.2 by area (a–d), and C7.2e from
+the screen-reader pass the user asked Claude Code to run instead of a needs-you list. PR #10 was
+merged with `gh pr merge --auto`, which merged at once because `main` has no required checks:
+the PR's own CI run was still running; the branch-push run on the same head commit had passed.
 
 Plan approved 2026-11-29 with D1–D5 as recommended: about 1,300 lines in 6–7 commits, honest
 estimate 2.9 h (45% over the planned 2 h, under the 50% stop rule). D1 titles and next steps in
