@@ -43,6 +43,26 @@ newest first. The fix commit hash goes in the entry once it exists.
 - Verified: rebuilt release, three 90 s normal runs: one connection at +2.6 to +4.1 s, none
   after (TEST_REPORT F5b); rows, CSP and the ignored dev switches unchanged. The launch
   connection remains: open, listed as a limitation.
+- Further investigation after gate G3 FAIL (user: "keep investigating"), all unprivileged:
+  - Owner: the WebView2 browser process (direct child of `portsleuth.exe`, parent of the other
+    five WebView2 processes), not the network-service process. Seen at +2.6 to +6.8 s, to
+    `52.98.38.98:443` in three runs.
+  - Not Chromium's network stack: with `--log-net-log` (on Microsoft's WebView2 flags list,
+    default capture mode, diagnostic run only) the log held no URL request at all, only a
+    `wpad` proxy lookup, and never the remote address, while the watcher saw the connection.
+  - The Windows DNS cache held no name for the address, so the name was resolved outside it.
+  - Diagnostic-data level on this PC: `AllowTelemetry=1` (required only). No WebView2 policy.
+    WebView2 runtime 158.0.4370.45.
+  - Microsoft sources: the WebView2 flags page lists no telemetry, background-networking or
+    configuration-service flag, and says production apps should not use browser flags at all
+    ("might be removed or altered at any time"); the four switches in use are Chromium
+    switches, not on that page. Microsoft staff in WebView2Feedback #1059 (2021): WebView2 is
+    "considered a Windows component", its data collection follows the Windows diagnostic
+    setting, and the "developer currently has no control over this".
+  - Hypothesis (not confirmed): the launch connection is WebView2's required diagnostic data,
+    sent by Microsoft code in the browser process. Confirming it needs the TLS server name,
+    which needs an elevated packet capture (`pktmon`); not run, since nothing here elevates.
+  - Stop rule: no documented switch left to test. Reported to the user with options.
 - Recognize it next time: remote connections owned by `msedgewebview2.exe` under
   `portsleuth.exe`, never by `portsleuth.exe` itself.
 
