@@ -3,10 +3,12 @@
 // cause the backend did not report, and offer the next step.
 import { Radar, RotateCw, SearchX, TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import type { ErrorText } from '../lib/errors';
 import { COMMON_DEV_PORTS, type QuickFilter } from '../lib/filter';
 import { cn } from '../lib/utils';
 import { COLUMNS, USER_COLUMN } from './PortTable';
 import { Button } from './ui/button';
+import { ErrorDetails } from './ui/error-details';
 import { iconProps } from './ui/icon';
 import { Kbd } from './ui/kbd';
 
@@ -65,8 +67,10 @@ function EmptyState({
         size={28}
         className={cn('mb-1.5', tone === 'error' ? 'text-error' : 'text-fg-3')}
       />
-      <h2 className="text-lg font-semibold">{title}</h2>
-      <div className="flex max-w-[400px] flex-col gap-1 text-pretty text-fg-2">{children}</div>
+      <h2 className="max-w-[400px] text-lg font-semibold text-balance">{title}</h2>
+      <div className="flex max-w-[400px] min-w-0 flex-col gap-1 text-pretty break-words text-fg-2">
+        {children}
+      </div>
       <div className="mt-2.5 flex gap-2">{action}</div>
     </div>
   );
@@ -182,11 +186,11 @@ export function NoMatchState({
 
 /** State 6 with nothing to show: the first scan (or every scan so far) failed. */
 export function ScanFailedState({
-  message,
+  error,
   busy,
   onRetry,
 }: {
-  message: string;
+  error: ErrorText;
   busy: boolean;
   onRetry: () => void;
 }) {
@@ -194,43 +198,47 @@ export function ScanFailedState({
     <EmptyState
       icon={TriangleAlert}
       tone="error"
-      title="Couldn’t scan listening ports"
+      title={error.title}
       action={
         <ScanButton variant="primary" busy={busy} onClick={onRetry}>
           Retry
         </ScanButton>
       }
     >
-      <p>{message}</p>
-      <p>Nothing on this computer was changed. Retry the scan.</p>
+      <p>{error.message}</p>
+      <p>{error.nextStep ? `${error.nextStep} ` : ''}Nothing on this computer was changed.</p>
+      {error.detail && <ErrorDetails detail={error.detail} className="mt-1 self-center" />}
     </EmptyState>
   );
 }
 
 /** State 6 with earlier results: they stay on screen; this says why they may be old. */
 export function ScanFailedBanner({
-  message,
+  error,
   since,
   busy,
   onRetry,
 }: {
-  message: string;
+  error: ErrorText;
   /** Local time of the results still shown ("14:32:07"). */
   since: string;
   busy: boolean;
   onRetry: () => void;
 }) {
-  const sentence = /[.!?]$/.test(message.trim()) ? message.trim() : `${message.trim()}.`;
   return (
     <section
       aria-label="Scan failed"
-      className="mx-4 mb-2.5 flex shrink-0 items-center gap-2.5 rounded-md border border-error/45 bg-error/9 py-2 pr-2 pl-3 text-[12.5px]"
+      className="mx-4 mb-2.5 flex shrink-0 items-start gap-2.5 rounded-md border border-error/45 bg-error/9 py-2 pr-2 pl-3 text-[12.5px]"
     >
-      <TriangleAlert {...iconProps} className="shrink-0 text-error" />
-      <p className="min-w-0 flex-1">
-        <strong className="font-semibold">Scan failed.</strong> {sentence} Showing results from{' '}
-        <span className="num">{since}</span>; they may be out of date.
-      </p>
+      <TriangleAlert {...iconProps} className="mt-[5px] shrink-0 text-error" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1 py-[3px]">
+        <p className="text-pretty break-words">
+          <strong className="font-semibold">{error.title}.</strong> {error.message}
+          {error.nextStep && ` ${error.nextStep}`} Showing results from{' '}
+          <span className="num">{since}</span>; they may be out of date.
+        </p>
+        {error.detail && <ErrorDetails detail={error.detail} />}
+      </div>
       <ScanButton busy={busy} onClick={onRetry}>
         Retry
       </ScanButton>

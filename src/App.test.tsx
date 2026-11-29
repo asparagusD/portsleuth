@@ -22,6 +22,9 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
   this.removeAttribute('open');
 };
 
+/** The status bar's live region (other parts of the page have their own). */
+const statusBar = () => within(screen.getByRole('contentinfo'));
+
 function summaryValue(label: string): string | null {
   const strip = screen.getByRole('region', { name: 'Scan summary' });
   return within(strip).getByText(label).nextElementSibling?.textContent ?? null;
@@ -35,14 +38,14 @@ describe('App shell', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('PortSleuth');
     expect(summaryValue('Listening sockets')).toBe('—');
     expect(summaryValue('Last refreshed')).toBe('—');
-    expect(screen.getByRole('status').textContent).toBe('Scanning…');
+    expect(statusBar().getByRole('status').textContent).toBe('Scanning…');
   });
 
   it('fills the summary, status bar and platform from the scan and ping', async () => {
     api.ping.mockResolvedValue(PING);
     api.scanListeningPorts.mockResolvedValue(scanFixture('default'));
     render(<App />);
-    expect((await screen.findByRole('status')).textContent).toBe(
+    expect((await statusBar().findByRole('status')).textContent).toBe(
       'Scan complete · 7 sockets · 12 ms',
     );
     expect(summaryValue('Listening sockets')).toBe('7');
@@ -68,15 +71,56 @@ describe('App shell', () => {
 
   it('reports a failed scan in the status bar and keeps the summary blank', async () => {
     api.ping.mockResolvedValue(PING);
-    api.scanListeningPorts.mockRejectedValue({ kind: 'scan_failed', message: 'boom' });
+    api.scanListeningPorts.mockRejectedValue({
+      kind: 'scan_failed',
+      message: 'Windows did not return the list of listening ports.',
+      detail: 'GetExtendedTcpTable (IPv4) failed with Windows error 87.',
+    });
     render(<App />);
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toBe('Scan failed · boom');
-    expect(alert.getAttribute('title')).toBe('Scan failed · boom');
+    // The short title fits the bar; the full message is on hover; the OS code is in neither.
+    expect(alert.textContent).toBe('Couldn’t scan listening ports');
+    expect(alert.getAttribute('title')).toBe(
+      'Couldn’t scan listening ports. Windows did not return the list of listening ports.',
+    );
     expect(alert.className).toContain('text-error');
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(statusBar().queryByRole('status')).toBeNull();
     expect(summaryValue('Processes')).toBe('—');
     expect(screen.queryByText(/partial metadata/)).toBeNull();
+  });
+
+  it('reads quick filters with their counts; announces the count only for a search or filter (C7.2)', async () => {
+    api.ping.mockResolvedValue(PING);
+    const fixture = scanFixture('default');
+    api.scanListeningPorts.mockResolvedValueOnce(fixture).mockResolvedValueOnce({
+      ...fixture,
+      sockets: fixture.sockets.filter((s) => s.port !== 8080),
+    });
+    render(<App />);
+    await screen.findByText('Scan complete · 7 sockets · 12 ms');
+    // Accessible names keep a separator between the label and its count.
+    expect(screen.getByRole('button', { name: 'Common dev ports, 4' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'All, 6' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    // The visible count is plain text: a rescan that changes it is not read out.
+    const count = screen.getByText('6 ports');
+    expect(count.getAttribute('role')).toBeNull();
+    const announcer = screen.getByTestId('result-announcer');
+    expect(announcer.getAttribute('role')).toBe('status');
+    expect(announcer.textContent).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Common dev ports, 4' }));
+    expect(count.textContent).toBe('4 of 6 ports');
+    expect(announcer.textContent).toBe('Showing 4 of 6 ports');
+    // A rescan (as auto-refresh does) changes the count but announces nothing new.
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'F5' });
+    });
+    await screen.findByText('Scan complete · 6 sockets · 12 ms');
+    expect(count.textContent).toBe('3 of 5 ports');
+    expect(announcer.textContent).toBe('Showing 4 of 6 ports');
+    fireEvent.click(screen.getByRole('button', { name: 'All, 5' }));
+    expect(announcer.textContent).toBe('Showing 5 ports');
   });
 
   it('names the Refresh button "Refresh" and exposes F5 as its shortcut', () => {
@@ -104,6 +148,24 @@ describe('App shell', () => {
 
     const panel = () => screen.queryByRole('complementary', { name: 'Port details' });
     const row = (label: string) => screen.getByRole('row', { name: label });
+
+    it('announces the panel when Enter opens it, since focus stays on the row (C7.2)', async () => {
+      render(<App />);
+      await screen.findByText('Scan complete · 7 sockets · 12 ms');
+      const announcer = screen.getByTestId('panel-announcer');
+      expect(announcer.getAttribute('role')).toBe('status');
+      expect(announcer.textContent).toBe('');
+      const r = row('Port 3000, node.exe, PID 18452');
+      r.focus();
+      fireEvent.keyDown(r, { key: 'Enter' });
+      expect(panel()).not.toBeNull();
+      expect(announcer.textContent).toBe('Details for port 3000 open. Press Tab to read them.');
+      fireEvent.keyDown(r, { key: 'ArrowDown' });
+      expect(announcer.textContent).toBe('Details for port 5173 open. Press Tab to read them.');
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(panel()).toBeNull();
+      expect(announcer.textContent).toBe('');
+    });
 
     it('opens on a row click, follows ↑ / ↓, and Esc closes it and refocuses the row', async () => {
       render(<App />);
@@ -163,12 +225,12 @@ describe('App shell', () => {
       {
         outcome: 'access_denied',
         message:
-          'Windows denied access to terminate node.exe (PID 18452). It belongs to another user or runs with higher privileges; PortSleuth does not elevate itself.',
+          'Windows denied access to terminate node.exe (PID 18452). It belongs to another user or runs with higher privileges, and PortSleuth does not elevate itself. To end it, use a tool running as that user or as administrator.',
         title: 'Permission denied',
       },
       {
         outcome: 'already_exited',
-        message: 'node.exe (PID 18452) is no longer running.',
+        message: 'node.exe (PID 18452) is no longer running, so there was nothing to terminate.',
         title: 'node.exe already exited',
       },
       {
@@ -199,6 +261,56 @@ describe('App shell', () => {
         expect(panel()).not.toBeNull();
       },
     );
+
+    it('failed: the Windows code stays behind a collapsed Details, never in the message', async () => {
+      api.terminateProcess.mockResolvedValue({
+        success: false,
+        outcome: 'failed',
+        message:
+          'Windows could not terminate node.exe (PID 18452). Nothing else was tried. Refresh to see whether it is still running.',
+        detail: 'TerminateProcess failed: The handle is invalid. (0x80070006)',
+      });
+      await confirmTerminate();
+      const alert = await within(toasts()).findByRole('alert');
+      expect(alert.textContent).toContain('PortSleuth did not end node.exe');
+      const details = alert.querySelector('details');
+      expect(details).not.toBeNull();
+      expect(details!.open).toBe(false);
+      expect(within(alert).getByText('Details').tagName).toBe('SUMMARY');
+      expect(details!.textContent).toContain('(0x80070006)');
+      // The visible body is the plain message.
+      const body = within(alert).getByText(/^Windows could not terminate node\.exe/);
+      expect(body.textContent).not.toContain('0x8007');
+    });
+
+    it('dismissing the last toast from the keyboard puts focus back on the row (C7.2)', async () => {
+      api.terminateProcess.mockResolvedValue({
+        success: false,
+        outcome: 'protected',
+        message: 'node.exe (PID 18452) is a protected Windows process.',
+      });
+      await confirmTerminate();
+      const alert = await within(toasts()).findByRole('alert');
+      const dismiss = within(alert).getByRole('button', { name: 'Dismiss' });
+      dismiss.focus();
+      fireEvent.click(dismiss);
+      expect(within(toasts()).queryByRole('alert')).toBeNull();
+      expect(document.activeElement).toBe(row('Port 3000, node.exe, PID 18452'));
+    });
+
+    it('an internal error while terminating: the result is unknown, and the toast says so', async () => {
+      api.terminateProcess.mockRejectedValue({
+        kind: 'internal',
+        message:
+          'PortSleuth hit an internal error while terminating the process, so it cannot tell whether the process ended.',
+        detail: 'The terminate worker stopped unexpectedly: task 3 panicked',
+      });
+      await confirmTerminate();
+      const alert = await within(toasts()).findByRole('alert');
+      expect(alert.textContent).toContain('Terminate result unknown');
+      expect(alert.textContent).toContain('cannot tell whether the process ended.');
+      expect(alert.querySelector('details')?.textContent).toContain('task 3 panicked');
+    });
 
     it('success: a status toast says the port is free and the list refreshed; the panel closes', async () => {
       api.terminateProcess.mockResolvedValue({
@@ -316,11 +428,19 @@ describe('App shell', () => {
     });
 
     it('a bridge failure is reported as not ended, and the list still refreshes', async () => {
-      api.terminateProcess.mockRejectedValue({ kind: 'ipc', message: 'Command not allowed.' });
+      // A bridge failure never reached the command, so the process was not ended.
+      api.terminateProcess.mockRejectedValue({
+        kind: 'ipc',
+        message: 'PortSleuth’s window could not reach its backend.',
+        detail: 'Command not allowed.',
+      });
       await confirmTerminate();
       const alert = await within(toasts()).findByRole('alert');
       expect(alert.textContent).toContain('PortSleuth did not end node.exe');
-      expect(alert.textContent).toContain('Command not allowed. The list has been refreshed.');
+      expect(alert.textContent).toContain(
+        'PortSleuth’s window could not reach its backend. The list has been refreshed.',
+      );
+      expect(alert.querySelector('details')?.textContent).toContain('Command not allowed.');
       expect(api.scanListeningPorts).toHaveBeenCalledTimes(2);
     });
 
@@ -520,6 +640,16 @@ describe('App shell', () => {
       });
       expect(screen.getByText('Auto-refresh paused')).toBeTruthy();
     });
+
+    it('with auto-refresh on, routine scans are not announced every 5 s (C7.2)', async () => {
+      await ready();
+      const live = () => within(screen.getByRole('contentinfo')).getByRole('status');
+      expect(live().getAttribute('aria-live')).toBeNull(); // polite, from role="status"
+      fireEvent.click(screen.getByRole('switch', { name: 'Auto-refresh' }));
+      expect(live().getAttribute('aria-live')).toBe('off');
+      fireEvent.click(screen.getByRole('switch', { name: 'Auto-refresh' }));
+      expect(live().getAttribute('aria-live')).toBeNull();
+    });
   });
 
   describe('SPEC §6 states', () => {
@@ -579,28 +709,59 @@ describe('App shell', () => {
       expect(screen.getByText(/Every listening port in this scan has a process name/)).toBeTruthy();
     });
 
-    it('6 · scan failure with no results: error state with the reason and Retry', async () => {
+    it('6 · scan failure with no results: what happened, what to do, and Retry', async () => {
       api.scanListeningPorts
-        .mockRejectedValueOnce({ kind: 'timeout', message: 'The scan took longer than 5 s.' })
+        .mockRejectedValueOnce({
+          kind: 'timeout',
+          message:
+            'The scan did not finish within 5 seconds, so PortSleuth stopped waiting for it.',
+        })
         .mockResolvedValueOnce(scanFixture('default'));
       render(<App />);
+      expect(await screen.findByRole('heading', { name: 'The scan took too long' })).toBeTruthy();
       expect(
-        await screen.findByRole('heading', { name: 'Couldn’t scan listening ports' }),
+        screen.getByText(
+          'The scan did not finish within 5 seconds, so PortSleuth stopped waiting for it.',
+        ),
       ).toBeTruthy();
-      expect(screen.getByText('The scan took longer than 5 s.')).toBeTruthy();
+      expect(
+        screen.getByText(/Windows may be busy\. Wait a moment, then press Retry\./),
+      ).toBeTruthy();
       expect(screen.getByText(/Nothing on this computer was changed/)).toBeTruthy();
+      // No raw detail, so no Details disclosure.
+      expect(document.querySelector('details')).toBeNull();
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
       });
       expect(api.scanListeningPorts).toHaveBeenCalledTimes(2);
       expect(bodyRows()).toHaveLength(6);
-      expect(screen.queryByRole('heading', { name: 'Couldn’t scan listening ports' })).toBeNull();
+      expect(screen.queryByRole('heading', { name: 'The scan took too long' })).toBeNull();
+    });
+
+    it('6 · a scan failure with an OS code keeps it behind a collapsed Details', async () => {
+      api.scanListeningPorts.mockRejectedValue({
+        kind: 'scan_failed',
+        message: 'Windows did not return the list of listening ports.',
+        detail: 'GetExtendedTcpTable (IPv6) failed with Windows error 1450.',
+      });
+      render(<App />);
+      await screen.findByRole('heading', { name: 'Couldn’t scan listening ports' });
+      expect(
+        screen.getByText(/^Press Retry\. If it keeps failing, restart PortSleuth\./),
+      ).toBeTruthy();
+      const details = document.querySelector('details')!;
+      expect(details.querySelector('summary')?.textContent).toBe('Details');
+      expect(details.open).toBe(false);
+      expect(details.textContent).toContain('Windows error 1450');
     });
 
     it('6 · scan failure with earlier results: banner with Retry, results kept', async () => {
       api.scanListeningPorts
         .mockResolvedValueOnce(scanFixture('default'))
-        .mockRejectedValueOnce({ kind: 'scan_failed', message: 'Could not list listening ports.' })
+        .mockRejectedValueOnce({
+          kind: 'scan_busy',
+          message: 'An earlier scan is still finishing.',
+        })
         .mockResolvedValueOnce(scanFixture('default'));
       render(<App />);
       await screen.findByText('6 ports');
@@ -608,7 +769,9 @@ describe('App shell', () => {
         fireEvent.keyDown(window, { key: 'F5' });
       });
       const banner = screen.getByRole('region', { name: 'Scan failed' });
-      expect(banner.textContent).toMatch(/Could not list listening ports\./);
+      expect(banner.textContent).toMatch(
+        /^A scan is still finishing\. An earlier scan is still finishing\. Wait a few seconds, then press Retry\./,
+      );
       expect(banner.textContent).toMatch(/Showing results from \d{2}:\d{2}:\d{2}/);
       expect(bodyRows()).toHaveLength(6);
       expect(summaryValue('Listening sockets')).toBe('7');

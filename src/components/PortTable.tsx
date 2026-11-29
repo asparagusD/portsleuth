@@ -51,16 +51,20 @@ function Unavailable({ title }: { title: string }) {
 function Addresses({ addresses }: { addresses: string[] }) {
   const shown = addresses.slice(0, MAX_CHIPS);
   const rest = addresses.slice(MAX_CHIPS);
+  // Chips that do not fit are clipped, but "+N" never is, and every address is on hover (C7.1:
+  // seven addresses at 960 px hid the "+3" entirely).
   return (
-    <span className="flex gap-1 overflow-hidden">
-      {shown.map((a) => (
-        <span
-          key={a}
-          className="num inline-flex h-5 shrink-0 items-center rounded-sm border border-line bg-inset px-1.5 text-[11.5px] text-fg-2"
-        >
-          {a}
-        </span>
-      ))}
+    <span className="flex min-w-0 gap-1" title={addresses.join(', ')}>
+      <span className="flex min-w-0 gap-1 overflow-hidden">
+        {shown.map((a) => (
+          <span
+            key={a}
+            className="num inline-flex h-5 shrink-0 items-center rounded-sm border border-line bg-inset px-1.5 text-[11.5px] text-fg-2"
+          >
+            {a}
+          </span>
+        ))}
+      </span>
       {rest.length > 0 && (
         <span
           title={rest.join(', ')}
@@ -203,9 +207,10 @@ export function PortTable({
             })}
           </div>
         </div>
+        {/* A rowgroup must hold rows: with none (empty, failed, no match) it is a plain box. */}
         <div
           ref={body}
-          role="rowgroup"
+          role={rows.length > 0 ? 'rowgroup' : undefined}
           className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
         >
           {rows.map((g, i) => {

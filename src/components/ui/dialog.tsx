@@ -54,7 +54,7 @@ function Dialog({
       )}
       {...props}
     >
-      <h2 id={titleId} className="text-xl font-semibold">
+      <h2 id={titleId} className="text-xl font-semibold text-pretty [overflow-wrap:anywhere]">
         {title}
       </h2>
       {children}

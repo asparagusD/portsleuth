@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { groupBindings } from '../grouping';
 import { scanFixture } from './fixtures';
 
 const base = scanFixture('default');
@@ -75,9 +76,25 @@ describe('other fixtures', () => {
     expect(scanFixture('empty').sockets).toEqual([]);
   });
 
-  it('large has 250 sockets with unique (port, address) pairs', () => {
+  it('large has 250 rows (500 dual-stack sockets) for the filter budget (C7.3)', () => {
     const large = scanFixture('large').sockets;
-    expect(large).toHaveLength(250);
-    expect(new Set(large.map((s) => `${s.port} ${s.localAddress}`)).size).toBe(250);
+    expect(large).toHaveLength(500);
+    expect(new Set(large.map((s) => `${s.port} ${s.localAddress}`)).size).toBe(500);
+    expect(groupBindings(large)).toHaveLength(250);
+  });
+
+  it('edge has the extremes the harden pass checks', () => {
+    const edge = scanFixture('edge').sockets;
+    const ports = edge.map((s) => s.port);
+    expect(Math.max(...ports)).toBe(65535);
+    expect(Math.min(...ports)).toBe(1);
+    // Seven addresses on one (port, PID): the row shows four chips and "+3".
+    expect(edge.filter((s) => s.port === 65535)).toHaveLength(7);
+    expect(edge.some((s) => (s.pid ?? 0) > 4_000_000_000)).toBe(true);
+    expect(edge.some((s) => (s.executablePath?.length ?? 0) > 200)).toBe(true);
+    expect(edge.some((s) => [...(s.processName ?? '')].some((c) => c.charCodeAt(0) > 127))).toBe(
+      true,
+    );
+    expect(edge.some((s) => s.metadataStatus === 'permission_denied')).toBe(true);
   });
 });

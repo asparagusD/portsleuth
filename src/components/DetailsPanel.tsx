@@ -6,6 +6,7 @@
 import { Check, Copy, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { bindingScope, formatStarted } from '../lib/details';
+import { describeError } from '../lib/errors';
 import type { BindingGroup } from '../lib/grouping';
 import type { MetadataStatus, ProcessDetails } from '../lib/types';
 import { cn } from '../lib/utils';
@@ -15,6 +16,7 @@ import { useNow } from './SummaryStrip';
 import { ScanButton } from './TableStates';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
+import { ErrorDetails } from './ui/error-details';
 import { iconProps } from './ui/icon';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 
@@ -148,6 +150,9 @@ export function DetailsPanel({
   const state = useProcessDetails(group.pid, refreshKey, gone);
   const notRunning = !gone && state.status === 'error' && state.error.kind === 'process_not_found';
   const reused = !gone && state.status === 'ready' && pidReused(group.process, state.details);
+  // Any other failure to read the details: said once above the scan's own values.
+  const readError =
+    state.status === 'error' && !notRunning && !gone ? describeError(state.error, 'details') : null;
   // Fresh details are shown only when they describe the process the scan found.
   const fresh = state.status === 'ready' && !reused ? state.details : null;
   const loading = state.status === 'loading';
@@ -197,7 +202,14 @@ export function DetailsPanel({
           </Button>
         </header>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3.5 pb-4">
+        {/* Focusable, so the keyboard can scroll a long panel even when it holds no enabled
+            control (no readable path: Copy is disabled). axe in the real window, C7.2. */}
+        <div
+          role="region"
+          aria-label="Port and process information"
+          tabIndex={0}
+          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3.5 pb-4 focus-visible:-outline-offset-2"
+        >
           {gone && (
             <Notice label="Port no longer listening" title="This port is no longer listening.">
               It was not in the latest scan; the details below are from when it was last seen.
@@ -236,14 +248,14 @@ export function DetailsPanel({
               // Subgrid rows share one chip column, so the scope labels line up.
               <ul
                 aria-labelledby={id}
-                className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-2 gap-y-1"
+                className="grid grid-cols-[minmax(0,max-content)_minmax(7.5rem,1fr)] gap-x-2 gap-y-1"
               >
                 {group.addresses.map((a) => (
                   <li
                     key={a}
                     className="col-span-2 grid grid-cols-subgrid items-center text-xs text-fg-2"
                   >
-                    <span className="num inline-flex h-5 items-center justify-self-start rounded-sm border border-line bg-inset px-1.5 text-[11.5px]">
+                    <span className="num max-w-full justify-self-start rounded-sm border border-line bg-inset px-1.5 py-0.5 text-[11.5px] leading-4 [overflow-wrap:anywhere]">
                       {a}
                     </span>
                     {bindingScope(a)}
@@ -269,8 +281,19 @@ export function DetailsPanel({
           ) : (
             <>
               <section className="flex flex-col gap-2.5">
-                {state.status === 'error' && !notRunning && !gone && (
-                  <p className="text-xs leading-[18px] text-fg-2">{state.error.message}</p>
+                {readError && (
+                  <div
+                    role="status"
+                    className="flex flex-col gap-1 text-xs leading-[18px] text-fg-2"
+                  >
+                    <p className="break-words">
+                      <strong className="font-semibold text-fg">{readError.title}.</strong>{' '}
+                      {readError.message}
+                      {readError.nextStep && ` ${readError.nextStep}`} The values below are from the
+                      scan.
+                    </p>
+                    {readError.detail && <ErrorDetails detail={readError.detail} />}
+                  </div>
                 )}
                 <h3
                   className={cn(

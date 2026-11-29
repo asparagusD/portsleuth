@@ -17,7 +17,7 @@ use windows::Win32::NetworkManagement::IpHelper::{
 use windows::Win32::Networking::WinSock::{ADDRESS_FAMILY, AF_INET, AF_INET6};
 
 use super::{PlatformAdapter, ProcessFacts, ProcessTerminator, RawListener, TerminateOutcome};
-use crate::errors::AppError;
+use crate::errors::{AppError, ScanProblem};
 use crate::models::Platform;
 use crate::terminate_guard::{DenyReason, ProcessSnapshot};
 
@@ -105,14 +105,16 @@ fn fetch_table(family: ADDRESS_FAMILY, label: &str) -> Result<Vec<u64>, AppError
         }
         if code != ERROR_INSUFFICIENT_BUFFER.0 {
             return Err(AppError::ScanFailed {
-                reason: format!("GetExtendedTcpTable ({label}) failed with Windows error {code}"),
+                problem: ScanProblem::WindowsRefused,
+                detail: format!("GetExtendedTcpTable ({label}) failed with Windows error {code}."),
             });
         }
         buf = vec![0u64; (size as usize + GROWTH_SLACK_BYTES).div_ceil(8)];
     }
     Err(AppError::ScanFailed {
-        reason: format!(
-            "the {label} listener table kept growing; gave up after {MAX_ATTEMPTS} tries"
+        problem: ScanProblem::KeptChanging,
+        detail: format!(
+            "The {label} listener table grew on each of {MAX_ATTEMPTS} attempts to read it."
         ),
     })
 }
@@ -148,7 +150,8 @@ fn read_rows<Row: Copy>(
 
 fn malformed(label: &str) -> AppError {
     AppError::ScanFailed {
-        reason: format!("the {label} listener table returned by Windows is malformed"),
+        problem: ScanProblem::Unreadable,
+        detail: format!("The {label} listener table's row count does not fit its buffer."),
     }
 }
 

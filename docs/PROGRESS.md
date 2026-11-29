@@ -325,10 +325,52 @@ scan's one-second precision (sysinfo's own conversion, checked by a test in C6.2
 
 Time: planned 2 h / actual —
 
-- [ ] C7.1 errors
-- [ ] C7.2 accessibility
-- [ ] C7.3 performance
-- [ ] C7.4 graph audit
+Plan approved 2026-11-29 with D1–D5 as recommended: about 1,300 lines in 6–7 commits, honest
+estimate 2.9 h (45% over the planned 2 h, under the 50% stop rule). D1 titles and next steps in
+`src/lib/errors.ts`, Rust keeps the message; D2 `axe-core` as a devDependency (dev and debug-port
+runs only); D3 rendered checks on dark, contrast test on both token sets; D4 release build with a
+local debug port only for measurement runs; D5 no RTL or translation (English only).
+
+- **C7.1** (~330): plain-language messages in Rust with the OS code moved to a `detail` field;
+  `errors.ts` (title, next step per kind and place); a collapsed Details disclosure; harden pass
+  with a `?fixture=edge` mock fixture.
+- **C7.2** (~300): token contrast test, `/impeccable audit` and axe, keyboard and screen-reader
+  fixes; needs you: a Narrator pass.
+- **C7.3** (~350): launch, filter, idle-CPU and memory measurements in `BENCHMARKS.md`, a
+  250-row large fixture, fixes only where the numbers call for them.
+- **C7.4** (~200): every purpose re-read, edges checked against real imports, generator tests.
+- **C7.1 as built:** three commits instead of one (about 1,050 lines without graph files, over
+  the ~200 guide): C7.1a Rust messages and `detail`, C7.1b UI wording and Details, C7.1c harden.
+  The harden pass with `?fixture=edge` at 960x600 found three overflow bugs, all fixed: a long
+  process name widened the terminate dialog past the window (title and Terminate button
+  clipped); seven addresses hid the row's "+3" entirely; a long IPv6 address squeezed the
+  panel's scope labels to three lines.
+- **C7.2 as built:** four commits by area (C7.2a contrast, b keyboard, c ARIA, d reduced motion
+  and the real-window audit). axe-core 4.14.0 ran in the browser mock (8 states) and in the real
+  WebView2 window over a local debug port (table, panel, dialog; real scan data, colour on);
+  `impeccable detect --cdp` found nothing. Found and fixed: light status colours under 4.5:1 on
+  their tints; focus fell to the page after dismissing a toast; filter buttons named "All6"; an
+  empty rowgroup when the table has no rows; the status bar announced every auto-refresh; the
+  panel's scrolling body unreachable by keyboard when Copy is disabled (real window only).
+  The screen-reader pass was then run by Claude Code at the UI Automation layer instead of a
+  needs-you Narrator list (user request): three more fixes in C7.2e (the row count announced on
+  every auto-refresh scan, the panel opening silently, Cancel read as "Cancel Esc"); all six
+  checks pass. Narrator's own speech was not captured.
+- **C7.3 as built:** one commit; every budget met, so nothing was optimised (grouping, sorting
+  and filtering were already memoised; no virtualisation). Scan median 8.6 ms release, launch to
+  first rows 429 ms median in the debug build, 250-row filter 12.6 ms median in the development
+  build, idle CPU 0.36 % of one core, memory flat after warm-up. Measured by Claude Code with
+  `scripts/bench-window.mjs`, not by the user. `?fixture=large` is now 250 rows (500 sockets).
+- **C7.4 as built:** all 140 purposes re-read against their files (four parallel readers, each
+  claim spot-checked): 22 stale or vague purposes corrected. The builder missed seven kinds of
+  edge (?query imports, CSS @import, HTML script, super::, lib-crate-name paths, module
+  re-exports, include_str!); fixed with an in-memory fixture test (`tools/repo_graph/lib.test.mjs`,
+  now in `npm run test`). Edges 216 → 238, no unresolved edges, commands unchanged.
+
+- [x] C7.1 errors
+- [x] C7.2 accessibility
+- [x] C7.3 performance
+- [x] C7.4 graph audit
 
 ## C8 polish
 
@@ -443,6 +485,16 @@ Made at the start of C6 (approved 2026-11-29):
 | More privileged processes | Also refused: a process at a higher Windows integrity level than PortSleuth (elevated while PortSleuth is not, or SYSTEM), or one whose level cannot be compared; checked after the identity, shown as a protected process. Windows itself allowed the unelevated app to end an elevated process (C6.5 E1); user decision 2026-11-29 at gate G2 | C6.G |
 | Processes PortSleuth started | Also protected: the guard refuses a process whose ancestor chain (parents that started before their child, at most 32) contains PortSleuth's PID, e.g. its WebView2 child; message "PortSleuth cannot terminate itself or a process it started." (finding F2, user decision 2026-11-29) | C6.5 |
 | Critical-process path | Any drive's `\Windows\System32` and its subfolders, case-insensitive: the pure guard has no %SystemRoot%, so it refuses more than `C:\Windows\System32`, never less | C6.1 |
+
+Made during C7:
+
+| Decision | Value | Where |
+|---|---|---|
+| Error detail (SPEC §7 addition) | `AppError` and `OperationResult` gain an optional `detail`: the raw OS call, text and code (or a worker's panic text). Messages never contain an OS code; the UI shows `detail` only under a collapsed Details | C7.1a |
+| Error wording | Rust message = what happened and why, when known; `errors.ts` adds the title and the next step by kind and place (scan, details, terminate); no guessed causes. Catalogue in `docs/ERRORS.md` | C7.1b |
+| Unknown terminate result | A terminate whose worker crashed is "Terminate result unknown", not "did not end": it may have run. A bridge failure keeps "did not end", since the command never ran | C7.1b |
+| Status-bar failure | The error's short title only (e.g. "The scan took too long"), never truncated before the warnings; title and message on hover | C7.1b |
+| Light status colours | `--ok`, `--warn`, `--denied`, `--error`/`--danger` in the light theme 2 to 4 points darker in OKLCH lightness (warn chroma 0.098, in gamut), so each tag passes 4.5:1 on its 14% tint over bg, white and the selected row; the dark theme already passed every pair. `design/HANDOFF_SUMMARY.md` keeps the handoff's values as a record | C7.2a |
 
 Open (decide when the chunk starts):
 

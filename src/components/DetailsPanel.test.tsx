@@ -57,6 +57,13 @@ afterEach(() => {
 });
 
 describe('DetailsPanel', () => {
+  it('its scrolling body is a named, focusable region, so the keyboard can scroll it (C7.2)', () => {
+    renderPanel(445, new Promise(() => {}));
+    const body = screen.getByRole('region', { name: 'Port and process information' });
+    expect(body.tabIndex).toBe(0);
+    expect(body.className).toContain('overflow-y-auto');
+  });
+
   it('shows the port and bindings at once, and a loading state for the process', () => {
     renderPanel(3000, new Promise(() => {}));
     expect(screen.getByText('3000').className).toContain('num');
@@ -66,6 +73,9 @@ describe('DetailsPanel', () => {
         .getAllByRole('listitem')
         .map((li) => li.textContent),
     ).toEqual(['0.0.0.0All interfaces', '::All interfaces']);
+    // C7.1: a long IPv6 address wraps in its chip; the scope label keeps at least 7.5rem.
+    expect(bindings.className).toContain('grid-cols-[minmax(0,max-content)_minmax(7.5rem,1fr)]');
+    expect(within(bindings).getByText('::').className).toContain('[overflow-wrap:anywhere]');
     expect(screen.getByRole('status').textContent).toBe('Loading process details…');
     expect(api.getProcessDetails).toHaveBeenCalledWith(18452);
   });
@@ -183,9 +193,24 @@ describe('DetailsPanel', () => {
     expect(screen.queryByRole('region', { name: 'PID reused' })).toBeNull();
   });
 
-  it('other lookup failures show the backend message without the not-running notice', async () => {
-    renderPanel(8080, Promise.reject({ kind: 'internal', message: 'The worker stopped.' }));
-    expect(await screen.findByText('The worker stopped.')).toBeTruthy();
+  it('other lookup failures say what happened and what to do, without the not-running notice', async () => {
+    renderPanel(
+      8080,
+      Promise.reject({
+        kind: 'internal',
+        message: 'PortSleuth hit an internal error while reading the process details.',
+        detail: 'The details worker stopped unexpectedly: task 2 panicked',
+      }),
+    );
+    const note = (await screen.findByText(/^Couldn’t read process details\./)).closest('p')!;
+    expect(note.textContent).toBe(
+      'Couldn’t read process details. PortSleuth hit an internal error while reading the ' +
+        'process details. Refresh to read them again. If it keeps happening, restart ' +
+        'PortSleuth. The values below are from the scan.',
+    );
+    const details = document.querySelector('details')!;
+    expect(details.open).toBe(false);
+    expect(details.textContent).toContain('task 2 panicked');
     expect(screen.queryByRole('region', { name: 'Process not running' })).toBeNull();
   });
 

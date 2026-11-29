@@ -74,7 +74,7 @@ function OpenDialog({ target, busy, onCancel, onConfirm }: { target: TerminateTa
     >
       <dl ref={content} className="m-0 grid grid-cols-[92px_minmax(0,1fr)] gap-x-3 gap-y-1.5">
         <dt className="text-xs text-fg-3">Process</dt>
-        <dd className="m-0 min-w-0 break-words">{name}</dd>
+        <dd className="m-0 min-w-0 [overflow-wrap:anywhere]">{name}</dd>
         <dt className="text-xs text-fg-3">PID</dt>
         <dd className="num m-0">{pid}</dd>
         <dt className="text-xs text-fg-3">Path</dt>
@@ -103,8 +103,11 @@ function OpenDialog({ target, busy, onCancel, onConfirm }: { target: TerminateTa
       </p>
 
       <DialogFooter>
+        {/* A long program name is cut here only; the title and Process row show it in full. */}
         <Button
           variant="danger"
+          className="min-w-0 shrink"
+          title={busy ? undefined : `Terminate ${name}`}
           disabled={busy}
           onClick={onConfirm}
           onKeyDown={(e) => {
@@ -115,10 +118,18 @@ function OpenDialog({ target, busy, onCancel, onConfirm }: { target: TerminateTa
           {busy && (
             <span aria-hidden="true" className="size-1.5 animate-pulse rounded-full bg-current" />
           )}
-          {busy ? `Terminating ${name}…` : `Terminate ${name}`}
+          <span className="truncate">{busy ? `Terminating ${name}…` : `Terminate ${name}`}</span>
         </Button>
-        <Button isDefault data-autofocus disabled={busy} onClick={onCancel}>
-          Cancel <Kbd>Esc</Kbd>
+        {/* The keycap is visual; screen readers get Esc from aria-keyshortcuts, so the button
+            is read as "Cancel", not "Cancel Esc" (UI Automation check, C7.2). */}
+        <Button
+          isDefault
+          data-autofocus
+          disabled={busy}
+          aria-keyshortcuts="Escape"
+          onClick={onCancel}
+        >
+          Cancel <Kbd aria-hidden="true">Esc</Kbd>
         </Button>
       </DialogFooter>
     </Dialog>

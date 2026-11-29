@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '../../lib/utils';
 import { Button } from './button';
+import { ErrorDetails } from './error-details';
 import { iconProps } from './icon';
 
 const toneDot = {
@@ -17,10 +18,12 @@ const toneDot = {
 type ToastProps = Omit<React.ComponentProps<'div'>, 'title'> & {
   tone: keyof typeof toneDot;
   title: React.ReactNode;
+  /** Raw OS text or code, collapsed under "Details" below the body. */
+  detail?: string;
   onDismiss?: () => void;
 };
 
-function Toast({ tone, title, onDismiss, className, children, ...props }: ToastProps) {
+function Toast({ tone, title, detail, onDismiss, className, children, ...props }: ToastProps) {
   return (
     <div
       data-slot="toast"
@@ -33,8 +36,9 @@ function Toast({ tone, title, onDismiss, className, children, ...props }: ToastP
     >
       <span aria-hidden="true" className={cn('mt-2 size-2 shrink-0 rounded-full', toneDot[tone])} />
       <div className="min-w-0 flex-1 pt-0.5">
-        <p className="font-semibold">{title}</p>
-        {children && <p className="text-sm text-pretty text-fg-2">{children}</p>}
+        <p className="font-semibold break-words">{title}</p>
+        {children && <p className="text-sm text-pretty break-words text-fg-2">{children}</p>}
+        {detail && <ErrorDetails detail={detail} className="mt-1.5" />}
       </div>
       {onDismiss && (
         <Button variant="ghost" size="icon" aria-label="Dismiss" onClick={onDismiss}>

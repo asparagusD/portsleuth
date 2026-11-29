@@ -132,5 +132,12 @@ describe('PortTable', () => {
     const more = screen.getByText('+2');
     expect(more.getAttribute('title')).toBe('192.168.1.20, 10.0.0.5');
     expect(screen.queryByText('192.168.1.20')).toBeNull();
+    // C7.1: the chips clip inside their own box, so "+N" is never clipped with them, and the
+    // whole cell lists every address on hover.
+    expect(more.parentElement!.className).not.toContain('overflow-hidden');
+    expect(screen.getByText('0.0.0.0').parentElement!.className).toContain('overflow-hidden');
+    expect(more.parentElement!.getAttribute('title')).toBe(
+      '0.0.0.0, ::, 127.0.0.1, ::1, 192.168.1.20, 10.0.0.5',
+    );
   });
 });

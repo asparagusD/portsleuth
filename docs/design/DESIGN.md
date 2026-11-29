@@ -82,8 +82,9 @@ package's `LICENSE`; they go into the installer's third-party notices in C9. Ico
   `<style>` tags that `style-src 'self'` blocks. `dialog.tsx` uses the native `<dialog>`
   (`showModal`, Esc routed to `onClose`, focus to the child marked `data-autofocus`), and
   `toast.tsx` is a presentational toast; the toast queue, timing and live region are C6.
-- **Known gap for C8.3:** in light, the `ok` (4.30:1) and `error` (4.47:1) status tags fall
-  just under 4.5:1 for 11 px text; dark passes everywhere (lowest text pair 4.86:1).
+- **Contrast (closed in C7.2a):** the light `ok`, `warn`, `denied` and `error` tags were 3.94 to
+  4.46:1 on their tints; their tokens were darkened slightly and every pair in both themes now
+  passes, enforced by `src/styles/contrast.test.ts`.
 
 ## Rules every screen follows
 

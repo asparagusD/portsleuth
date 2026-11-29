@@ -2,7 +2,7 @@
 // MOCKHOST user and the -mock version make mock data easy to spot and to grep for in builds.
 import type { ListeningSocket, ProcessDetails, ProcessIdentity, ScanResult } from '../types';
 
-export type FixtureName = 'default' | 'empty' | 'error' | 'large' | 'flaky';
+export type FixtureName = 'default' | 'empty' | 'error' | 'large' | 'flaky' | 'edge';
 
 export const MOCK_USER = 'MOCKHOST\\dev';
 const SCANNED_AT = '2026-11-28T12:00:00Z';
@@ -95,7 +95,8 @@ const DEFAULT_SOCKETS: ListeningSocket[] = [
 /** 250 sockets with unique (port, address) pairs, for performance work. */
 function largeSockets(): ListeningSocket[] {
   const names = ['node.exe', 'python.exe', 'java.exe', 'dotnet.exe', 'postgres.exe'];
-  return Array.from({ length: 250 }, (_, i) => {
+  // 250 rows (C7.3 filter budget): each process on 0.0.0.0 and :: for one port.
+  return Array.from({ length: 500 }, (_, i) => {
     const name = names[i % names.length] ?? 'node.exe';
     return socket({
       localAddress: i % 2 === 0 ? '0.0.0.0' : '::',
@@ -111,12 +112,65 @@ function largeSockets(): ListeningSocket[] {
   });
 }
 
+/** Longest real-world values PortSleuth can be handed, for the harden pass (C7.1). */
+const EDGE_NAME = 'Ferrisbridge.Synchronization.ServiceHost.BackgroundWorker.exe';
+const EDGE_PATH =
+  'C:\\Users\\a.very.long.account.name.for.overflow.testing\\AppData\\Local\\Programs\\' +
+  'Ferrisbridge Synchronization Suite (Preview Channel)\\runtime\\x64\\services\\' +
+  'background-workers\\' +
+  EDGE_NAME;
+const EDGE_ADDRESSES = [
+  '0.0.0.0',
+  '::',
+  '127.0.0.1',
+  '::1',
+  '192.168.178.42',
+  'fe80::a4c3:1bff:fe2e:9d17',
+  '2001:db8:85a3::8a2e:370:7334',
+];
+
+function edgeSockets(): ListeningSocket[] {
+  const long = {
+    pid: 4_294_967_292,
+    processName: EDGE_NAME,
+    executablePath: EDGE_PATH,
+    user: 'MOCKHOST\\a.very.long.account.name.for.overflow.testing',
+    parentPid: 4_294_967_288,
+    startTime: SCANNED_AT,
+    metadataStatus: 'available',
+  } as const;
+  return [
+    ...EDGE_ADDRESSES.map((localAddress) => socket({ ...long, localAddress, port: 65535 })),
+    socket({
+      localAddress: '0.0.0.0',
+      port: 1,
+      pid: 7772,
+      processName: 'Überwachungsdienst-監視.exe',
+      executablePath: 'D:\\Werkzeuge\\Überwachung\\Überwachungsdienst-監視.exe',
+      user: 'MOCKHOST\\Jürgen.Weiß',
+      parentPid: 7004,
+      startTime: SCANNED_AT,
+      metadataStatus: 'available',
+    }),
+    // Every field unreadable but the PID: denied for the path, user and start time.
+    socket({ localAddress: '::', port: 49152, pid: 3120, metadataStatus: 'permission_denied' }),
+  ];
+}
+
 /** The scan result for a fixture; `error` has no result (the mock rejects instead). */
 export function scanFixture(name: Exclude<FixtureName, 'error' | 'flaky'>): ScanResult {
-  const sockets = name === 'empty' ? [] : name === 'large' ? largeSockets() : DEFAULT_SOCKETS;
+  const sockets =
+    name === 'empty'
+      ? []
+      : name === 'large'
+        ? largeSockets()
+        : name === 'edge'
+          ? edgeSockets()
+          : DEFAULT_SOCKETS;
   // The default fixture has two processes with limited metadata (PID 3120 denied, PID 4 partial),
-  // so it carries the backend's warning for them, word for word (scan.rs limited_warning).
-  const warnings = name === 'default' ? [LIMITED_WARNING_2] : [];
+  // so it carries the backend's warning for them, word for word (scan.rs limited_warning). The
+  // edge fixture repeats it, as the longest warning the backend sends.
+  const warnings = name === 'default' || name === 'edge' ? [LIMITED_WARNING_2] : [];
   return { sockets, scannedAt: SCANNED_AT, platform: 'windows', warnings, durationMs: 12 };
 }
 

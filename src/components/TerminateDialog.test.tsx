@@ -86,6 +86,19 @@ describe('TerminateDialog', () => {
     expect(terminateButton().className).toContain('text-destructive');
   });
 
+  it('reads Cancel as "Cancel" with Esc as its shortcut, not "Cancel Esc" (C7.2)', () => {
+    renderDialog();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBe(cancelButton());
+    expect(cancelButton().getAttribute('aria-keyshortcuts')).toBe('Escape');
+  });
+
+  it('describes the dialog with its warning', () => {
+    renderDialog();
+    const dialog = screen.getByRole('alertdialog', { name: 'Terminate node.exe?' });
+    const warning = document.getElementById(dialog.getAttribute('aria-describedby')!);
+    expect(warning?.textContent).toMatch(/^Unsaved data will be lost/);
+  });
+
   it('Esc cancels and never confirms', () => {
     const { onCancel, onConfirm } = renderDialog();
     fireEvent(screen.getByRole('alertdialog'), new Event('cancel', { cancelable: true }));
@@ -163,5 +176,20 @@ describe('TerminateDialog', () => {
     fireEvent.click(terminating);
     expect(onCancel).not.toHaveBeenCalled();
     expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('a long program name wraps in the title and is cut only on the button (C7.1)', () => {
+    const name = 'Ferrisbridge.Synchronization.ServiceHost.BackgroundWorker.exe';
+    renderDialog({ ...NODE, name });
+    // The heading may break inside the name instead of widening the dialog past the window.
+    expect(screen.getByRole('heading', { name: `Terminate ${name}?` }).className).toContain(
+      '[overflow-wrap:anywhere]',
+    );
+    expect(field('Process').textContent).toBe(name);
+    // The button may shrink and truncate its label; its accessible name and title stay whole.
+    const button = screen.getByRole('button', { name: `Terminate ${name}` });
+    expect(button.className).toContain('min-w-0');
+    expect(button.getAttribute('title')).toBe(`Terminate ${name}`);
+    expect(within(button).getByText(`Terminate ${name}`).className).toContain('truncate');
   });
 });

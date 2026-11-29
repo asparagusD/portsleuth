@@ -12,6 +12,8 @@ the build profile (debug or release) and how it was measured. Machine details st
 | 2026-11-28 | C2.5 | debug | 28 | 8.7 | 9.4 | 12.7 | same, run 2 of 2 |
 | 2026-11-28 | C2.5 | release | 28 | 9.1 | 9.5 | 13.0 | same, release profile (LTO), run 1 of 2 |
 | 2026-11-28 | C2.5 | release | 28 | 8.6 | 8.9 | 12.3 | same, release profile (LTO), run 2 of 2 |
+| 2026-11-29 | C7.3 | debug | 29 | 8.7 | 8.8 | 12.4 | `scan_json --bench 20`; laptop, Windows 11, unelevated |
+| 2026-11-29 | C7.3 | release | 29 | 8.4 | 8.6 | 12.0 | same, release profile (LTO) |
 
 Target median < 300 ms: met. Debug and release are about equal, so the time is spent in Windows
 calls (socket tables, process snapshot, user list), not in PortSleuth's code.
@@ -20,21 +22,34 @@ calls (socket tables, process snapshot, user list), not in PortSleuth's code.
 
 | Date | Commit | Build | Time (ms) | Method |
 |---|---|---|---|---|
+| 2026-11-29 | C7.3 | debug (`tauri build --debug --no-bundle`, bundled frontend) | min 416, median 429, max 605 (10 runs; 605 is the first, cold) | `node scripts/bench-window.mjs launch <exe> 10`: from spawning the exe to the first labelled table row, read over the WebView2 debug port (127.0.0.1) every 5 ms; real scan data |
+
+Target < 1.5 s: met.
 
 ## Filter latency (250 rows, keystroke → table updated)
 
 | Date | Commit | Build | Median (ms) | Max (ms) | Method |
 |---|---|---|---|---|---|
+| 2026-11-29 | C7.3 | browser mock, React development build | 12.6 (p90 48.1; back to all 250 rows: 29.2) | 82.3 | `?fixture=large` (250 rows) in headless Edge over CDP; 132 real key events, one every 150 ms (six words typed and erased, twice); each timed from the input event to the second animation frame after it |
+
+Target "no visible lag": met; every keystroke under 100 ms in the slower development build. The
+real app has no 250-row data set (no mock in builds), so this is an upper bound. No virtualisation.
 
 ## Idle CPU (window open, auto-refresh off)
 
 | Date | Commit | Build | Average CPU (%) | Window (s) | Method |
 |---|---|---|---|---|---|
+| 2026-11-29 | C7.3 | debug | 0.03 of all 12 logical cores (0.36 of one core; 0.22 CPU-s) | 61 | `node scripts/bench-window.mjs idle <exe> 60`: CPU time summed over portsleuth.exe and its WebView2 processes, from 10 s after the first rows |
+
+Target ~0 %: met.
 
 ## Memory after 2 minutes of auto-refresh (5 s interval)
 
 | Date | Commit | Build | Working set at start (MB) | After 2 min (MB) | Method |
 |---|---|---|---|---|---|
+| 2026-11-29 | C7.3 | debug | 376.3 (7 processes); JS heap 3.1 | 389.4; JS heap 3.6 | `node scripts/bench-window.mjs memory <exe> 120`: auto-refresh switched on over CDP, samples every 10 s. Working set +13 MB in the first 20 s, then 386–391 MB for the last 100 s; JS heap 2.8–4.0 MB throughout; CPU 0.69 % of one core |
+
+Target "no growth": met (warm-up, then flat). Most of the working set is WebView2 itself.
 
 ## Installer size
 
