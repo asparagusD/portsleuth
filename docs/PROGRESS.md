@@ -471,8 +471,8 @@ each, the rest deferred with a reason in `CRITIQUE-2.md`.
 
 ## C9 release
 
-Time: planned 2 h / actual 1.5 h (88 min wall clock, 11:32–13:00 on 2026-11-29, branch created to
-the completion commit; the merge, rebuild, tag and release come after the user's "release")
+Time: planned 2 h / actual 1.7 h (103 min wall clock, 11:32–13:15 on 2026-11-29, branch created to
+the chunk close, including the merge, rebuild, tag, release and the SmartScreen check)
 Gate: G3 *(approved)*: every item in the definition of done (`docs/SPEC.md` §9) is met
 on Windows 11 x64 (Windows 10 listed as unverified). The installer installs, launches and
 uninstalls cleanly. The test report separates what was tested from what is unverified.
@@ -566,13 +566,13 @@ for Windows 11 x64; Windows 10 and Linux are not verified. What was tested, and 
 | C6 terminate | 3 | 1.9 |
 | C7 hardening | 2 | 1.4 |
 | C8 polish | 2 | 1.55 |
-| C9 release (before the release step) | 2 | 1.5 |
-| **Total** | **22** | **17.25** (CD1 not counted) |
+| C9 release | 2 | 1.7 |
+| **Total** | **22** | **17.45** (CD1 not counted) |
 
-Against the 13.5 h overall budget given by the user at C9.4: 17.25 h, 3.75 h (28 %) over. The
-per-chunk estimates above sum to 22 h, so the chunks came in 4.75 h (22 %) under their own plan.
-Wall clock from the first commit (17:51 on 2026-11-28) to this one: about 19 h, including breaks
-and waits for decisions.
+Against the 13.5 h overall budget given by the user at C9.4: 17.45 h, 3.95 h (29 %) over. The
+per-chunk estimates above sum to 22 h, so the chunks came in 4.55 h (21 %) under their own plan.
+Wall clock from the first commit (17:51 on 2026-11-28) to the chunk close (13:15 on
+2026-11-29): about 19.4 h, including breaks and waits for decisions.
 
 ## Decisions
 
