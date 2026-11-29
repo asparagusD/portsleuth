@@ -439,7 +439,16 @@ each, the rest deferred with a reason in `CRITIQUE-2.md`.
   window; the native title bar follows Windows, not the in-app choice.
 
 - [x] C8.3 theme (optional)
-- [ ] C8.4 final polish+screenshots
+- **C8.4 as built:** three commits. Polish pass over every state in the browser mock (960x600
+  and 1920x1080, dark and light): C8.4a ends a cut search placeholder with "…", C8.4b tints the
+  dark shadows. The vendored `impeccable detect` (not `npx`, which would download a package)
+  found `overused-font` on `src/` (Inter, kept by the C3.2 decision) and, in URL scans,
+  `flat-type-hierarchy` (advisory) and `pulsing-dot` (false positive while scanning), all
+  justified in `design/CRITIQUE-2.md`. Six screenshots of the mock in `docs/screenshots/`,
+  captured by Claude Code with headless Edge over the DevTools protocol from a scratch script
+  (the user's choice; Python Playwright is not installed).
+
+- [x] C8.4 final polish+screenshots
 - [x] C8.5 termination tier (critique 2 finding 6)
 
 - **C8.5 as built** (added at the user's request, not in the approved plan; two commits, a Rust

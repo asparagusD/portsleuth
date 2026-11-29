@@ -195,3 +195,62 @@ Ranked by severity, then by how often a user meets them.
 - **Cleanup:** real-window captures stayed in the session's scratch folder, outside the repo.
 - **Fix verification:** each fix was checked in the mock (and C8.1d and C8.1f also in the real
   window, read-only) before `npm run verify` and its commit.
+
+## Final polish pass (C8.4)
+
+After C8.1 to C8.3 and C8.5, an Impeccable polish pass covered the whole path in the browser
+mock: loading, results, empty, no match, partial panel, both failure states, dialog, toasts and
+the theme control, at 960 × 600 and 1920 × 1080, dark and light. Two fixes, each its own commit:
+
+- **C8.4a** (8428db0): a cut search placeholder ends with "…" (at 960 px with the panel open it
+  stopped mid-phrase under the keycap). Minor observation above.
+- **C8.4b** (2a5b361): the dark theme's toast and dialog shadows use the scrim's cool near-black
+  instead of pure black (round 1 deferral, minor observation above).
+
+The current path logged no console errors: the panel, the dialog, a mock confirm, both theme
+switches and a refresh, with errors captured from a fresh load. The pane also showed older
+entries from earlier dev sessions and blob-worker CSP refusals from tooling injected into the
+page; the app creates no workers.
+
+### Detector findings and their resolution
+
+The detector was the vendored launcher (`.claude/skills/impeccable/scripts/impeccable`), not
+`npx impeccable`. `npx` would download a package from the npm registry, which the no-network
+and vetted-dependency constraints (CLAUDE.md 6 and 7) rule out.
+
+| Scan | Finding | Resolution |
+|---|---|---|
+| `detect src/` | `overused-font` (warning), `src/styles/fonts.css:7`, Inter | **Justified, kept.** Inter + JetBrains Mono come from the handoff and were kept by the user's decision in C3.2 (PROGRESS.md decisions; DESIGN.md "Overrides"). Bundled locally. |
+| URL scans `?fixture=empty`, `?fixture=error` (960 × 600, 1920 × 1080) | `flat-type-hierarchy` (advisory): 13 px app-name h1 next to the 14 px state heading | **Justified, kept.** An Operate window's app name stays small on purpose (DESIGN.md: no oversized headings). The state heading is separated by weight (600) and position, which the detector itself notes. Advisory only. |
+| URL scan `?hold=scan` (both sizes) | `pulsing-dot` (warning) on the 6 px status-bar dot | **False positive.** The dot pulses only while a scan is running, which is the rule's own exception for live data. Reduced motion stops it (DESIGN.md rule 6). |
+| URL scans `/`, `?fixture=edge` (both sizes) | none | — |
+
+### Still deferred, with reasons
+
+- Toast titles that omit the process name (finding 12): handoff copy.
+- The status-bar permission note shortened to a count (finding 11): shown word for word by
+  decision C4.5.
+- "Also listening on" in the panel (finding 10): adds information, so beyond polish.
+- Binding chips without ":port": the port heads the panel, and repeating it on every chip adds
+  noise in a 312 px column.
+- The pronoun in grouped limitations ("did not report it"): the backend's sentence; a Rust
+  wording pass.
+- Real-window checks of the theme control and of 125% Windows scaling: not run in C8; the
+  numbers above are from the browser mock at 100%.
+
+### Screenshots
+
+`docs/screenshots/`: browser mock only (decision D3: never the real window, which shows this
+machine's processes, user names and paths), dark theme, 1200 × 760, reduced motion. Captured by
+Claude Code with headless Microsoft Edge over the DevTools protocol from a scratch script
+outside the repo, at the user's choice, because Python Playwright (webapp-testing) is not
+installed.
+
+| File | State |
+|---|---|
+| `results.png` | Results (state 2), six binding groups |
+| `details-panel.png` | Details panel open on port 3000 (node.exe) |
+| `terminate-dialog.png` | Terminate confirmation (state 7), Cancel focused |
+| `empty.png` | No listening ports (state 3) |
+| `error.png` | Scan failure with no earlier results (state 6) |
+| `partial.png` | Partial metadata (state 5): panel for an access-denied process, Terminate inert with its reason |
