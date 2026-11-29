@@ -476,7 +476,7 @@
       "path": "src/components/DetailsPanel.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Details panel: port with Listening / Not running / Not listening tag, bindings with their scope, process name, PID, user, parent PID, start time (local plus age), metadata tag, executable path box with Copy, limitations list grouped by reason, in a focusable keyboard-scrollable region; skeleton while get_process_details loads, 'Unavailable' with the reason when known; any other lookup failure as a describeError line (raw text behind a collapsed Details) above the scan's values; notices for a process no longer running and for a reused PID (fresh details with another start time or path are not shown; both with Refresh), and for a port gone from the latest scan (last data kept); danger Terminate… (one element in both states, so focus survives a refresh) that opens the confirmation, or stays inert; a hint beside it is always visible and is its description: 'Asks for confirmation first.' or why it is inert (port gone, process not running, PID 0/4 protected, identity unreadable)",
+      "purpose": "Details panel: port with Listening / Not running / Not listening tag, bindings with their scope, process name, PID, user, parent PID, start time (local plus age), metadata tag, executable path box with Copy, limitations list grouped by reason, in a focusable keyboard-scrollable region; skeleton while get_process_details loads, 'Unavailable' with the reason when known; any other lookup failure as a describeError line (raw text behind a collapsed Details) above the scan's values; notices for a process no longer running and for a reused PID (fresh details with another start time or path are not shown; both with Refresh), and for a port gone from the latest scan (last data kept); danger Terminate… (one element in both states, so focus survives a refresh) that opens the confirmation, or stays inert; a hint beside it is always visible and is its description: 'Asks for confirmation first.' or why it is inert (port gone, process not running, PID 0/4 protected, identity unreadable); once details load, the backend termination tier decides whether Terminate… is inert and its hint, and a caution tier is passed to the dialog",
       "externals": [
         "lucide-react",
         "react"
@@ -541,7 +541,7 @@
       "path": "src/components/TerminateDialog.tsx",
       "kind": "file",
       "layer": "ui",
-      "purpose": "Terminate confirmation (alertdialog on the native dialog): process name, PID, path or Unavailable, ports held, warn callout that Windows ends it immediately and unsaved data is lost; danger Terminate <name> and default-focused Cancel with Esc; Enter on Terminate blocked, Esc and backdrop click cancel, focus returns to the opener if it is still on the page; busy: both buttons disabled, Terminating… progress and a status line, focus held on the dialog, no dismissal; two actions only",
+      "purpose": "Terminate confirmation (alertdialog on the native dialog): process name, PID, path or Unavailable, ports held, warn callout that Windows ends it immediately and unsaved data is lost; danger Terminate <name> and default-focused Cancel with Esc; Enter on Terminate blocked, Esc and backdrop click cancel, focus returns to the opener if it is still on the page; busy: both buttons disabled, Terminating… progress and a status line, focus held on the dialog, no dismissal; two actions only; a second service-process callout (denied tint) when the target is marked caution",
       "externals": [
         "lucide-react",
         "react"
@@ -838,7 +838,7 @@
       "path": "src/lib/mock/fixtures.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty, a 250-row large set (500 dual-stack sockets), and edge (long and unicode names and paths, port 1 and 65535, a 10-digit PID, seven addresses on one row); identity derived as in Rust; default and edge carry the backend limited-process warning word for word; process details per PID with limitation lines worded as in details.rs"
+      "purpose": "Synthetic SPEC §7 scan fixtures: default (dual-stack, loopback-only, permission-denied, no-PID and PID 4 rows), empty, a 250-row large set (500 dual-stack sockets), and edge (long and unicode names and paths, port 1 and 65535, a 10-digit PID, seven addresses on one row); identity derived as in Rust; default and edge carry the backend limited-process warning word for word; process details per PID with limitation lines worded as in details.rs; details carry a termination tier from the fixture fields, ?tier= forces one"
     },
     {
       "path": "src/lib/sortGroups.test.ts",
@@ -874,7 +874,7 @@
       "path": "src/lib/types.ts",
       "kind": "file",
       "layer": "api",
-      "purpose": "IPC contract types mirroring models.rs and errors.rs: PingResponse, ListeningSocket, ScanResult (with durationMs), ProcessDetails (with limitations), OperationResult with TerminateOutcome and an optional raw detail, MetadataStatus, ProcessIdentity, AppErrorKind (incl. timeout, scan_busy, invalid_pid, process_not_found, internal and the frontend-only ipc) and AppError with an optional raw detail"
+      "purpose": "IPC contract types mirroring models.rs and errors.rs: PingResponse, ListeningSocket, ScanResult (with durationMs), ProcessDetails (with limitations), OperationResult with TerminateOutcome and an optional raw detail, MetadataStatus, ProcessIdentity, AppErrorKind (incl. timeout, scan_busy, invalid_pid, process_not_found, internal and the frontend-only ipc) and AppError with an optional raw detail; ProcessDetails.termination and TerminationTier"
     },
     {
       "path": "src/lib/utils.ts",

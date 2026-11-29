@@ -1,6 +1,12 @@
 // Scan fixtures for the browser mock (npm run dev). Synthetic data in the SPEC §7 shape; the
 // MOCKHOST user and the -mock version make mock data easy to spot and to grep for in builds.
-import type { ListeningSocket, ProcessDetails, ProcessIdentity, ScanResult } from '../types';
+import type {
+  ListeningSocket,
+  ProcessDetails,
+  ProcessIdentity,
+  ScanResult,
+  TerminationTier,
+} from '../types';
 
 export type FixtureName = 'default' | 'empty' | 'error' | 'large' | 'flaky' | 'edge';
 
@@ -214,5 +220,30 @@ export function detailsFixture(
   const { processName, executablePath, user, parentPid, startTime } = s;
   const { metadataStatus, processIdentity } = s;
   const fields = { processName, executablePath, user, parentPid, startTime };
-  return { pid, ...fields, metadataStatus, processIdentity, limitations: mockLimitations(s) };
+  const limitations = mockLimitations(s);
+  return { pid, ...fields, metadataStatus, processIdentity, limitations, termination: tier(s) };
 }
+
+/**
+ * The guard's tier as Rust would report it for a fixture process, from the scan's own fields
+ * (the mock has no privilege levels or parent chains). ?tier= forces one, to see each hint.
+ */
+function tier(s: ListeningSocket): TerminationTier {
+  const forced = new URLSearchParams(globalThis.location?.search ?? '').get('tier');
+  if (forced && TIERS.includes(forced as TerminationTier)) return forced as TerminationTier;
+  if (s.pid === 0 || s.pid === 4) return 'protected';
+  if (s.processIdentity === null) return 'unverifiable';
+  const account = (s.user ?? '').split('\\').pop()!.toLowerCase();
+  const service = ['system', 'local service', 'network service'].includes(account);
+  return service || /^[a-z]:\\windows\\/i.test(s.executablePath ?? '') ? 'caution' : 'allowed';
+}
+
+const TIERS: TerminationTier[] = [
+  'allowed',
+  'caution',
+  'protected',
+  'portsleuth_process',
+  'more_privileged',
+  'privilege_unknown',
+  'unverifiable',
+];

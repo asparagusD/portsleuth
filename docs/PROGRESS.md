@@ -419,6 +419,17 @@ each, the rest deferred with a reason in `CRITIQUE-2.md`.
 - [ ] C8.2 type+layout
 - [ ] C8.3 theme (optional)
 - [ ] C8.4 final polish+screenshots
+- [x] C8.5 termination tier (critique 2 finding 6)
+
+- **C8.5 as built** (added at the user's request, not in the approved plan; two commits, a Rust
+  and b UI): `ProcessDetails.termination` from a pure `termination_tier` that reuses the guard's
+  rules on a read-only snapshot (query-only handle, no terminate right) plus the user, and a
+  caution tier for service accounts or the Windows directory (Resolution 6). The panel's hint
+  now follows it: PortSleuth's WebView2 child reads "PortSleuth started this process", denied
+  processes such as svchost and lsass "Windows won't let PortSleuth read this process", and a
+  caution process gets the dialog's service warning. The guard still runs again on a held
+  handle before any terminate. Checked in the real window (read-only, no dialog opened) for
+  node.exe, the WebView2 child, svchost, lsass and System.
 
 ## C9 release
 
@@ -542,6 +553,7 @@ Made during C8:
 | Inert Terminate… reason | Always-visible hint beside the button (handoff `.ps-details__hint`), also its `aria-describedby`; "Asks for confirmation first." when it is active; the hover tooltip is gone | C8.1b |
 | Toast after a rescan | For still-exiting and failed results, the backend's closing "Refresh to …" sentence is replaced by what the rescan shows for the PID; kept when the rescan failed. Rust messages unchanged | C8.1c |
 | Partial tag in table rows | Neutral outline badge instead of the warn tint (handoff value changed); the details panel keeps the status colour. Decided by Claude Code in C8.1's needs-you step, which the user delegated ("verify instead of me") | C8.1f |
+| Service-process callout | "This is a Windows or service process. Other programs may depend on it." in the denied tint; Resolution 6's "Windows will probably refuse without administrator rights" is left out as a guess (the guard already refuses more privileged processes) | C8.5b |
 Open (decide when the chunk starts):
 
 - ~~C2.2: IP Helper access through Microsoft's `windows` crate (`GetExtendedTcpTable`, proposed)

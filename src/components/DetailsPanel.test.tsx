@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatStarted } from '../lib/details';
 import { groupBindings } from '../lib/grouping';
@@ -253,6 +253,7 @@ describe('DetailsPanel', () => {
         'User unavailable: Windows denied access because the process runs under another account or with higher privileges than PortSleuth. PortSleuth does not request administrator rights.',
         'Start time unavailable: Windows denied access because the process runs under another account or with higher privileges than PortSleuth. PortSleuth does not request administrator rights.',
       ],
+      termination: 'unverifiable',
     };
     renderPanel(5432, Promise.resolve(svchost));
     expect(await screen.findByRole('heading', { name: 'svchost.exe' })).toBeTruthy();
@@ -279,7 +280,42 @@ describe('DetailsPanel', () => {
   });
 
   it.each([
-    [5432, "Can't verify this process's identity, so PortSleuth won't terminate it."],
+    ['portsleuth_process', 'PortSleuth started this process, so it never ends it.'],
+    ['protected', 'Protected Windows process. PortSleuth never ends it.'],
+    ['more_privileged', /^Runs with higher privileges than PortSleuth/],
+    ['privilege_unknown', /^Can't confirm this process runs without higher privileges/],
+    ['unverifiable', "Can't verify this process's identity, so PortSleuth won't terminate it."],
+  ] as const)(
+    'the backend tier %s makes Terminate… inert with its own hint (critique round 2)',
+    async (termination, hint) => {
+      // A readable scan row (identity present) that the guard would still refuse, like
+      // PortSleuth's own WebView2 child.
+      const { onTerminate } = renderPanel(
+        3000,
+        Promise.resolve({ ...details(18452), termination }),
+      );
+      const terminate = screen.getByRole('button', { name: 'Terminate…' });
+      await waitFor(() => expect(terminate.getAttribute('aria-disabled')).toBe('true'));
+      expect(hintOf(terminate)).toMatch(hint);
+      fireEvent.click(terminate);
+      expect(onTerminate).not.toHaveBeenCalled();
+    },
+  );
+
+  it('a caution tier keeps Terminate… and asks the dialog for the service warning', async () => {
+    const { onTerminate } = renderPanel(
+      3000,
+      Promise.resolve({ ...details(18452), termination: 'caution' }),
+    );
+    await screen.findByText('Complete');
+    const terminate = screen.getByRole('button', { name: 'Terminate…' });
+    expect(terminate.hasAttribute('aria-disabled')).toBe(false);
+    fireEvent.click(terminate);
+    expect(onTerminate).toHaveBeenCalledWith(true);
+  });
+
+  it.each([
+    [5432, "Windows won't let PortSleuth read this process, so PortSleuth won't terminate it."],
     [445, 'Protected Windows process. PortSleuth never ends it.'],
   ])('Terminate… is inert for port %i, with the reason shown beside it', (port, hint) => {
     const { onTerminate } = renderPanel(port, new Promise(() => {}));

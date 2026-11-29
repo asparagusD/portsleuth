@@ -8,7 +8,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { bindingScope, formatStarted, groupLimitations } from '../lib/details';
 import { describeError } from '../lib/errors';
 import type { BindingGroup } from '../lib/grouping';
-import type { MetadataStatus, ProcessDetails } from '../lib/types';
+import type { MetadataStatus, ProcessDetails, TerminationTier } from '../lib/types';
 import { cn } from '../lib/utils';
 import { useProcessDetails } from '../state/useProcessDetails';
 import { unknownReason } from './PortTable';
@@ -20,6 +20,19 @@ import { ErrorDetails } from './ui/error-details';
 import { iconProps } from './ui/icon';
 
 const KERNEL_PID = 4;
+
+/** The inert hint per backend tier; null where Terminate… opens the confirmation. */
+const TIER_HINT: Record<TerminationTier, string | null> = {
+  allowed: null,
+  caution: null,
+  protected: 'Protected Windows process. PortSleuth never ends it.',
+  portsleuth_process: 'PortSleuth started this process, so it never ends it.',
+  more_privileged:
+    "Runs with higher privileges than PortSleuth (for example as administrator), so PortSleuth won't terminate it.",
+  privilege_unknown:
+    "Can't confirm this process runs without higher privileges, so PortSleuth won't terminate it.",
+  unverifiable: "Can't verify this process's identity, so PortSleuth won't terminate it.",
+};
 const COPIED_MS = 1500;
 
 const METADATA: Record<MetadataStatus, ReactNode> = {
@@ -139,8 +152,8 @@ export function DetailsPanel({
   busy: boolean;
   onRefresh: () => void;
   onClose: () => void;
-  /** Opens the terminate confirmation for this group's process. */
-  onTerminate: () => void;
+  /** Opens the terminate confirmation; `caution` adds the service-process warning. */
+  onTerminate: (caution: boolean) => void;
   /** Fixed clock for the start time's relative age (tests); otherwise a minute clock. */
   now?: number;
 }) {
@@ -169,16 +182,24 @@ export function DetailsPanel({
   const missingHandleField = denied ? 'Unavailable · access denied' : 'Unavailable';
   const started = p.startTime === null ? null : formatStarted(p.startTime, now);
   // Why Terminate… is inert, or null when it opens the confirmation. The backend re-checks
-  // everything; this only avoids offering what it would refuse (Resolution 6 hints).
+  // everything; this only avoids offering what it would refuse (Resolution 6 hints). Once the
+  // details arrive, their tier (the guard's own rules) decides; until then, the scan's data.
+  const unverifiable = denied
+    ? "Windows won't let PortSleuth read this process, so PortSleuth won't terminate it."
+    : "Can't verify this process's identity, so PortSleuth won't terminate it.";
   const blocked = gone
     ? 'This port is no longer listening. Refresh to see what holds it now.'
     : notRunning || reused
       ? 'This process is no longer running.'
       : group.pid === 0 || group.pid === KERNEL_PID
-        ? 'Protected Windows process. PortSleuth never ends it.'
-        : group.process.processIdentity === null
-          ? "Can't verify this process's identity, so PortSleuth won't terminate it."
-          : null;
+        ? TIER_HINT.protected
+        : fresh !== null
+          ? fresh.termination === 'unverifiable'
+            ? unverifiable
+            : TIER_HINT[fresh.termination]
+          : group.process.processIdentity === null
+            ? unverifiable
+            : null;
   const hintId = useId();
 
   return (
@@ -390,7 +411,9 @@ export function DetailsPanel({
             variant="danger"
             aria-disabled={blocked === null ? undefined : 'true'}
             aria-describedby={hintId}
-            onClick={(e) => (blocked === null ? onTerminate() : e.preventDefault())}
+            onClick={(e) =>
+              blocked === null ? onTerminate(fresh?.termination === 'caution') : e.preventDefault()
+            }
             className={cn(
               'shrink-0',
               blocked !== null && 'cursor-not-allowed opacity-45 hover:bg-transparent',

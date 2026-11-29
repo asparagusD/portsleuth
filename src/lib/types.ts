@@ -60,7 +60,19 @@ export interface ProcessDetails {
   processIdentity: ProcessIdentity | null;
   /** One plain-language line per field that could not be read, in panel order. */
   limitations: string[];
+  /** Whether the panel offers Terminate… (the guard's rules); terminate checks again. */
+  termination: TerminationTier;
 }
+
+/** Rust `TerminationTier`: Resolution 6's tiers, refined by the guard's refusals. */
+export type TerminationTier =
+  | 'allowed'
+  | 'caution'
+  | 'protected'
+  | 'portsleuth_process'
+  | 'more_privileged'
+  | 'privilege_unknown'
+  | 'unverifiable';
 
 /** What a terminate request ended in (Rust `Outcome`), so the UI never parses `message`. */
 export type TerminateOutcome =

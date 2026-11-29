@@ -268,9 +268,9 @@ function App() {
               setOpened(null);
               focusSelectedRow();
             }}
-            onTerminate={() => {
+            onTerminate={(caution) => {
               const target = terminateTarget(liveOpen ?? opened, groups);
-              if (target) terminate.open(target);
+              if (target) terminate.open({ ...target, caution });
             }}
           />
         )

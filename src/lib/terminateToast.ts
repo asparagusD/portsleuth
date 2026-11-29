@@ -14,6 +14,8 @@ export interface TerminateTarget {
   ports: number[];
   /** Captured at scan time; sent back to terminate_process unchanged. */
   identity: ProcessIdentity;
+  /** The details' tier was "caution": the dialog adds the service-process warning. */
+  caution?: boolean;
 }
 
 export type ToastTone = 'ok' | 'info' | 'warn' | 'denied';
